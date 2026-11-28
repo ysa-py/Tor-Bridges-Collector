@@ -466,12 +466,14 @@ pub fn from_env_map(env: &EnvMap) -> Result<Config, ConfigError> {
 /// as a fixed cap (legacy behavior).
 ///
 /// # Example
-/// ```ignore
-/// let ceiling = compute_dynamic_ceiling(5000, &config);
-/// // If config.max_bridges_per_run = 10000 and dynamic_bridge_yield = true:
-/// // ceiling = 5000 (all candidates pass through)
-/// // If config.max_bridges_per_run = 10000 and dynamic_bridge_yield = false:
-/// // ceiling = 10000 (legacy fixed cap)
+/// ```
+/// use torshield_ir_ultra::config::{compute_dynamic_ceiling, Config};
+///
+/// let config = Config::from_lookup(|_| None).expect("defaults are valid");
+/// let cap = config.max_bridges_per_run as usize;
+/// // Never above the circuit-breaker ceiling, in dynamic or legacy mode.
+/// assert!(compute_dynamic_ceiling(5, &config) <= cap);
+/// assert_eq!(compute_dynamic_ceiling(cap + 1_000, &config), cap);
 /// ```
 #[must_use]
 pub fn compute_dynamic_ceiling(candidate_count: usize, config: &Config) -> usize {

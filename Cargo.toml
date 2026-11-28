@@ -137,6 +137,9 @@ clap = { version = "=4.5.4", features = ["derive"] }
 reqwest = { workspace = true }
 tokio-rustls = { version = "=0.26.4", default-features = false, features = ["ring", "tls12"] }
 rustls = { workspace = true }
+# Pinned to the version already resolved in Cargo.lock (via reqwest); used by
+# real_tor_probe to verify HTTPS check endpoints through Tor's SOCKS port.
+webpki-roots = "=1.0.11"
 
 [target.'cfg(all(target_arch = "arm", target_env = "musl"))'.dependencies]
 # No TLS backend here: this avoids pulling `ring` into the CI-only ARM-musl
@@ -241,6 +244,10 @@ path = "tests/pipeline_diagnostics.rs"
 [[test]]
 name = "strict_quarantine_and_cycling_contract"
 path = "tests/strict_quarantine_and_cycling_contract.rs"
+
+[[test]]
+name = "live_verification_contract"
+path = "tests/live_verification_contract.rs"
 
 [profile.release]
 opt-level = 3

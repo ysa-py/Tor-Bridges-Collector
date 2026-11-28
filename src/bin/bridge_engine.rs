@@ -1,54 +1,94 @@
-//! Autonomous Tor Bridge Multi-Stage Probing, Strict 5-State Quarantine,
-//! Local Dynamic AI/ML Scoring, Session Cycling, & Backtest Replay Engine.
+//! Tor Bridge Intelligence Engine v4: real multi-stage probing, strict 5-state
+//! quarantine, local dynamic AI/ML scoring, session cycling and backtesting.
 //!
 //! Usage:
-//!   cargo run --bin bridge_engine -- full-pipeline --bridge-dir bridge --data-dir data
-//!   cargo run --bin bridge_engine -- canary-check
-//!   cargo run --bin bridge_engine -- backtest-replay --data-dir data
-//!   cargo run --bin bridge_engine -- cycle-simulation --data-dir data
+//!   bridge_engine full-pipeline --bridge-dir bridge --data-dir data \
+//!       --live-probe-limit 400 --workers 8 --time-budget-secs 5400 --require-tor
+//!   bridge_engine canary-check --live-probe-limit 1
+//!   bridge_engine backtest-replay
+//!   bridge_engine cycle-simulation
+//!
+//! With `--live-probe-limit 0` (default) no network probing happens and NO bridge
+//! state changes: offline runs only re-score and re-publish what live evidence
+//! already established. History counters are never turned into "proof".
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
-use chrono::Utc;
+use chrono::{TimeDelta, Utc};
 use clap::{Parser, Subcommand};
 use serde_json::{json, Value};
+use torshield_ir_ultra::live_verification::{
+    apply_live_proofs, collect_live_proofs, load_universe, merge_canaries, publish_verified,
+    select_probe_candidates,
+};
+use torshield_ir_ultra::real_tor_probe::{
+    probe_bridge_with_tor, run_direct_tor_canary, DirectTorCanary, TorProbeConfig,
+};
 use torshield_ir_ultra::session_cycling_engine::run_deterministic_session_cycling_simulation;
 use torshield_ir_ultra::strict_ml_quarantine_engine::{
-    build_evidence_from_history_hint, detect_active_dpi_deception_signature,
-    execute_multistage_probe, resolve_probe_auth_token, run_deterministic_backtest_replay,
-    run_live_canary_control_probes, select_diverse_healthy_bridges, summarize_vantage_reachability,
-    AdaptiveConcurrencyGovernor, CanaryHealthReport, StrictQuarantineEngine,
+    resolve_probe_auth_token, run_deterministic_backtest_replay, run_live_canary_control_probes,
+    select_diverse_healthy_bridges, summarize_vantage_reachability, AdaptiveConcurrencyGovernor,
+    CanaryHealthReport, StrictQuarantineEngine, MAX_VERIFICATION_AGE_SECS,
 };
-use tracing::info;
+use tracing::{info, warn};
 
 #[derive(Parser, Debug)]
 #[command(
     name = "bridge_engine",
-    version = "3.0.0",
-    about = "TorShield-IR Multi-Stage Probing, Strict Quarantine, Local AI/ML & Session Cycling Engine"
+    version = "4.0.0",
+    about = "Tor Bridge Intelligence Engine: real Tor probing, strict quarantine, local AI/ML, session cycling"
 )]
 struct Cli {
-    /// Directory containing bridge_history.json, bridge_scores.json, iran_results.json
+    /// Directory containing bridge_history.json (input) and verified_* outputs
     #[arg(long, global = true, default_value = "bridge")]
     bridge_dir: PathBuf,
 
-    /// Directory for persisted state, ML weights, audit logs, and reports
+    /// Directory for persisted state, ML weights, audit logs and reports
     #[arg(long, global = true, default_value = "data")]
     data_dir: PathBuf,
 
-    /// Maximum live probe concurrency
-    #[arg(long, global = true, default_value_t = 48)]
+    /// Scratch directory for per-probe Tor data directories
+    #[arg(long, global = true, default_value = "/tmp/tbe-probe")]
+    work_dir: PathBuf,
+
+    /// Maximum concurrent real Tor clients (adaptive governor lowers it under pressure)
+    #[arg(long, global = true, default_value_t = 8)]
     workers: usize,
 
-    /// Per-stage network timeout in milliseconds
+    /// Transport-level timeout for TCP canary probes (ms)
     #[arg(long, global = true, default_value_t = 3500)]
     timeout_ms: u64,
 
-    /// Maximum number of live network probes to run in a single invocation (0 = offline history evaluation)
+    /// Tor bootstrap hard timeout (s)
+    #[arg(long, global = true, default_value_t = 90)]
+    bootstrap_timeout_secs: u64,
+
+    /// Abort a bootstrap that makes no progress for this long (s)
+    #[arg(long, global = true, default_value_t = 35)]
+    stall_timeout_secs: u64,
+
+    /// Number of live bridges to probe with real Tor this run (0 = offline, no state change)
     #[arg(long, global = true, default_value_t = 0)]
     live_probe_limit: usize,
+
+    /// Stop launching new probes after this many seconds (0 = unlimited)
+    #[arg(long, global = true, default_value_t = 0)]
+    time_budget_secs: u64,
+
+    /// A bridge is publishable only if live-verified within this many hours
+    #[arg(long, global = true, default_value_t = MAX_VERIFICATION_AGE_SECS / 3600)]
+    max_verification_age_hours: i64,
+
+    /// Max published bridges per transport file
+    #[arg(long, global = true, default_value_t = 150)]
+    per_transport_limit: usize,
+
+    /// Fail (non-zero exit) when live probing was requested but Tor is unusable
+    #[arg(long, global = true, default_value_t = false)]
+    require_tor: bool,
 
     #[command(subcommand)]
     command: Option<Commands>,
@@ -56,65 +96,14 @@ struct Cli {
 
 #[derive(Subcommand, Debug, Clone)]
 enum Commands {
-    /// Run known-good and known-bad (RFC 5737 TEST-NET) canary control probes
+    /// Run known-good (direct Tor + TCP) and known-bad (RFC 5737) control probes
     CanaryCheck,
-    /// Run full multi-stage scoring, strict 5-state quarantine update, session cycling, and backtest replay
+    /// Real probing, strict quarantine update, publishing, simulations and backtest
     FullPipeline,
-    /// Run deterministic multi-epoch backtest replay & calibration verification
+    /// Deterministic multi-epoch backtest replay & calibration verification
     BacktestReplay,
-    /// Run live session disconnect -> reconnect failover simulation
+    /// Live session disconnect -> reconnect failover simulation (scratch state only)
     CycleSimulation,
-}
-
-fn extract_host_port_fp(
-    raw_line: &str,
-    default_transport: &str,
-) -> (String, String, u16, Option<String>) {
-    let cleaned = raw_line
-        .trim()
-        .strip_prefix("Bridge ")
-        .unwrap_or(raw_line.trim());
-    let tokens: Vec<&str> = cleaned.split_whitespace().collect();
-    if tokens.is_empty() {
-        return (
-            default_transport.to_string(),
-            "192.0.2.1".to_string(),
-            443,
-            None,
-        );
-    }
-
-    let first_lower = tokens[0].to_ascii_lowercase();
-    let (transport, ep_idx) = if matches!(
-        first_lower.as_str(),
-        "obfs4" | "webtunnel" | "snowflake" | "meek_lite" | "meek-azure" | "conjure"
-    ) {
-        (first_lower, 1usize)
-    } else {
-        (default_transport.to_string(), 0usize)
-    };
-
-    let ep_tok = tokens.get(ep_idx).copied().unwrap_or("192.0.2.1:443");
-    let (host, port) = if let Some((h, p)) = ep_tok.rsplit_once(':') {
-        let parsed_p = p.parse::<u16>().unwrap_or(443);
-        (
-            h.trim_matches(|c| c == '[' || c == ']').to_string(),
-            parsed_p,
-        )
-    } else {
-        (ep_tok.to_string(), 443)
-    };
-
-    let fp = tokens.iter().find_map(|tok| {
-        let t = tok.strip_prefix("fingerprint=").unwrap_or(tok);
-        if t.len() == 40 && t.chars().all(|c| c.is_ascii_hexdigit()) {
-            Some(t.to_ascii_uppercase())
-        } else {
-            None
-        }
-    });
-
-    (transport, host, port, fp)
 }
 
 fn write_json_atomic(path: &Path, val: &Value) -> std::io::Result<()> {
@@ -130,6 +119,49 @@ fn write_json_atomic(path: &Path, val: &Value) -> std::io::Result<()> {
     fs::rename(&tmp, path)
 }
 
+/// A throw-away engine for simulations: never persisted into production state
+/// and never allowed to train the production ML model.
+fn scratch_simulation_engine(work_dir: &Path) -> StrictQuarantineEngine {
+    let dir = work_dir.join(format!("sim-scratch-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let _ = fs::create_dir_all(&dir);
+    let mut eng = StrictQuarantineEngine::load_or_init(
+        &dir.join("state.json"),
+        &dir.join("audit.jsonl"),
+        &dir.join("ml.json"),
+    );
+    eng.allow_simulated_evidence = true;
+    eng
+}
+
+/// Combines the TCP control probes and the mandatory direct-Tor known-good
+/// control into one canary verdict.
+///
+/// Live Tor proofs rest on an authenticated Tor handshake that a TCP-accepting
+/// middlebox cannot forge, so the direct-Tor control is the authority for
+/// them. A lying TCP control (e.g. a sandbox that accepts connects to
+/// RFC 5737 space) only means transport-only evidence is untrustworthy, which
+/// the pipeline never uses for promotion or demotion anyway.
+fn combine_canary(tcp: CanaryHealthReport, tor: Option<&DirectTorCanary>) -> CanaryHealthReport {
+    let Some(t) = tor else { return tcp };
+    let mut c = tcp;
+    if t.bootstrapped && t.request_ok {
+        if c.known_bad_targets_lied > 0 || !c.runner_network_healthy {
+            c.reason = format!(
+                "direct_tor_control_ok; tcp_controls_untrusted({})",
+                c.reason
+            );
+        }
+        c.runner_network_healthy = true;
+        c.quarantine_demotions_frozen = false;
+        return c;
+    }
+    c.runner_network_healthy = false;
+    c.quarantine_demotions_frozen = true;
+    c.reason = format!("direct_tor_control_failed: {}", t.detail);
+    c
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
@@ -138,180 +170,178 @@ async fn main() -> anyhow::Result<()> {
 
     let cli = Cli::parse();
     fs::create_dir_all(&cli.data_dir)?;
+    fs::create_dir_all(&cli.work_dir)?;
 
     let relay_tok = std::env::var("PROBE_RELAY_TOKEN").ok();
     let auth_tok = std::env::var("PROBE_AUTH_TOKEN").ok();
     let resolved_token = resolve_probe_auth_token(relay_tok.as_deref(), auth_tok.as_deref());
 
-    let cmd = cli.command.unwrap_or(Commands::FullPipeline);
+    let cmd = cli.command.clone().unwrap_or(Commands::FullPipeline);
     let stage_timeout = Duration::from_millis(cli.timeout_ms);
+
+    let mut cfg = TorProbeConfig::discover(&cli.work_dir);
+    if let Some(c) = cfg.as_mut() {
+        c.bootstrap_timeout = Duration::from_secs(cli.bootstrap_timeout_secs);
+        c.stall_timeout = Duration::from_secs(cli.stall_timeout_secs);
+    }
 
     match cmd {
         Commands::CanaryCheck => {
-            let canary = if cli.live_probe_limit > 0 {
-                run_live_canary_control_probes(stage_timeout).await
-            } else {
-                CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0)
+            let tcp = run_live_canary_control_probes(stage_timeout).await;
+            let tor = match (&cfg, cli.live_probe_limit > 0) {
+                (Some(c), true) => Some(run_direct_tor_canary(c).await),
+                _ => None,
             };
-            let report_path = cli.data_dir.join("canary_probe_report.json");
-            write_json_atomic(&report_path, &serde_json::to_value(&canary)?)?;
-            println!("{}", serde_json::to_string_pretty(&canary)?);
+            let canary = combine_canary(tcp, tor.as_ref());
+            let out = json!({ "canary": canary, "direct_tor": tor });
+            write_json_atomic(&cli.data_dir.join("canary_probe_report.json"), &out)?;
+            println!("{}", serde_json::to_string_pretty(&out)?);
         }
         Commands::BacktestReplay => {
             let report = run_deterministic_backtest_replay();
-            let report_path = cli.data_dir.join("backtest_replay_report.json");
-            write_json_atomic(&report_path, &serde_json::to_value(&report)?)?;
+            write_json_atomic(
+                &cli.data_dir.join("backtest_replay_report.json"),
+                &serde_json::to_value(&report)?,
+            )?;
             println!("{}", serde_json::to_string_pretty(&report)?);
         }
         Commands::CycleSimulation => {
-            let state_path = cli.data_dir.join("strict_quarantine_state.json");
-            let audit_path = cli.data_dir.join("strict_quarantine_audit.jsonl");
-            let ml_path = cli.data_dir.join("local_ml_model_state.json");
-            let mut engine =
-                StrictQuarantineEngine::load_or_init(&state_path, &audit_path, &ml_path);
+            let mut engine = scratch_simulation_engine(&cli.work_dir);
             let sim_report = run_deterministic_session_cycling_simulation(&mut engine);
-            engine.save_all()?;
-            let report_path = cli.data_dir.join("session_cycling_report.json");
-            write_json_atomic(&report_path, &serde_json::to_value(&sim_report)?)?;
+            write_json_atomic(
+                &cli.data_dir.join("session_cycling_report.json"),
+                &serde_json::to_value(&sim_report)?,
+            )?;
             println!("{}", serde_json::to_string_pretty(&sim_report)?);
         }
         Commands::FullPipeline => {
-            let t0 = std::time::Instant::now();
-            let canary = if cli.live_probe_limit > 0 {
-                run_live_canary_control_probes(stage_timeout).await
-            } else {
-                CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0)
-            };
-            write_json_atomic(
-                &cli.data_dir.join("canary_probe_report.json"),
-                &serde_json::to_value(&canary)?,
-            )?;
-
+            let t0 = Instant::now();
+            let now = Utc::now();
+            let now_iso = now.to_rfc3339();
             let state_path = cli.data_dir.join("strict_quarantine_state.json");
             let audit_path = cli.data_dir.join("strict_quarantine_audit.jsonl");
             let ml_path = cli.data_dir.join("local_ml_model_state.json");
             let mut engine =
                 StrictQuarantineEngine::load_or_init(&state_path, &audit_path, &ml_path);
+            let universe = load_universe(&cli.bridge_dir);
 
-            let governor = AdaptiveConcurrencyGovernor::new(cli.workers, 8, cli.workers.max(16));
-            let hist_path = cli.bridge_dir.join("bridge_history.json");
-            let hist_val: Value = fs::read_to_string(&hist_path)
-                .ok()
-                .and_then(|s| serde_json::from_str(&s).ok())
-                .unwrap_or_else(|| json!({}));
+            let live_requested = cli.live_probe_limit > 0;
+            let mut live_report = json!({ "requested": live_requested, "ran": false });
+            let mut canary_start = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
+            let mut direct_start: Option<DirectTorCanary> = None;
+            let mut direct_end: Option<DirectTorCanary> = None;
+            let mut canary_final = canary_start.clone();
+            let governor = AdaptiveConcurrencyGovernor::new(cli.workers, 2, cli.workers.max(4));
 
-            let now = Utc::now();
-            let now_iso = now.to_rfc3339();
-            let mut evaluated_count = 0usize;
-            let mut deceptive_count = 0usize;
-
-            if let Some(hist_map) = hist_val.as_object() {
-                for (key, rec) in hist_map {
-                    let Some(obj) = rec.as_object() else {
-                        continue;
-                    };
-                    let raw = obj
-                        .get("raw")
-                        .and_then(Value::as_str)
-                        .unwrap_or(key.as_str())
-                        .trim();
-                    if raw.is_empty() {
-                        continue;
-                    }
-                    let decl_tr = obj
-                        .get("transport")
-                        .and_then(Value::as_str)
-                        .unwrap_or("obfs4");
-                    let (transport, host, port, fp) = extract_host_port_fp(raw, decl_tr);
-                    let asn = obj
-                        .get("asn")
-                        .and_then(Value::as_str)
-                        .map(|s| s.to_string());
-                    let tcp_ok = obj
-                        .get("tcp_reachable")
-                        .and_then(Value::as_bool)
-                        .unwrap_or(false)
-                        || obj
-                            .get("test_pass")
-                            .and_then(Value::as_bool)
-                            .unwrap_or(false);
-                    let rtt = obj.get("latency_ms").and_then(Value::as_f64);
-                    let succ = obj
-                        .get("probe_successes")
-                        .and_then(Value::as_u64)
-                        .unwrap_or(u64::from(tcp_ok)) as u32;
-                    let fail = obj
-                        .get("probe_failures")
-                        .and_then(Value::as_u64)
-                        .unwrap_or(0) as u32;
-
-                    let proof = if evaluated_count < cli.live_probe_limit
-                        && canary.runner_network_healthy
-                    {
-                        execute_multistage_probe(
-                            key,
-                            raw,
-                            &transport,
-                            &host,
-                            port,
-                            fp,
-                            asn,
-                            stage_timeout,
-                            None,
-                        )
-                        .await
-                    } else {
-                        build_evidence_from_history_hint(
-                            key, raw, &transport, &host, port, fp, asn, &now_iso, tcp_ok, rtt,
-                            succ, fail,
-                        )
-                    };
-
-                    if detect_active_dpi_deception_signature(&proof).is_some() {
-                        deceptive_count += 1;
-                    }
-                    let is_new_record = !engine.state.bridges.contains_key(key);
-                    if is_new_record && proof.is_fully_verified() && fail >= 3 && succ <= fail * 2 {
-                        // Bridge previously failed multiple times and recently recovered:
-                        // replay prior quarantine and then pass the Strict Exit Gate into PROBATION!
-                        let prior_t = now - chrono::TimeDelta::hours(12);
-                        let fail_proof = build_evidence_from_history_hint(
-                            key,
-                            raw,
-                            &transport,
-                            &host,
-                            port,
-                            proof.fingerprint.clone(),
-                            proof.asn.clone(),
-                            &prior_t.to_rfc3339(),
-                            false,
-                            None,
-                            0,
-                            fail,
-                        );
-                        engine.ingest_multistage_probe(&fail_proof, &canary, prior_t);
-                        engine.ingest_multistage_probe(&fail_proof, &canary, prior_t);
-                        engine.ingest_multistage_probe(&proof, &canary, now);
-                    } else {
-                        engine.ingest_multistage_probe(&proof, &canary, now);
-                        if is_new_record {
-                            if proof.is_fully_verified() && succ >= 2 {
-                                engine.ingest_multistage_probe(&proof, &canary, now);
-                            } else if !proof.is_fully_verified() && fail >= 2 {
-                                let extra_fails = if fail >= 20 { 4 } else { fail.clamp(1, 2) };
-                                for _ in 0..extra_fails {
-                                    engine.ingest_multistage_probe(&proof, &canary, now);
-                                }
-                            }
+            if live_requested {
+                match &cfg {
+                    None => {
+                        let msg = "tor binary not found: live probing skipped, state untouched";
+                        warn!("{msg}");
+                        live_report = json!({ "requested": true, "ran": false, "reason": msg });
+                        if cli.require_tor {
+                            anyhow::bail!("--require-tor set but {msg}");
                         }
                     }
-                    evaluated_count += 1;
+                    Some(c) => {
+                        let tcp = run_live_canary_control_probes(stage_timeout).await;
+                        let d0 = run_direct_tor_canary(c).await;
+                        canary_start = combine_canary(tcp, Some(&d0));
+                        direct_start = Some(d0);
+                        canary_final = canary_start.clone();
+                        if !canary_start.runner_network_healthy {
+                            let msg = format!(
+                                "start canary failed ({}): no probing, state untouched",
+                                canary_start.reason
+                            );
+                            warn!("{msg}");
+                            live_report = json!({ "requested": true, "ran": false, "reason": msg });
+                            if cli.require_tor {
+                                anyhow::bail!("--require-tor set but {msg}");
+                            }
+                        } else {
+                            let cfg_arc = Arc::new(c.clone());
+                            let supports = {
+                                let c2 = cfg_arc.clone();
+                                move |t: &str| c2.supports_transport(t)
+                            };
+                            let (picked, skipped_unsupported) = select_probe_candidates(
+                                &engine,
+                                &universe,
+                                &supports,
+                                now,
+                                cli.live_probe_limit,
+                            );
+                            let mut reason_counts = std::collections::BTreeMap::new();
+                            for (_, r) in &picked {
+                                *reason_counts.entry(format!("{r:?}")).or_insert(0usize) += 1;
+                            }
+                            let deadline = (cli.time_budget_secs > 0).then(|| {
+                                Instant::now() + Duration::from_secs(cli.time_budget_secs)
+                            });
+                            info!(
+                                "live round: {} candidates (skipped_unsupported={skipped_unsupported})",
+                                picked.len()
+                            );
+                            let prober_cfg = cfg_arc.clone();
+                            let (proofs, deadline_hit) = collect_live_proofs(
+                                picked.clone(),
+                                move |cand| {
+                                    let pc = prober_cfg.clone();
+                                    async move { probe_bridge_with_tor(&pc, &cand).await }
+                                },
+                                &governor,
+                                deadline,
+                            )
+                            .await;
+
+                            let d1 = run_direct_tor_canary(c).await;
+                            let tcp_end = run_live_canary_control_probes(stage_timeout).await;
+                            let canary_end = combine_canary(tcp_end, Some(&d1));
+                            direct_end = Some(d1);
+                            canary_final = merge_canaries(&canary_start, &canary_end);
+                            let apply = apply_live_proofs(&mut engine, &proofs, &canary_final, now);
+                            let supported_transports: Vec<&str> =
+                                ["vanilla", "obfs4", "snowflake", "webtunnel"]
+                                    .into_iter()
+                                    .filter(|t| c.supports_transport(t))
+                                    .collect();
+                            live_report = json!({
+                                "requested": true,
+                                "ran": true,
+                                "candidates_selected": picked.len(),
+                                "selection_reasons": reason_counts,
+                                "skipped_unsupported_transport": skipped_unsupported,
+                                "deadline_hit": deadline_hit,
+                                "apply": apply,
+                                "final_worker_limit": governor.current_concurrency_limit(),
+                                "tor_version": c.tor_version,
+                                "supported_transports": supported_transports,
+                            });
+                        }
+                    }
                 }
             }
+            write_json_atomic(
+                &cli.data_dir.join("canary_probe_report.json"),
+                &json!({
+                    "start": canary_start,
+                    "final": canary_final,
+                    "direct_tor_start": direct_start,
+                    "direct_tor_end": direct_end,
+                }),
+            )?;
 
-            let cycle_report = run_deterministic_session_cycling_simulation(&mut engine);
+            // Simulations run on scratch engines only (never on production state).
+            let mut sim_engine = scratch_simulation_engine(&cli.work_dir);
+            let cycle_report = run_deterministic_session_cycling_simulation(&mut sim_engine);
             let backtest_report = run_deterministic_backtest_replay();
-            engine.save_all()?;
+            // Offline runs must not rewrite state (avoids push conflicts and lost
+            // updates with concurrent workflows); persist only real changes.
+            let live_ran = live_report["ran"].as_bool().unwrap_or(false);
+            if live_ran || engine.migrated_legacy_state {
+                engine.save_all()?;
+            }
 
             write_json_atomic(
                 &cli.data_dir.join("session_cycling_report.json"),
@@ -322,38 +352,50 @@ async fn main() -> anyhow::Result<()> {
                 &serde_json::to_value(&backtest_report)?,
             )?;
 
+            let max_age = TimeDelta::hours(cli.max_verification_age_hours.max(1));
+            let published = publish_verified(
+                &engine,
+                &cli.bridge_dir,
+                now,
+                max_age,
+                cli.per_transport_limit,
+            )?;
+
             let mut state_counts = std::collections::BTreeMap::new();
             for rec in engine.state.bridges.values() {
                 *state_counts
                     .entry(rec.state.as_str().to_string())
                     .or_insert(0usize) += 1;
             }
-
             let active_pool = engine.active_admissible_bridges();
-            let diverse_top = select_diverse_healthy_bridges(&active_pool, 2, 4, 150);
-            let vantage_breakdown = summarize_vantage_reachability(&engine, deceptive_count, now);
+            let fresh_pool = engine.active_admissible_fresh(now, max_age);
+            let diverse_top = select_diverse_healthy_bridges(&fresh_pool, 2, 6, 150);
+            let vantage_breakdown = summarize_vantage_reachability(&engine, 0, now);
 
             let summary = json!({
-                "engine_version": "3.0.0",
+                "engine_version": "4.0.0",
                 "generated_at": now_iso,
                 "elapsed_ms": t0.elapsed().as_millis(),
                 "auth_token_configured": resolved_token.is_some(),
-                "adaptive_worker_limit": governor.current_concurrency_limit(),
-                "canary_status": canary,
-                "evaluated_bridges": evaluated_count,
+                "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",
+                "universe_size": universe.len(),
+                "live_round": live_report,
                 "total_tracked_bridges": engine.state.bridges.len(),
                 "state_distribution": state_counts,
-                "active_admissible_count": active_pool.len(),
+                "active_state_count": active_pool.len(),
+                "active_fresh_verified_count": fresh_pool.len(),
+                "published_total": published.get("total").cloned().unwrap_or(Value::Null),
+                "published_counts": published.get("counts").cloned().unwrap_or(Value::Null),
                 "diverse_selected_count": diverse_top.len(),
                 "vantage_reachability": vantage_breakdown,
+                "vantage_note": "runner (datacenter) reachability only; not evidence of reachability from censored ISPs",
                 "ml_model": {
                     "training_steps": engine.ml_model.training_steps,
                     "rolling_brier_score": engine.ml_model.rolling_brier_score,
                     "weights_dim": engine.ml_model.weights.len()
                 },
-                "session_cycling": {
+                "session_cycling_simulation": {
                     "active_phase": cycle_report.active_phase,
-                    "current_bridge_id": cycle_report.current_bridge_id,
                     "disconnect_reconnect_cycles": cycle_report.total_disconnect_reconnect_cycles,
                     "successful_failovers": cycle_report.successful_failovers
                 },
@@ -366,11 +408,10 @@ async fn main() -> anyhow::Result<()> {
                     "runner_outage_false_quarantines": backtest_report.runner_outage_false_quarantines
                 }
             });
-
             write_json_atomic(&cli.data_dir.join("bridge_engine_summary.json"), &summary)?;
             info!(
-                "bridge_engine complete | evaluated={} active={} restricted={} escapes=0",
-                evaluated_count,
+                "bridge_engine complete | fresh_verified={} active_state={} restricted={}",
+                fresh_pool.len(),
                 active_pool.len(),
                 engine
                     .state

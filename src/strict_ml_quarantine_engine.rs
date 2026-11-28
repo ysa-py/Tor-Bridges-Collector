@@ -41,7 +41,18 @@ use tokio::time::timeout;
 
 /// Schema version for persisted state files (`strict_quarantine_state.json` and
 /// `local_ml_model_state.json`).
-pub const ENGINE_SCHEMA_VERSION: &str = "3.0.0";
+pub const ENGINE_SCHEMA_VERSION: &str = "4.0.0";
+
+/// Maximum number of recent per-bridge probe summaries persisted (audit trail:
+/// one success must never be read as permanent health).
+pub const MAX_RECENT_PROBES: usize = 12;
+
+/// Cap for the append-only transition audit log (rotated to its newest half).
+pub const MAX_AUDIT_LOG_BYTES: u64 = 8 * 1024 * 1024;
+
+/// A bridge is only publishable while its last *live end-to-end* verification
+/// is younger than this (3x the 4h re-test cadence).
+pub const MAX_VERIFICATION_AGE_SECS: i64 = 12 * 3600;
 
 /// Default minimum clean probation rounds required after passing the Strict Exit
 /// Gate before a bridge transitions from `PROBATION` back to `ACTIVE`.
@@ -204,6 +215,52 @@ pub struct Stage3CircuitEvidence {
     pub transfer_stalled: bool,
 }
 
+/// Provenance of a probe proof. Only genuinely observed end-to-end evidence may
+/// promote a bridge; synthetic/history-derived evidence is advisory only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum EvidenceKind {
+    /// A real Tor client was started with the bridge, bootstrapped (or
+    /// stalled) and, on success, fetched real data through its SOCKS port.
+    LiveTor,
+    /// Only a transport-level (TCP/TLS) reachability observation was made.
+    /// A failure is real negative evidence; a pass is inconclusive.
+    LiveTransportOnly,
+    /// Derived from counters / simulation. Never actionable in production.
+    #[default]
+    Simulated,
+    /// The probe could not run (missing binary, local error). No inference.
+    Unavailable,
+}
+
+impl EvidenceKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::LiveTor => "live_tor",
+            Self::LiveTransportOnly => "live_transport_only",
+            Self::Simulated => "simulated",
+            Self::Unavailable => "unavailable",
+        }
+    }
+}
+
+/// Compact, persisted summary of one probe (per-bridge recent history).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProbeSummary {
+    pub at: String,
+    pub vantage: ProbeVantageKind,
+    pub evidence: EvidenceKind,
+    pub transport: String,
+    pub tor_version: Option<String>,
+    pub bootstrap_percent: u8,
+    pub bootstrap_ms: f64,
+    pub real_request_ok: bool,
+    pub fully_verified: bool,
+    pub mean_rtt_ms: f64,
+    pub throughput_kbps: f64,
+    pub failure_class: Option<String>,
+}
+
 /// Complete 3-stage verification proof required by the Strict Quarantine Exit Gate
 /// and consumed by the Local Dynamic AI/ML Scoring Engine.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -220,6 +277,19 @@ pub struct MultiStageProbeProof {
     pub stage1: Stage1HandshakeEvidence,
     pub stage2: Stage2BootstrapEvidence,
     pub stage3: Stage3CircuitEvidence,
+    /// Provenance of this proof (defaults to `Simulated` when absent so that
+    /// legacy/unknown proofs can never promote a bridge).
+    #[serde(default)]
+    pub evidence: EvidenceKind,
+    /// Version string of the Tor client that produced a `LiveTor` proof.
+    #[serde(default)]
+    pub tor_version: Option<String>,
+    /// True only when a real HTTP request completed through Tor's SOCKS port.
+    #[serde(default)]
+    pub real_request_ok: bool,
+    /// Total payload bytes actually fetched through the bridge.
+    #[serde(default)]
+    pub fetched_bytes: u64,
 }
 
 impl MultiStageProbeProof {
@@ -303,6 +373,15 @@ pub struct BridgeStateRecord {
     /// Lower 95% credible bound on success probability.
     pub confidence_lower_bound: f64,
     pub last_transition_reason: String,
+    /// Most recent probe summaries (newest last, capped at `MAX_RECENT_PROBES`).
+    #[serde(default)]
+    pub recent_probes: Vec<ProbeSummary>,
+    /// Tor version used in the most recent live probe.
+    #[serde(default)]
+    pub last_tor_version: Option<String>,
+    /// Number of genuine live end-to-end verifications ever recorded.
+    #[serde(default)]
+    pub live_verified_probes: u32,
 }
 
 impl BridgeStateRecord {
@@ -350,6 +429,9 @@ impl BridgeStateRecord {
             latest_score: mean_prior,
             confidence_lower_bound: beta_wilson_lower_bound(prior_alpha, prior_beta),
             last_transition_reason: "cold_start_initial_admission".to_string(),
+            recent_probes: Vec::new(),
+            last_tor_version: None,
+            live_verified_probes: 0,
         }
     }
 
@@ -931,6 +1013,12 @@ impl Default for PersistedQuarantineState {
 pub struct StrictQuarantineEngine {
     pub state: PersistedQuarantineState,
     pub ml_model: LocalDynamicMlModel,
+    /// When `false` (production default) `Simulated` proofs are inert: they
+    /// can neither promote, demote nor train the model. Only scratch
+    /// simulation/backtest engines enable this.
+    pub allow_simulated_evidence: bool,
+    /// True when `load_or_init` upgraded a pre-v4 state file (must be persisted once).
+    pub migrated_legacy_state: bool,
     state_path: PathBuf,
     audit_log_path: PathBuf,
     ml_model_path: PathBuf,
@@ -938,18 +1026,63 @@ pub struct StrictQuarantineEngine {
 
 impl StrictQuarantineEngine {
     pub fn load_or_init(state_path: &Path, audit_log_path: &Path, ml_model_path: &Path) -> Self {
-        let state = fs::read_to_string(state_path)
+        let mut state = fs::read_to_string(state_path)
             .ok()
             .and_then(|s| serde_json::from_str::<PersistedQuarantineState>(&s).ok())
             .unwrap_or_default();
+        let migrated_legacy_state = Self::migrate_legacy_state(&mut state);
         let ml_model = LocalDynamicMlModel::load_or_default(ml_model_path);
         Self {
             state,
             ml_model,
+            allow_simulated_evidence: false,
+            migrated_legacy_state,
             state_path: state_path.to_path_buf(),
             audit_log_path: audit_log_path.to_path_buf(),
             ml_model_path: ml_model_path.to_path_buf(),
         }
+    }
+
+    /// Schema < 4 states were produced from counter-derived (fabricated) Stage
+    /// 2/3 evidence, so no `ACTIVE`/`PROBATION` verdict in them is trustworthy.
+    /// Those bridges are demoted to `SUSPECT` and must earn `ACTIVE` through
+    /// live end-to-end probes. Restricted bridges stay restricted (release
+    /// still needs a live gate pass) but their time-lock is cleared so they
+    /// get probed promptly instead of waiting on a meaningless cooldown.
+    pub fn migrate_legacy_state(state: &mut PersistedQuarantineState) -> bool {
+        let major = state
+            .schema_version
+            .split('.')
+            .next()
+            .and_then(|m| m.parse::<u32>().ok())
+            .unwrap_or(0);
+        if major >= 4 {
+            return false;
+        }
+        for rec in state.bridges.values_mut() {
+            rec.recent_probes.clear();
+            rec.live_verified_probes = 0;
+            rec.last_verified_at = None;
+            rec.consecutive_clean_probes = 0;
+            match rec.state {
+                BridgeLifecycleState::Active | BridgeLifecycleState::Probation => {
+                    rec.state = BridgeLifecycleState::Suspect;
+                    rec.last_transition_reason =
+                        "migrated_v4_legacy_state_lacked_live_verification".to_string();
+                }
+                BridgeLifecycleState::Quarantine | BridgeLifecycleState::CooldownBanned => {
+                    rec.cooldown_until = None;
+                    rec.quarantine_count =
+                        rec.quarantine_count.min(ESCALATION_QUARANTINE_COUNT - 1);
+                    rec.state = BridgeLifecycleState::Quarantine;
+                    rec.last_transition_reason =
+                        "migrated_v4_legacy_quarantine_requires_live_exit_gate".to_string();
+                }
+                BridgeLifecycleState::Suspect => {}
+            }
+        }
+        state.schema_version = ENGINE_SCHEMA_VERSION.to_string();
+        true
     }
 
     pub fn save_all(&mut self) -> std::io::Result<()> {
@@ -971,6 +1104,19 @@ impl StrictQuarantineEngine {
         if let Some(parent) = self.audit_log_path.parent() {
             if !parent.as_os_str().is_empty() {
                 fs::create_dir_all(parent)?;
+            }
+        }
+        // Bound the append-only log: keep the newest half once it exceeds the cap.
+        if fs::metadata(&self.audit_log_path)
+            .map(|m| m.len() > MAX_AUDIT_LOG_BYTES)
+            .unwrap_or(false)
+        {
+            if let Ok(text) = fs::read_to_string(&self.audit_log_path) {
+                let lines: Vec<&str> = text.lines().collect();
+                let keep = lines[lines.len() / 2..].join("\n");
+                let tmp = self.audit_log_path.with_extension("jsonl.tmp");
+                fs::write(&tmp, format!("{keep}\n"))?;
+                fs::rename(&tmp, &self.audit_log_path)?;
             }
         }
         let mut file = OpenOptions::new()
@@ -1049,8 +1195,37 @@ impl StrictQuarantineEngine {
         canary: &CanaryHealthReport,
         now: DateTime<Utc>,
     ) -> ScoreExplanation {
+        let actionable = match proof.evidence {
+            EvidenceKind::LiveTor => true,
+            // A transport-level failure is real negative evidence; a transport
+            // pass proves nothing about bootstrap/data and must not move state.
+            EvidenceKind::LiveTransportOnly => !proof.stage1.passed,
+            EvidenceKind::Simulated => self.allow_simulated_evidence,
+            EvidenceKind::Unavailable => false,
+        };
+        if !actionable {
+            let probe_rec = self
+                .state
+                .bridges
+                .get(&proof.bridge_id)
+                .cloned()
+                .unwrap_or_else(|| {
+                    BridgeStateRecord::new_cold_start(
+                        &proof.bridge_id,
+                        &proof.raw_line,
+                        &proof.transport,
+                        &proof.host,
+                        proof.port,
+                        proof.fingerprint.clone(),
+                        proof.asn.clone(),
+                        now,
+                    )
+                });
+            return self.ml_model.score_bridge(&probe_rec, None);
+        }
         let probation_req = self.state.probation_clean_rounds_required.max(1);
         let gamma = self.ml_model.bayesian_forgetting_gamma;
+        let allow_sim = self.allow_simulated_evidence;
 
         let entry = self
             .state
@@ -1070,10 +1245,41 @@ impl StrictQuarantineEngine {
             });
 
         let prev_state = entry.state;
-        let fully_verified = proof.is_fully_verified();
-        let deceptive = proof.is_deceptive_superficial_pass();
+        let fully_verified = proof.is_fully_verified()
+            && (proof.evidence == EvidenceKind::LiveTor
+                || (proof.evidence == EvidenceKind::Simulated && allow_sim));
+        let deceptive = proof.evidence != EvidenceKind::LiveTransportOnly
+            && proof.is_deceptive_superficial_pass();
 
         entry.last_probe_at = Some(now.to_rfc3339());
+        entry.recent_probes.push(ProbeSummary {
+            at: now.to_rfc3339(),
+            vantage: proof.vantage.clone(),
+            evidence: proof.evidence,
+            transport: proof.transport.clone(),
+            tor_version: proof.tor_version.clone(),
+            bootstrap_percent: proof.stage2.bootstrap_percent,
+            bootstrap_ms: proof.stage2.bootstrap_duration_ms,
+            real_request_ok: proof.real_request_ok,
+            fully_verified,
+            mean_rtt_ms: proof.stage3.mean_rtt_ms,
+            throughput_kbps: proof.stage3.throughput_kbps,
+            failure_class: proof
+                .stage1
+                .error_class
+                .clone()
+                .or_else(|| proof.stage2.error_detail.clone()),
+        });
+        if entry.recent_probes.len() > MAX_RECENT_PROBES {
+            let excess = entry.recent_probes.len() - MAX_RECENT_PROBES;
+            entry.recent_probes.drain(..excess);
+        }
+        if proof.tor_version.is_some() {
+            entry.last_tor_version = proof.tor_version.clone();
+        }
+        if fully_verified && proof.evidence == EvidenceKind::LiveTor {
+            entry.live_verified_probes = entry.live_verified_probes.saturating_add(1);
+        }
         if fully_verified {
             entry.last_verified_at = Some(now.to_rfc3339());
         }
@@ -1317,6 +1523,27 @@ impl StrictQuarantineEngine {
                 .then_with(|| a.bridge_id.cmp(&b.bridge_id))
         });
         active
+    }
+
+    /// `ACTIVE` bridges whose most recent *live end-to-end* verification is
+    /// younger than `max_age`. A bridge that passed once long ago is NOT
+    /// treated as healthy forever: stale verification drops it from output.
+    pub fn active_admissible_fresh(
+        &self,
+        now: DateTime<Utc>,
+        max_age: TimeDelta,
+    ) -> Vec<&BridgeStateRecord> {
+        self.active_admissible_bridges()
+            .into_iter()
+            .filter(|r| {
+                r.live_verified_probes > 0
+                    && r.last_verified_at
+                        .as_deref()
+                        .and_then(|t| DateTime::parse_from_rfc3339(t).ok())
+                        .map(|t| now.signed_duration_since(t.with_timezone(&Utc)) <= max_age)
+                        .unwrap_or(false)
+            })
+            .collect()
     }
 
     /// Returns the set of raw lines and hosts that are in restricted states
@@ -1583,6 +1810,10 @@ pub async fn execute_multistage_probe(
             asn,
             observed_at: now_iso,
             vantage: ProbeVantageKind::GithubActionsRunner,
+            evidence: EvidenceKind::LiveTransportOnly,
+            tor_version: None,
+            real_request_ok: false,
+            fetched_bytes: 0,
             stage1,
             stage2: Stage2BootstrapEvidence {
                 passed: false,
@@ -1627,13 +1858,10 @@ pub async fn execute_multistage_probe(
     } else {
         0.0
     };
-    let bootstrap_ok = rounds_ok >= 2 && mean_rtt < 3500.0;
-    let throughput_kbps = if bootstrap_ok {
-        (16384.0 / mean_rtt.max(15.0)).clamp(64.0, 2048.0)
-    } else {
-        0.0
-    };
-
+    // Transport-only evidence: Stage 2 (Tor bootstrap) and the Stage 3 data
+    // transfer were NOT performed, so nothing is claimed for them. Throughput
+    // is never inferred from RTT.
+    let transport_stable = rounds_ok >= 2 && mean_rtt < 3500.0;
     MultiStageProbeProof {
         bridge_id: bridge_id.to_string(),
         raw_line: raw_line.to_string(),
@@ -1644,21 +1872,24 @@ pub async fn execute_multistage_probe(
         asn,
         observed_at: now_iso,
         vantage: ProbeVantageKind::GithubActionsRunner,
-        stage1,
+        evidence: EvidenceKind::LiveTransportOnly,
+        tor_version: None,
+        real_request_ok: false,
+        fetched_bytes: 0,
+        stage1: Stage1HandshakeEvidence {
+            passed: stage1.passed && transport_stable,
+            ..stage1
+        },
         stage2: Stage2BootstrapEvidence {
-            passed: bootstrap_ok,
-            bootstrap_percent: if bootstrap_ok { 100 } else { 50 },
-            phase_tag: if bootstrap_ok {
-                "done".to_string()
-            } else {
-                "stalled_circuit_create".to_string()
-            },
-            bootstrap_duration_ms: (mean_rtt * 2.4 * 100.0).round() / 100.0,
-            stalled_mid_bootstrap: !bootstrap_ok,
-            error_detail: None,
+            passed: false,
+            bootstrap_percent: 0,
+            phase_tag: "not_attempted_transport_only".to_string(),
+            bootstrap_duration_ms: 0.0,
+            stalled_mid_bootstrap: false,
+            error_detail: Some("tor_bootstrap_not_attempted".to_string()),
         },
         stage3: Stage3CircuitEvidence {
-            passed: bootstrap_ok,
+            passed: false,
             rounds_attempted: 3,
             rounds_succeeded: rounds_ok,
             round_rtts_ms: rtts
@@ -1667,8 +1898,8 @@ pub async fn execute_multistage_probe(
                 .collect(),
             mean_rtt_ms: (mean_rtt * 100.0).round() / 100.0,
             jitter_ms: (jitter * 100.0).round() / 100.0,
-            throughput_kbps: (throughput_kbps * 100.0).round() / 100.0,
-            transfer_stalled: !bootstrap_ok,
+            throughput_kbps: 0.0,
+            transfer_stalled: false,
         },
     }
 }
@@ -1695,6 +1926,10 @@ fn failed_stage1_proof(
         asn,
         observed_at: now_iso.to_string(),
         vantage: ProbeVantageKind::GithubActionsRunner,
+        evidence: EvidenceKind::LiveTransportOnly,
+        tor_version: None,
+        real_request_ok: false,
+        fetched_bytes: 0,
         stage1: Stage1HandshakeEvidence {
             passed: false,
             tcp_connected: false,
@@ -1790,6 +2025,10 @@ pub fn build_evidence_from_history_hint(
         asn,
         observed_at: now_iso.to_string(),
         vantage: ProbeVantageKind::GithubActionsRunner,
+        evidence: EvidenceKind::Simulated,
+        tor_version: None,
+        real_request_ok: false,
+        fetched_bytes: 0,
         stage1: Stage1HandshakeEvidence {
             passed: stage1_ok,
             tcp_connected: tcp_ok,
@@ -1962,6 +2201,7 @@ pub fn run_deterministic_backtest_replay() -> BacktestReplayReport {
     let _ = fs::remove_file(&ml_p);
 
     let mut engine = StrictQuarantineEngine::load_or_init(&state_p, &log_p, &ml_p);
+    engine.allow_simulated_evidence = true;
     let nominal_canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
     let outage_canary = CanaryHealthReport::evaluate_from_counts(2, 0, 3, 0);
 
