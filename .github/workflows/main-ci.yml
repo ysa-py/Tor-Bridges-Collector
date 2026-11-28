@@ -318,7 +318,6 @@ jobs:
       # baseline (and make the artifact explicit) rather than losing files at the
       # next job's fresh checkout.
       - name: Ensure bridge artifact input
-        if: github.event_name == 'pull_request'
         run: |
           set -euo pipefail
           mkdir -p bridge data export

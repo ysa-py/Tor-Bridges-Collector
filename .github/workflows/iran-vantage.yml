@@ -49,8 +49,14 @@ jobs:
         run: node scripts/test_iran_vantage.mjs
 
       - name: Live smoke (manual only, nothing written)
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.smoke == 'true'
-        run: node scripts/iran_vantage.mjs --smoke
+        env:
+          RUN_LIVE_SMOKE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.smoke == 'true' }}
+        run: |
+          if [ "${RUN_LIVE_SMOKE}" = "true" ]; then
+            node scripts/iran_vantage.mjs --smoke
+          else
+            echo "self no-op: live check-host smoke runs on workflow_dispatch with smoke=true"
+          fi
 
       - name: Measure (max 20 check-host calls)
         run: node scripts/iran_vantage.mjs

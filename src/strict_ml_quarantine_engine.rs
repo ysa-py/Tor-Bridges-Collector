@@ -643,6 +643,24 @@ impl LocalDynamicMlModel {
         self.updated_at = Utc::now().to_rfc3339();
     }
 
+    /// Concept-Drift Plasticity Governor: when a sudden censorship wave causes
+    /// batch prediction Brier error to jump significantly above the rolling
+    /// baseline, decays accumulated AdaGrad squared gradients toward 1.0 so
+    /// online learning rates immediately rebound without manual intervention.
+    pub fn check_and_recover_concept_drift(&mut self, batch_brier_error: f64) -> bool {
+        if batch_brier_error > self.rolling_brier_score + 0.06 {
+            for acc in &mut self.adagrad_accum {
+                *acc = (*acc * 0.5).max(1.0);
+            }
+            self.bayesian_forgetting_gamma =
+                (self.bayesian_forgetting_gamma - 0.03).clamp(0.85, 0.96);
+            self.updated_at = Utc::now().to_rfc3339();
+            true
+        } else {
+            false
+        }
+    }
+
     /// Computes the explainable composite score in `[0.0, 1.0]` combining
     /// Bayesian posterior, calibrated online ML probability, multi-stage verification
     /// depth, latency/jitter quality, and explicit deception/flapping/CUSUM penalties.
@@ -1426,10 +1444,27 @@ pub async fn execute_multistage_probe(
         );
     }
 
-    let addr_str = if host.contains(':') && !host.starts_with('[') {
-        format!("[{host}]:{port}")
+    let eff_target = resolve_effective_probe_target(raw_line, transport, host, port);
+    if eff_target.unroutable_dummy_direct_endpoint {
+        return failed_stage1_proof(
+            bridge_id,
+            raw_line,
+            transport,
+            host,
+            port,
+            fingerprint,
+            asn,
+            &now_iso,
+            "rfc5737_dummy_endpoint_on_direct_transport",
+        );
+    }
+    let dial_host = eff_target.dial_host.as_str();
+    let dial_port = eff_target.dial_port;
+    let sni_host = eff_target.sni_hostname.as_str();
+    let addr_str = if dial_host.contains(':') && !dial_host.starts_with('[') {
+        format!("[{dial_host}]:{dial_port}")
     } else {
-        format!("{host}:{port}")
+        format!("{dial_host}:{dial_port}")
     };
 
     // Stage 1: Network & Transport Handshake
@@ -1496,7 +1531,7 @@ pub async fn execute_multistage_probe(
         "webtunnel" | "snowflake" | "meek_lite" | "meek-azure"
     ) {
         // Send TLS 1.3 ClientHello and verify ServerHello record type (0x16)
-        let hello = crate::strict_ml_quarantine_engine::build_tls13_probe_client_hello(host);
+        let hello = crate::strict_ml_quarantine_engine::build_tls13_probe_client_hello(sni_host);
         if timeout(stage_timeout, stream.write_all(&hello))
             .await
             .is_ok()
@@ -1528,7 +1563,7 @@ pub async fn execute_multistage_probe(
         } else {
             "tls13+pt".to_string()
         },
-        sni_used: Some(host.to_string()),
+        sni_used: Some(sni_host.to_string()),
         alpn_or_banner: alpn_banner,
         error_class: if tls_or_pt_ok {
             None
@@ -2353,6 +2388,192 @@ pub fn summarize_vantage_reachability(
         eligible_half_open_recovery_candidates: half_open,
         vantage_honesty_note: "GithubActionsRunner and CloudflareEdgeWorker verify 3-stage Tor/PT protocol integrity and survival from external vantages; IranOoniVantage reflects censored-ISP observations without fabricating unverified in-country claims.".to_string(),
     }
+}
+
+/// Resolved dial endpoint and SNI target for transport-aware multi-stage probing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EffectiveProbeTarget {
+    pub dial_host: String,
+    pub dial_port: u16,
+    pub sni_hostname: String,
+    pub url_path: Option<String>,
+    pub is_fronted_or_tunnelled: bool,
+    pub unroutable_dummy_direct_endpoint: bool,
+}
+
+/// Checks whether an IPv4 or IPv6 host string is an RFC 5737 (`192.0.2.0/24`,
+/// `198.51.100.0/24`, `203.0.113.0/24`) or RFC 3849 (`2001:db8::/32`)
+/// documentation placeholder address.
+pub fn is_rfc5737_or_doc_placeholder_host(host: &str) -> bool {
+    let h = host
+        .trim()
+        .trim_matches(|c| c == '[' || c == ']')
+        .to_ascii_lowercase();
+    h.starts_with("192.0.2.")
+        || h.starts_with("198.51.100.")
+        || h.starts_with("203.0.113.")
+        || h.starts_with("2001:db8:")
+        || h.starts_with("2001:0db8:")
+}
+
+/// Resolves the actual network dial target (`dial_host`, `dial_port`, `sni_hostname`)
+/// for a bridge line. Tunnelled/fronted transports (`webtunnel`, `snowflake`,
+/// `meek_lite`, `meek-azure`) often place an RFC 5737 dummy IP in token 1 while
+/// carrying the real CDN front or WebTunnel origin in `url=` / `front=` / `fronts=`.
+pub fn resolve_effective_probe_target(
+    raw_line: &str,
+    transport: &str,
+    host: &str,
+    port: u16,
+) -> EffectiveProbeTarget {
+    let tr = transport.trim().to_ascii_lowercase();
+    let mut url_host: Option<String> = None;
+    let mut url_port: Option<u16> = None;
+    let mut url_path: Option<String> = None;
+    let mut front_domain: Option<String> = None;
+    let mut explicit_sni: Option<String> = None;
+
+    for tok in raw_line.split_whitespace() {
+        if let Some(u) = tok.strip_prefix("url=") {
+            if let Ok(parsed) = url::Url::parse(u) {
+                if let Some(h) = parsed.host_str() {
+                    url_host = Some(h.trim_matches(|c| c == '[' || c == ']').to_string());
+                }
+                url_port = parsed.port_or_known_default();
+                url_path = Some(parsed.path().to_string());
+            }
+        } else if let Some(f) = tok.strip_prefix("front=") {
+            let f_clean = f.split(',').next().unwrap_or("").trim();
+            if !f_clean.is_empty() {
+                front_domain = Some(f_clean.to_string());
+            }
+        } else if let Some(fs) = tok.strip_prefix("fronts=") {
+            let f_clean = fs.split(',').next().unwrap_or("").trim();
+            if !f_clean.is_empty() {
+                front_domain = Some(f_clean.to_string());
+            }
+        } else if let Some(s) = tok.strip_prefix("sni=") {
+            let s_clean = s.trim();
+            if !s_clean.is_empty() {
+                explicit_sni = Some(s_clean.to_string());
+            }
+        }
+    }
+
+    let is_tunnelled = matches!(
+        tr.as_str(),
+        "webtunnel" | "snowflake" | "meek_lite" | "meek-azure"
+    );
+    let host_is_dummy = is_rfc5737_or_doc_placeholder_host(host);
+
+    if is_tunnelled {
+        let effective_dial_host = if host_is_dummy {
+            front_domain
+                .clone()
+                .or_else(|| url_host.clone())
+                .unwrap_or_else(|| host.to_string())
+        } else {
+            host.to_string()
+        };
+        let effective_dial_port = if host_is_dummy || port == 0 || port == 80 {
+            url_port.unwrap_or(443)
+        } else {
+            port
+        };
+        let effective_sni = explicit_sni
+            .or(front_domain)
+            .or(url_host)
+            .unwrap_or_else(|| effective_dial_host.clone());
+
+        EffectiveProbeTarget {
+            dial_host: effective_dial_host,
+            dial_port: effective_dial_port,
+            sni_hostname: effective_sni,
+            url_path,
+            is_fronted_or_tunnelled: true,
+            unroutable_dummy_direct_endpoint: false,
+        }
+    } else {
+        EffectiveProbeTarget {
+            dial_host: host.to_string(),
+            dial_port: if port == 0 { 443 } else { port },
+            sni_hostname: explicit_sni.unwrap_or_else(|| host.to_string()),
+            url_path: None,
+            is_fronted_or_tunnelled: false,
+            unroutable_dummy_direct_endpoint: host_is_dummy,
+        }
+    }
+}
+
+/// Cryptographic structural descriptor of an `obfs4` / `lyrebird` bridge line.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Obfs4CertDescriptor {
+    pub decoded_len: usize,
+    pub iat_mode: u8,
+    pub entropy_bits_per_byte: f64,
+    pub standard_52byte_ntor_layout: bool,
+}
+
+/// Validates an `obfs4` bridge line's `cert=` base64 material (Curve25519
+/// node-id + public key = 52 decoded bytes / 70 base64 chars) and `iat-mode=0|1|2`.
+pub fn verify_obfs4_cert_and_params(raw_line: &str) -> Result<Obfs4CertDescriptor, &'static str> {
+    use base64::Engine as _;
+    let mut cert_val: Option<&str> = None;
+    let mut iat_mode: u8 = 0;
+
+    for tok in raw_line.split_whitespace() {
+        if let Some(c) = tok.strip_prefix("cert=") {
+            cert_val = Some(c.trim());
+        } else if let Some(iat) = tok.strip_prefix("iat-mode=") {
+            iat_mode = match iat.trim() {
+                "0" => 0,
+                "1" => 1,
+                "2" => 2,
+                _ => return Err("invalid_obfs4_iat_mode"),
+            };
+        }
+    }
+
+    let Some(cert_str) = cert_val else {
+        return Err("missing_obfs4_cert_param");
+    };
+    if cert_str.is_empty() {
+        return Err("empty_obfs4_cert_param");
+    }
+
+    let padded = match cert_str.len() % 4 {
+        2 => format!("{cert_str}=="),
+        3 => format!("{cert_str}="),
+        _ => cert_str.to_string(),
+    };
+    let decoded = base64::engine::general_purpose::STANDARD
+        .decode(padded.as_bytes())
+        .or_else(|_| base64::engine::general_purpose::STANDARD_NO_PAD.decode(cert_str.as_bytes()))
+        .map_err(|_| "invalid_obfs4_cert_base64")?;
+
+    if decoded.is_empty() {
+        return Err("empty_decoded_obfs4_cert");
+    }
+
+    let mut counts = [0usize; 256];
+    for &b in &decoded {
+        counts[b as usize] += 1;
+    }
+    let len_f = decoded.len() as f64;
+    let mut entropy = 0.0;
+    for &c in &counts {
+        if c > 0 {
+            let p = (c as f64) / len_f;
+            entropy -= p * p.log2();
+        }
+    }
+
+    Ok(Obfs4CertDescriptor {
+        decoded_len: decoded.len(),
+        iat_mode,
+        entropy_bits_per_byte: (entropy * 1000.0).round() / 1000.0,
+        standard_52byte_ntor_layout: decoded.len() == 52,
+    })
 }
 
 #[cfg(test)]

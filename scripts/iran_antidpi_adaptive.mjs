@@ -15,7 +15,7 @@
  */
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { parseLite, loadModel } from "./lib/iran_antidpi_learn.mjs";
+import { parseLite, loadModel, loadStrictQuarantinedIdentities } from "./lib/iran_antidpi_learn.mjs";
 import { buildAdaptiveList, hourSeed, MIX_TRANSPORTS } from "./lib/iran_antidpi_adaptive.mjs";
 import { isOrbotValid } from "./lib/orbot_format.mjs";
 
@@ -77,8 +77,15 @@ async function evidenceByTransport() {
   return evidence;
 }
 
+const strictQuarantined = await loadStrictQuarantinedIdentities(ROOT);
 const lines = [];
-for (const rel of CANDIDATES) lines.push(...(await readList(rel)));
+for (const rel of CANDIDATES) {
+  for (const raw of await readList(rel)) {
+    const p = parseLite(raw);
+    if (p && (strictQuarantined.identities.has(p.identity) || strictQuarantined.lines.has(p.line))) continue;
+    lines.push(raw);
+  }
+}
 const evidence = await evidenceByTransport();
 const model = await loadModel(ROOT);
 

@@ -303,3 +303,34 @@ export function iranScoreAI(parsed, ctx = {}, model = null) {
   }
   return { score: Math.round(score * 10) / 10, why };
 }
+
+/**
+ * Loads restricted bridge identities and normalized lines from
+ * `data/strict_quarantine_state.json` (states QUARANTINE, PROBATION, COOLDOWN_BANNED)
+ * so that autofill, adaptive selection, and orphan-fill scripts never re-admit
+ * unhealed quarantined bridges into working lists.
+ */
+export async function loadStrictQuarantinedIdentities(root) {
+  const restrictedStates = new Set(["QUARANTINE", "PROBATION", "COOLDOWN_BANNED"]);
+  const identities = new Set();
+  const lines = new Set();
+  try {
+    const doc = JSON.parse(await readFile(path.join(root, "data/strict_quarantine_state.json"), "utf8"));
+    for (const rec of Object.values(doc?.bridges ?? {})) {
+      if (!rec || !restrictedStates.has(rec.state)) continue;
+      if (rec.raw_line) {
+        const cleaned = String(rec.raw_line).replace(/^Bridge\s+/i, "").trim();
+        lines.add(cleaned);
+        const parsed = parseLite(cleaned);
+        if (parsed) identities.add(parsed.identity);
+      }
+      if (rec.transport && rec.host && rec.port) {
+        const fp = (rec.fingerprint ?? "").toUpperCase();
+        identities.add(`${rec.transport}|${rec.host}|${rec.port}|${fp}`);
+      }
+    }
+  } catch {
+    /* strict_quarantine_state.json not present yet */
+  }
+  return { identities, lines };
+}

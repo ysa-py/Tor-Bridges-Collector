@@ -79,13 +79,17 @@ jobs:
 
       # Backlog drain: dispatch the next pass right away while work is left (max 6 follow-ups).
       - name: Chain next pass while a backlog remains
-        if: steps.janitor.outputs.chain == 'true'
         env:
+          CHAIN_NEXT: ${{ steps.janitor.outputs.chain || 'false' }}
           GH_TOKEN: ${{ secrets.RUN_CLEANUP_TOKEN || secrets.GITHUB_TOKEN }}
           DEPTH: ${{ github.event.inputs.chain_depth || '0' }}
           MAX_DELETE: ${{ github.event.inputs.max_delete || '700' }}
         run: |
           set -euo pipefail
+          if [ "${CHAIN_NEXT}" != "true" ]; then
+            echo "self no-op: no backlog remaining; next scheduled pass continues"
+            exit 0
+          fi
           if [ "${DEPTH}" -ge 6 ]; then
             echo "chain depth limit reached - the next scheduled pass continues"
             exit 0

@@ -40,6 +40,7 @@ pub enum SessionDisconnectReason {
     CircuitStalledOrTimedOut,
     ThroughputCollapsed,
     HighLatencyOrJitterSpike,
+    PreemptiveBrownoutDetected,
     QuarantineDemotionTriggered,
     ManualOperatorCycle,
 }
@@ -128,6 +129,8 @@ pub struct SessionCyclingEngine {
     pub recent_failed_bridges_in_epoch: BTreeSet<String>,
     pub events: Vec<SessionCycleEvent>,
     pub heartbeats_evaluated: usize,
+    pub recent_rtts_ms: Vec<f64>,
+    pub recent_throughputs_kbps: Vec<f64>,
 }
 
 impl SessionCyclingEngine {
@@ -141,6 +144,8 @@ impl SessionCyclingEngine {
             recent_failed_bridges_in_epoch: BTreeSet::new(),
             events: Vec::new(),
             heartbeats_evaluated: 0,
+            recent_rtts_ms: Vec::new(),
+            recent_throughputs_kbps: Vec::new(),
         }
     }
 
@@ -165,6 +170,8 @@ impl SessionCyclingEngine {
             self.active_bridge_id = Some(br.bridge_id.clone());
             self.session_connected_at = Some(now.to_rfc3339());
             self.phase = LiveSessionPhase::Connected;
+            self.recent_rtts_ms.clear();
+            self.recent_throughputs_kbps.clear();
         } else {
             self.active_bridge_id = None;
             self.phase = LiveSessionPhase::Disconnected;
@@ -185,6 +192,16 @@ impl SessionCyclingEngine {
     ) -> Option<SessionCycleEvent> {
         self.heartbeats_evaluated += 1;
         let active_id = self.active_bridge_id.clone()?;
+        self.recent_rtts_ms.push(telemetry.rtt_ms);
+        if self.recent_rtts_ms.len() > 4 {
+            self.recent_rtts_ms.remove(0);
+        }
+        self.recent_throughputs_kbps.push(telemetry.throughput_kbps);
+        if self.recent_throughputs_kbps.len() > 4 {
+            self.recent_throughputs_kbps.remove(0);
+        }
+        let brownout =
+            detect_session_brownout_trend(&self.recent_rtts_ms, &self.recent_throughputs_kbps);
         let active_rec = quarantine_engine.state.bridges.get(&active_id)?.clone();
 
         // Build multi-stage probe evidence from the live session heartbeat
@@ -228,6 +245,8 @@ impl SessionCyclingEngine {
                 Some(SessionDisconnectReason::ThroughputCollapsed)
             } else if telemetry.rtt_ms > self.policy.max_rtt_ms {
                 Some(SessionDisconnectReason::HighLatencyOrJitterSpike)
+            } else if brownout {
+                Some(SessionDisconnectReason::PreemptiveBrownoutDetected)
             } else if updated_rec.state != BridgeLifecycleState::Active {
                 Some(SessionDisconnectReason::QuarantineDemotionTriggered)
             } else if score_exp.composite_score < self.policy.min_score_threshold {
@@ -254,6 +273,8 @@ impl SessionCyclingEngine {
 
         // 1. Clean teardown of active transport session
         self.active_bridge_id = None;
+        self.recent_rtts_ms.clear();
+        self.recent_throughputs_kbps.clear();
         self.recent_failed_bridges_in_epoch
             .insert(old_bridge.bridge_id.clone());
         let teardown_duration_ms = 18_u64;
@@ -473,6 +494,24 @@ pub fn run_deterministic_session_cycling_simulation(
     session.evaluate_heartbeat_and_cycle_if_needed(quarantine_engine, &collapse_hb, &canary, t5);
 
     session.build_summary_report(quarantine_engine)
+}
+
+/// Detects a monotonic latency inflation + throughput decay trend ("brownout")
+/// across the last 3+ session heartbeats so the engine can pre-emptively cycle
+/// to a fresh bridge before the circuit completely hangs.
+pub fn detect_session_brownout_trend(
+    recent_rtts_ms: &[f64],
+    recent_throughputs_kbps: &[f64],
+) -> bool {
+    if recent_rtts_ms.len() < 3 || recent_throughputs_kbps.len() < 3 {
+        return false;
+    }
+    let r = &recent_rtts_ms[recent_rtts_ms.len() - 3..];
+    let t = &recent_throughputs_kbps[recent_throughputs_kbps.len() - 3..];
+    let monotonic_rtt_rise =
+        r[0] > 0.0 && r[0] < r[1] && r[1] < r[2] && r[2] >= 650.0 && (r[2] / r[0]) >= 1.65;
+    let monotonic_tp_drop = t[0] > 0.0 && t[0] > t[1] && t[1] > t[2] && (t[2] / t[0]) <= 0.60;
+    monotonic_rtt_rise && monotonic_tp_drop
 }
 
 #[cfg(test)]

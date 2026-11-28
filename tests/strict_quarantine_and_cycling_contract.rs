@@ -5,16 +5,16 @@
 use chrono::{TimeDelta, Utc};
 use torshield_ir_ultra::quarantine_manager::QuarantineManager;
 use torshield_ir_ultra::session_cycling_engine::{
-    run_deterministic_session_cycling_simulation, LiveSessionPhase, SessionCyclingEngine,
-    SessionCyclingPolicy, SessionDisconnectReason, SessionHeartbeatTelemetry,
+    detect_session_brownout_trend, run_deterministic_session_cycling_simulation, LiveSessionPhase,
+    SessionCyclingEngine, SessionCyclingPolicy, SessionDisconnectReason, SessionHeartbeatTelemetry,
 };
 use torshield_ir_ultra::strict_ml_quarantine_engine::{
     build_evidence_from_history_hint, compute_beta_credible_interval_95,
-    detect_active_dpi_deception_signature, resolve_probe_auth_token,
-    run_deterministic_backtest_replay, select_diverse_healthy_bridges,
-    summarize_vantage_reachability, AdaptiveConcurrencyGovernor, BridgeLifecycleState,
-    CanaryHealthReport, CircuitBreakerRecoveryScheduler, StrictQuarantineEngine,
-    DEFAULT_PROBATION_CLEAN_ROUNDS,
+    detect_active_dpi_deception_signature, resolve_effective_probe_target,
+    resolve_probe_auth_token, run_deterministic_backtest_replay, select_diverse_healthy_bridges,
+    summarize_vantage_reachability, verify_obfs4_cert_and_params, AdaptiveConcurrencyGovernor,
+    BridgeLifecycleState, CanaryHealthReport, CircuitBreakerRecoveryScheduler, LocalDynamicMlModel,
+    StrictQuarantineEngine, DEFAULT_PROBATION_CLEAN_ROUNDS,
 };
 
 #[test]
@@ -273,4 +273,58 @@ fn contract_backtest_replay_and_auxiliary_capabilities_zero_defects() {
     assert_eq!(vb.deceptive_middlebox_detected, 1);
     assert_eq!(vb.eligible_half_open_recovery_candidates, 1);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn contract_v32_transport_target_resolution_obfs4_cert_drift_and_brownout() {
+    // 1. WebTunnel with RFC 5737 dummy host resolves to real URL host & port 443
+    let wt = resolve_effective_probe_target(
+        "webtunnel 192.0.2.3:80 1111111111111111111111111111111111111111 url=https://edge.cdn.example:8443/secret ver=0.0.2",
+        "webtunnel",
+        "192.0.2.3",
+        80,
+    );
+    assert_eq!(wt.dial_host, "edge.cdn.example");
+    assert_eq!(wt.dial_port, 8443);
+    assert_eq!(wt.sni_hostname, "edge.cdn.example");
+    assert_eq!(wt.url_path.as_deref(), Some("/secret"));
+    assert!(wt.is_fronted_or_tunnelled);
+    assert!(!wt.unroutable_dummy_direct_endpoint);
+
+    // 2. Direct obfs4 with RFC 5737 dummy host is flagged as unroutable placeholder
+    let bad_obfs4 = resolve_effective_probe_target(
+        "obfs4 192.0.2.99:443 1111111111111111111111111111111111111111 cert=dGVzdA== iat-mode=1",
+        "obfs4",
+        "192.0.2.99",
+        443,
+    );
+    assert!(bad_obfs4.unroutable_dummy_direct_endpoint);
+
+    // 3. obfs4 52-byte (70 base64 char) ntor certificate verification
+    let raw_52 = [0x5Au8; 52];
+    use base64::Engine as _;
+    let cert_b64 = base64::engine::general_purpose::STANDARD_NO_PAD.encode(raw_52);
+    let line = format!(
+        "obfs4 198.18.10.20:443 1111111111111111111111111111111111111111 cert={cert_b64} iat-mode=2"
+    );
+    let cert_desc = verify_obfs4_cert_and_params(&line).expect("valid obfs4 cert");
+    assert_eq!(cert_desc.decoded_len, 52);
+    assert_eq!(cert_desc.iat_mode, 2);
+    assert!(cert_desc.standard_52byte_ntor_layout);
+
+    // 4. Concept-drift plasticity governor recovers AdaGrad learning rate under censorship wave
+    let mut model = LocalDynamicMlModel::default();
+    model.adagrad_accum = vec![16.0; model.adagrad_accum.len()];
+    assert!(model.check_and_recover_concept_drift(0.35));
+    assert!(model.adagrad_accum.iter().all(|&a| (a - 8.0).abs() < 1e-6));
+
+    // 5. Pre-emptive session brownout trend detector fires before complete stall
+    assert!(detect_session_brownout_trend(
+        &[120.0, 340.0, 720.0],
+        &[680.0, 410.0, 220.0]
+    ));
+    assert!(!detect_session_brownout_trend(
+        &[110.0, 118.0, 122.0],
+        &[680.0, 660.0, 650.0]
+    ));
 }

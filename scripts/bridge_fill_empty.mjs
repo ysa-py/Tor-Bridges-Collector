@@ -19,7 +19,7 @@
 import { readFile, writeFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { repairForOrbot, isDialPlaceholder } from "./lib/orbot_format.mjs";
-import { iranScoreAI, loadModel, parseLite, rangeKey } from "./lib/iran_antidpi_learn.mjs";
+import { iranScoreAI, loadModel, parseLite, rangeKey, loadStrictQuarantinedIdentities } from "./lib/iran_antidpi_learn.mjs";
 import { isCdnIpv4 } from "./lib/iran_antidpi_model.mjs";
 
 const argv = process.argv.slice(2);
@@ -70,6 +70,7 @@ const SOURCES = [
 ];
 
 const model = await loadModel(ROOT);
+const strictQuarantined = await loadStrictQuarantinedIdentities(ROOT);
 const pool = new Map();
 const density = new Map();
 for (const rel of SOURCES) {

@@ -32,7 +32,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { iranScore, hardenObfs4 } from "./lib/iran_antidpi_model.mjs";
 import { scrubLine } from "./lib/orbot_format.mjs";
-import { iranScoreAI, loadModel, trainModel, saveModel } from "./lib/iran_antidpi_learn.mjs";
+import { iranScoreAI, loadModel, trainModel, saveModel, loadStrictQuarantinedIdentities } from "./lib/iran_antidpi_learn.mjs";
 
 const ORBOT_LINE = /^((meek_lite|obfs4|webtunnel|snowflake|dnstt)\s+)?((\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}|\[[\da-fA-F:]+])(:\d{1,5})?)\s+([\da-fA-F]{40})?[ \t\f\w\-/+:=.,\[\]]*$/;
 const LEGACY_LINE = /^(obfs4|webtunnel)\s+((\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(:\d{1,5})\s+)([0-9A-F]{40})(\s+\S+)*$/;
@@ -193,6 +193,7 @@ function scoreLine(parsed, ctx) {
 }
 
 let MODEL = await loadModel(ROOT);
+const STRICT_QUARANTINED = await loadStrictQuarantinedIdentities(ROOT);
 
 function bucketOf(identity) {
   const digest = createHash("sha1").update(identity).digest();
@@ -338,10 +339,12 @@ for (const target of fillTargets) {
   const pool = [];
   for (const source of inventory.values()) {
     if (source.file === target.file) continue;
+    if (/blocked|flagged/i.test(source.file)) continue;
     if (source.family.transport !== transport) continue;
     if (ip && source.family.ip && source.family.ip !== ip) continue;
     for (const parsed of source.entries) {
       if (!parsed.valid || parsed.placeholder) continue;
+      if (STRICT_QUARANTINED.identities.has(parsed.identity) || STRICT_QUARANTINED.lines.has(parsed.line)) continue;
       if (ip === "ipv6" && !parsed.isIpv6) continue;
       if (ip === "ipv4" && !parsed.isIpv4) continue;
       if (!have.has(parsed.identity)) pool.push(parsed);
@@ -466,7 +469,7 @@ if (MODE.dynamic) {
   } catch (error) {
     report.warnings.push(`AI model training failed (${error.message}) — previous model kept`);
   }
-  const blocklists = new Set();
+  const blocklists = new Set(STRICT_QUARANTINED.identities);
   for (const name of await listFiles("bridge")) {
     if (!/blocked|iran_blocked|flagged/i.test(name)) continue;
     const info = inventory.get(name);
