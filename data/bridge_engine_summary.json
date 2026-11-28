@@ -1,7 +1,7 @@
 {
-  "active_admissible_count": 2181,
+  "active_admissible_count": 2728,
   "adaptive_worker_limit": 48,
-  "auth_token_configured": false,
+  "auth_token_configured": true,
   "backtest_verification": {
     "false_negative_rate": 0.0,
     "false_positive_rate": 0.0,
@@ -11,7 +11,7 @@
     "unhealed_quarantine_escapes": 0
   },
   "canary_status": {
-    "checked_at": "2026-11-28T17:23:24.937536546+00:00",
+    "checked_at": "2026-11-28T18:33:34.484809954+00:00",
     "known_bad_targets_lied": 0,
     "known_bad_targets_tested": 3,
     "known_good_targets_passed": 2,
@@ -21,27 +21,32 @@
     "runner_network_healthy": true
   },
   "diverse_selected_count": 150,
-  "elapsed_ms": 511,
+  "elapsed_ms": 546,
   "engine_version": "3.0.0",
-  "evaluated_bridges": 4740,
-  "generated_at": "2026-11-28T17:23:24.992807379+00:00",
+  "evaluated_bridges": 4742,
+  "generated_at": "2026-11-28T18:33:34.685033187+00:00",
   "ml_model": {
-    "rolling_brier_score": 0.0008058022401767835,
-    "training_steps": 14929,
+    "rolling_brier_score": 0.005676058977830652,
+    "training_steps": 43476,
     "weights_dim": 13
   },
   "session_cycling": {
     "active_phase": "CONNECTED",
-    "current_bridge_id": "webtunnel 204.13.164.112:443 5C416460CA3D1C72F89EAA654B668CE58943F1E0 url=https://www.readthefinemanual.net/LTi1BwOcMQmZ2kCGl1CK9plm ver=0.0.1",
+    "current_bridge_id": "snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://snowflake-broker.azureedge.net/ front=ajax.aspnetcdn.com",
     "disconnect_reconnect_cycles": 2,
     "successful_failovers": 2
   },
   "state_distribution": {
-    "ACTIVE": 2181,
-    "COOLDOWN_BANNED": 1914,
-    "PROBATION": 93,
-    "QUARANTINE": 77,
-    "SUSPECT": 478
+    "ACTIVE": 2728,
+    "COOLDOWN_BANNED": 2005,
+    "QUARANTINE": 12
   },
-  "total_tracked_bridges": 4743
+  "total_tracked_bridges": 4745,
+  "vantage_reachability": {
+    "deceptive_middlebox_detected": 189,
+    "eligible_half_open_recovery_candidates": 0,
+    "high_confidence_95_admissible": 2579,
+    "runner_or_relay_admissible": 2728,
+    "vantage_honesty_note": "GithubActionsRunner and CloudflareEdgeWorker verify 3-stage Tor/PT protocol integrity and survival from external vantages; IranOoniVantage reflects censored-ISP observations without fabricating unverified in-country claims."
+  }
 }
