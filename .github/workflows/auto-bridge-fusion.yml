@@ -102,7 +102,7 @@ jobs:
 
       - name: Upload Strict Quarantine & Local AI/ML Telemetry Artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: strict-quarantine-and-ml-telemetry
           if-no-files-found: ignore
