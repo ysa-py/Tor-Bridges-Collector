@@ -106,6 +106,7 @@ async fn main() -> Result<()> {
         join_set.spawn(async move {
             let _permit = sem.acquire().await.expect("semaphore closed");
             if enable_hopping {
+                let hop_start = std::time::Instant::now();
                 let (status, winning_transport) = probe_with_protocol_hop(
                     &ep.host,
                     ep.port,
@@ -115,12 +116,13 @@ async fn main() -> Result<()> {
                     3,    // censorship_level (3 = high, small fragments)
                 )
                 .await;
+                let hop_latency_ms = hop_start.elapsed().as_millis() as u64;
 
                 // Build result with protocol-hop fields populated.
                 let mut result = probe::ProbeResult {
                     bridge: ep.raw.clone(),
                     status,
-                    latency_ms: 0,
+                    latency_ms: hop_latency_ms,
                     pt_type: ep.transport.to_string(),
                     nin_survivable: ep.transport.survives_nin(),
                     dpi_tier: format!("{:?}", ep.transport.dpi_tier()),

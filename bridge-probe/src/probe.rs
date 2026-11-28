@@ -339,17 +339,27 @@ async fn attempt_obfs4_via_subprocess(
         return Ok(probe_tcp(&ep.host, ep.port, probe_timeout).await);
     }
 
+    static PT_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = PT_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let state_dir = std::env::temp_dir().join(format!(
+        "torshield-obfs4-state-{}-{}",
+        std::process::id(),
+        seq
+    ));
+    let _ = std::fs::create_dir_all(&state_dir);
+
     let mut child = Command::new(binary)
         .env("TOR_PT_MANAGED_TRANSPORT_VER", "1")
         .env("TOR_PT_CLIENT_TRANSPORTS", "obfs4")
-        .env("TOR_PT_STATE_LOCATION", "/tmp/torshield-obfs4-state")
+        .env("TOR_PT_STATE_LOCATION", &state_dir)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()?;
 
-    tokio::time::sleep(Duration::from_millis(400)).await;
+    tokio::time::sleep(Duration::from_millis(250)).await;
     let status = probe_tcp(&ep.host, ep.port, probe_timeout).await;
     let _ = child.kill().await;
+    let _ = std::fs::remove_dir_all(&state_dir);
     Ok(status)
 }
 
@@ -565,10 +575,21 @@ async fn probe_tls_fragmented(
         addr_str, sni_host, frag_size
     );
 
-    match timeout(probe_timeout, async {
-        let stream = StdTcpStream::connect(&addr_str)?;
-        fragmented_send(stream, &client_hello, frag_size)?;
-        Ok::<_, std::io::Error>(())
+    let addr_owned = addr_str.clone();
+    match timeout(probe_timeout, async move {
+        let res = tokio::task::spawn_blocking(move || -> std::io::Result<()> {
+            let mut addrs = std::net::ToSocketAddrs::to_socket_addrs(&addr_owned)?;
+            let sock_addr = addrs.next().ok_or_else(|| {
+                std::io::Error::new(std::io::ErrorKind::AddrNotAvailable, "no socket addr")
+            })?;
+            let stream = StdTcpStream::connect_timeout(&sock_addr, probe_timeout)?;
+            let _ = stream.set_write_timeout(Some(probe_timeout));
+            fragmented_send(stream, &client_hello, frag_size)?;
+            Ok(())
+        })
+        .await
+        .map_err(std::io::Error::other)?;
+        res
     })
     .await
     {

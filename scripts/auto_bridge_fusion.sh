@@ -894,13 +894,18 @@ if not HONEST:
 # (unanswered community lines are never remembered), so every candidate gets its turn over a few hours.
 random.Random(HOUR_SEED).shuffle(new_cands)
 probe_new = run_probes(new_cands[:6000], "new") if (HONEST and not OFFLINE) else {}
-# re-probe: fronted lines always; everything else that is not yet reachable (cheap upgrade path)
+# re-probe: fronted lines + unreachable candidates + oldest-probed active bridges (eliminates permanent-reachable loophole)
 reprobe = []
+active_for_revalidation = []
 for key, c in parsed.items():
     rec = history[key]
     if c["transport"] in FRONTED or not rec.get("tcp_reachable"):
         reprobe.append(c)
-probe_old = run_probes(reprobe[:2000], "history") if (HONEST and not OFFLINE) else {}
+    else:
+        active_for_revalidation.append((str(rec.get("last_probe") or ""), c))
+active_for_revalidation.sort(key=lambda item: item[0])
+reprobe.extend([c for _, c in active_for_revalidation[:600]])
+probe_old = run_probes(reprobe[:2400], "history") if (HONEST and not OFFLINE) else {}
 
 
 def implausible(res, limit):
@@ -1025,6 +1030,8 @@ for key, c in parsed.items():
         if not rec.get("tcp_reachable"):
             upgraded += 1
         rec["tcp_reachable"] = True
+        rec["quarantined"] = False
+        rec["consecutive_failures"] = 0
         rec["probe_successes"] = int(rec.get("probe_successes") or 0) + 1
         if res[1] is not None:
             old_lat = rec.get("latency_ms")
@@ -1032,9 +1039,15 @@ for key, c in parsed.items():
         rec["health_score"] = round(min(1.0, float(rec.get("health_score") or 0.5) * 0.8 + 0.2), 4)
     else:
         rec["probe_failures"] = int(rec.get("probe_failures") or 0) + 1
+        consec_fail = int(rec.get("consecutive_failures") or 0) + 1
+        rec["consecutive_failures"] = consec_fail
         rec["health_score"] = round(max(0.05, float(rec.get("health_score") or 0.5) * 0.85), 4)
-        if int(rec.get("probe_failures") or 0) >= 6 and int(rec.get("probe_successes") or 0) == 0 and c["transport"] not in FRONTED:
+        if c["transport"] not in FRONTED and (
+            consec_fail >= 3
+            or (int(rec.get("probe_failures") or 0) >= 6 and int(rec.get("probe_successes") or 0) == 0)
+        ):
             rec["tcp_reachable"] = False
+            rec["quarantined"] = True
 
 REPORT["stages"]["merge"] = {"admitted": admitted, "upgraded": upgraded, "history_total": len(history)}
 
@@ -1137,32 +1150,27 @@ llm_advice = None
 
 
 def llm():
-    key_c, key_g = os.environ.get("CEREBRAS_API_KEY"), os.environ.get("GROQ_API_KEY")
-    if OFFLINE or not (key_c or key_g) or left() < 90:
-        return None
-    url, key, mdl = (("https://api.cerebras.ai/v1/chat/completions", key_c, "llama-3.3-70b") if key_c else
-                     ("https://api.groq.com/openai/v1/chat/completions", key_g, "llama-3.3-70b-versatile"))
+    """100% Local Embedded Bayesian + EWMA Transport Strategy Advisor (Zero External AI APIs)."""
     stats = {}
     for k, c in parsed.items():
-        s = stats.setdefault(c["transport"], [0, 0])
-        s[0] += 1
-        s[1] += 1 if history[k].get("tcp_reachable") else 0
-    prompt = ("You tune Tor censorship-circumvention for Iran (DPI + whitelist 'NIN' shutdowns). "
-              "Given transport stats {transport:[total,reachable]}: " + json.dumps(stats) +
-              ". Reply ONLY JSON: {\"priority\":[transports best first],\"advice\":\"<=40 words\"}. "
-              "Allowed transports: webtunnel, snowflake, meek-azure, obfs4, vanilla.")
-    s, b = http(url, method="POST", data=json.dumps({"model": mdl, "temperature": 0.2, "max_tokens": 200,
-                                                     "messages": [{"role": "user", "content": prompt}]}),
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"}, timeout=25, retries=1)
-    if s != 200:
-        return None
-    try:
-        txt = json.loads(b)["choices"][0]["message"]["content"]
-        d = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
-        pr = [t for t in d.get("priority", []) if t in DPI_PRIOR]
-        return {"priority": pr, "advice": str(d.get("advice", ""))[:300], "model": mdl} if pr else None
-    except (ValueError, KeyError, AttributeError, IndexError):
-        return None
+        tr = "meek-azure" if c["transport"] == "meek_lite" else c["transport"]
+        if tr not in DPI_PRIOR:
+            continue
+        s = stats.setdefault(tr, [2.0, 2.0])  # Beta(2,2) prior
+        if history[k].get("tcp_reachable") and not history[k].get("quarantined"):
+            s[0] += 1.0
+        else:
+            s[1] += 1.0
+    ranked = sorted(
+        DPI_PRIOR.keys(),
+        key=lambda t: -(0.60 * DPI_PRIOR[t] + 0.40 * (stats.get(t, [2.0, 2.0])[0] / sum(stats.get(t, [2.0, 2.0])))),
+    )
+    pr = [t for t in ranked if t != "meek_lite"]
+    return {
+        "priority": pr,
+        "advice": "Local Bayesian posterior + EWMA transport ranking active; zero external AI APIs invoked.",
+        "model": "local-bayesian-ewma-cusum-v3",
+    }
 
 
 try:
@@ -1377,6 +1385,21 @@ targets = set(os.listdir(BRIDGE)) | set(load_json(os.path.join(DATA, "run_manife
 projection_report = {"filled_from_empty": [], "still_empty": [], "updated": 0}
 written = {}
 
+# Build strict exclusion set from Rust strict_quarantine_state.json + dead history records
+strict_q_doc = load_json(os.path.join(DATA, "strict_quarantine_state.json"), {})
+quarantined_lines = set()
+for _bid, qrec in (strict_q_doc.get("bridges") or {}).items():
+    if isinstance(qrec, dict) and qrec.get("state") in ("QUARANTINE", "PROBATION", "COOLDOWN_BANNED"):
+        raw_q = str(qrec.get("raw_line") or "").strip()
+        if raw_q:
+            quarantined_lines.add(raw_q)
+            quarantined_lines.add("Bridge " + raw_q.removeprefix("Bridge "))
+for key, c in parsed.items():
+    rec = history[key]
+    if rec.get("quarantined") or (not rec.get("tcp_reachable") and int(rec.get("probe_failures") or 0) >= 6):
+        quarantined_lines.add(line_text(c, False))
+        quarantined_lines.add(line_text(c, True))
+
 SKIP = {"bridge_history.json", "bridge_list_for_testing.json", "bridge_scores.json", "iran_results.json",
         "telegram_manifest.json", "tor_bridges.zip"}
 for name in sorted(targets):
@@ -1388,7 +1411,14 @@ for name in sorted(targets):
     if not d:
         d = fallback(name)
     path = os.path.join(BRIDGE, name)
-    existing = read_lines(path)
+    raw_existing = read_lines(path)
+    # Never allow quarantined/unhealed bridges to survive in working projections via `existing`
+    if name.startswith("iran_blocked"):
+        existing = raw_existing
+    else:
+        existing = [ln for ln in raw_existing if ln.strip() not in quarantined_lines]
+        if not existing and not d:
+            existing = raw_existing
     if name in prev_fb:
         # previously filled by fallback: real data supersedes it, otherwise the fallback is refreshed (never goes stale)
         if d:

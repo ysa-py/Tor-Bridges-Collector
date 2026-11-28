@@ -470,6 +470,36 @@ impl QuarantineManager {
         Ok(())
     }
 
+    /// Strict Exit Gate release: refuses to release a quarantined bridge unless
+    /// a fresh, live 3-stage verification check (`stage1_ok && stage2_ok && stage3_ok`)
+    /// passed at the exact moment of evaluation. If verification failed, resets
+    /// `consecutive_clean` to 0 and keeps the bridge in quarantine.
+    pub fn release_with_live_verification_gate(
+        &mut self,
+        host: &str,
+        reason: &str,
+        stage1_ok: bool,
+        stage2_ok: bool,
+        stage3_ok: bool,
+    ) -> Result<bool, QuarantineError> {
+        if !self.is_quarantined(host) {
+            return Ok(false);
+        }
+        if !(stage1_ok && stage2_ok && stage3_ok) {
+            self.record_anomaly_measurement(host)?;
+            self.log_event(json!({
+                "action": "release_rejected_unhealed",
+                "bridge_host": host,
+                "reason": reason,
+                "stage1_ok": stage1_ok,
+                "stage2_ok": stage2_ok,
+                "stage3_ok": stage3_ok,
+            }))?;
+            return Ok(false);
+        }
+        self.release(host, reason)
+    }
+
     /// Release a bridge from quarantine. Returns `false` if the host was not
     /// quarantined. Otherwise pops the entry, saves state, and logs a
     /// `released` audit event.

@@ -1,40 +1,21 @@
 {
   "consecutive_model_failures": 0,
   "counters": {
-    "dpi_blocked": 195,
+    "dpi_blocked": 197,
     "dpi_camouflaged": 4,
-    "dpi_sys_iran": 195,
+    "dpi_sys_iran": 197,
     "dpi_sys_sni_inspector": 2,
     "dpi_sys_utls_rotation": 2,
-    "dpi_total": 199,
-    "failures_recovered": 114,
+    "dpi_total": 201,
+    "failures_recovered": 115,
     "self_heal_registry_refresh": 16,
-    "self_heal_rotated": 98,
-    "self_heal_total": 114,
-    "slot_0_failures": 97,
-    "slot_failures": 97
+    "self_heal_rotated": 99,
+    "self_heal_total": 115,
+    "slot_0_failures": 98,
+    "slot_failures": 98
   },
-  "last_updated": "2026-11-04T18:02:59.530629+00:00",
+  "last_updated": "2026-11-28T17:22:02.027486+00:00",
   "recent_dpi_events": [
-    {
-      "action": "blocked",
-      "details": {},
-      "dpi_system": "iran",
-      "evasion_used": "obfs4",
-      "success": false,
-      "timestamp": "2026-07-04T15:34:16.470493+00:00"
-    },
-    {
-      "action": "blocked",
-      "details": {
-        "bridge": "192.0.2.3:1",
-        "reason": "TLS handshake reset"
-      },
-      "dpi_system": "iran",
-      "evasion_used": "snowflake",
-      "success": false,
-      "timestamp": "2026-07-04T15:34:16.474455+00:00"
-    },
     {
       "action": "blocked",
       "details": {},
@@ -965,16 +946,28 @@
       "evasion_used": "snowflake",
       "success": false,
       "timestamp": "2026-11-04T18:02:59.524417+00:00"
+    },
+    {
+      "action": "blocked",
+      "details": {},
+      "dpi_system": "iran",
+      "evasion_used": "obfs4",
+      "success": false,
+      "timestamp": "2026-11-28T17:22:02.019253+00:00"
+    },
+    {
+      "action": "blocked",
+      "details": {
+        "bridge": "192.0.2.3:1",
+        "reason": "TLS handshake reset"
+      },
+      "dpi_system": "iran",
+      "evasion_used": "snowflake",
+      "success": false,
+      "timestamp": "2026-11-28T17:22:02.019286+00:00"
     }
   ],
   "recent_self_heal_events": [
-    {
-      "action_type": "rotated",
-      "details": {},
-      "recovery_time_ms": 42.0,
-      "success": true,
-      "timestamp": "2026-06-28T06:24:15.585565+00:00"
-    },
     {
       "action_type": "rotated",
       "details": {},
@@ -1719,6 +1712,13 @@
       "recovery_time_ms": 42.0,
       "success": true,
       "timestamp": "2026-11-04T18:02:59.528155+00:00"
+    },
+    {
+      "action_type": "rotated",
+      "details": {},
+      "recovery_time_ms": 42.0,
+      "success": true,
+      "timestamp": "2026-11-28T17:22:02.019332+00:00"
     }
   ],
   "recent_slot_events": [
@@ -2594,9 +2594,18 @@
       "recovery_method": "",
       "slot_index": 0,
       "timestamp": "2026-11-04T18:02:59.529759+00:00"
+    },
+    {
+      "env_var": "CF_API_TOKEN_1",
+      "error_detail": "rate limited",
+      "error_type": "HTTP 429",
+      "recovered": false,
+      "recovery_method": "",
+      "slot_index": 0,
+      "timestamp": "2026-11-28T17:22:02.020224+00:00"
     }
   ],
-  "start_time": 1793815379.5206866,
+  "start_time": 1795886522.0168836,
   "successful_requests": 0,
   "total_requests": 0
 }

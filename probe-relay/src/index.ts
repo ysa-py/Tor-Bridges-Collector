@@ -285,6 +285,7 @@ interface ProbeResult {
 
 interface Env {
   PROBE_RELAY_TOKEN?: string;
+  PROBE_AUTH_TOKEN?: string;
   MAX_BRIDGES_PER_REQUEST?: string;
   MAX_CONCURRENT_PROBES?: string;
   PROBE_TIMEOUT_SECS?: string;
@@ -346,7 +347,7 @@ export default {
         return jsonResponse(404, { error: "not_found" });
       }
 
-      const expectedToken = env.PROBE_RELAY_TOKEN;
+      const expectedToken = env.PROBE_RELAY_TOKEN ?? env.PROBE_AUTH_TOKEN;
       if (typeof expectedToken !== "string" || expectedToken.trim() === "" ||
           expectedToken.length < 16 || expectedToken.length > 1024 ||
           /[\u0000-\u001f\u007f]/.test(expectedToken)) {

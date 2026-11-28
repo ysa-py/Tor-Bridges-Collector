@@ -1,12 +1,22 @@
 {
   "ai": {
-    "accuracy": 0.772783,
-    "llm_advice": null,
+    "accuracy": 0.785132,
+    "llm_advice": {
+      "advice": "Local Bayesian posterior + EWMA transport ranking active; zero external AI APIs invoked.",
+      "model": "local-bayesian-ewma-cusum-v3",
+      "priority": [
+        "snowflake",
+        "webtunnel",
+        "meek-azure",
+        "obfs4",
+        "vanilla"
+      ]
+    },
     "model": "online-logistic-v2-iran-anti-dpi",
     "trained_on": 4049
   },
   "counts": {
-    "admitted_this_run": 3,
+    "admitted_this_run": 0,
     "empty_projections": 0,
     "history": 4740,
     "hourly_mix": 36,
@@ -43,8 +53,8 @@
     },
     "nin_shutdown_survival": {
       "fallback_order": [
-        "webtunnel",
         "snowflake",
+        "webtunnel",
         "meek-azure",
         "obfs4",
         "vanilla"
@@ -102,12 +112,12 @@
       "webrtc_covertdtls": "randomizemimic"
     }
   },
-  "generated_at": "2026-11-28T15:00:00+00:00",
-  "hour_seed": 498855,
+  "generated_at": "2026-11-28T17:00:00+00:00",
+  "hour_seed": 498857,
   "target": "IR",
   "transport_priority": [
-    "webtunnel",
     "snowflake",
+    "webtunnel",
     "meek-azure",
     "obfs4",
     "vanilla"
