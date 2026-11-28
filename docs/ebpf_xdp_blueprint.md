@@ -1,6 +1,6 @@
 # eBPF/XDP DPI Bypass Blueprint
 
-Generated: 2026-11-28T15:15:58.765196120+00:00
+Generated: 2026-11-28T18:05:43.618348675+00:00
 
 ```json
 {
