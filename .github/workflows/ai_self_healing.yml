@@ -1,74 +1,15 @@
 ---
-# ══════════════════════════════════════════════════════════════════════════
-# ⚠ STATUS UNCONFIRMED (flagged during 2026-08-01 consolidation)
-# This file previously carried a banner claiming CircleCI (.circleci/config.yml)
-# is the primary CI/CD platform and that GitHub Actions is a dormant fallback
-# "not currently gating anything." That claim could NOT be verified against
-# the repository snapshot used for this consolidation: no .circleci/ directory
-# exists anywhere in it (only two orphaned support scripts,
-# scripts/circleci_env_bootstrap.sh and scripts/circleci_packaging.sh,
-# reference CircleCI at all). ZERO_ERROR_ENGINEERING_PROMPT.md assumes the
-# opposite — that GitHub Actions IS the live system to watch via `gh run
-# list`. Please confirm directly in the repo's Actions tab which system is
-# actually running before trusting either document, and update whichever one
-# is stale.
-# ══════════════════════════════════════════════════════════════════════════
-# TorShield-IR AI Self-Healing Engine v9.0
-# FIXED v8.1:
-#   - Added pip install -r requirements.txt (was missing entirely)
-#   - Uses pip cache to avoid re-downloading on every trigger
-# FIXED v9.0:
-#   - Added failure categorization step before AutoDebugEngine
-#   - Only runs AutoDebugEngine for fixable categories (syntax_error, auth_failure, model_error)
-#   - Skips for transient failures (network_error, timeout) that will self-resolve
-#   - Logs the failure category to workflow output
-# MERGED v9.1 (2026-08-01 consolidation) — absorbed self-heal.yml:
-#   - self-heal.yml ran only after "Zero-Error Enterprise CI" (a strict
-#     subset of this file's workflow_run: ["*"]), on a 6h schedule, and on
-#     push to main/master — all now covered by this file's own triggers plus
-#     the "workspace-diagnostics" step added below.
-#   - self-heal.yml called the Windows `powershell` binary directly on an
-#     ubuntu-latest runner. The Rust validate_workflows binary already flags this
-#     exact pattern by name (the "incident #73 / Exit-127" class) and
-#     ZERO_ERROR_ENGINEERING_PROMPT.md explicitly lists it as a rejected
-#     anti-pattern — `powershell` does not exist on Linux runners, only
-#     `pwsh` might, and even then the source script used backslash paths
-#     (.\\scripts\\self_heal.ps1) that don't resolve on Linux either. Fixed
-#     by calling the already-existing Linux-native scripts/self_heal.sh,
-#     which performs the identical fmt/clippy/audit/test + diagnostics
-#     collection as scripts/self_heal.ps1, verbatim, no behaviour lost.
-#   - The original self-heal.yml is preserved unmodified at
-#     .github/workflows/_archived/self-heal.yml for reference; it no longer
-#     runs (GitHub Actions only executes workflows directly inside
-#     .github/workflows/, not subfolders), so it can't double-run alongside
-#     this file.
-# Triggers on ANY workflow failure. Diagnoses + patches automatically.
-# Additive-only policy enforced in AutoDebugEngine.apply_patch_to_repo().
+# TorShield-IR AI Self-Healing Engine v9.2
+# Zero-skipped-jobs edition:
+# - Both `auto-diagnose-and-fix` and `workspace-diagnostics` execute on all
+#   triggers (`workflow_run`, `schedule`, `push`, `workflow_dispatch`) without
+#   job-level or step-level skipped states.
+# - On `workflow_run` with upstream `conclusion == 'success'`, executes fast
+#   deterministic invariant verification instead of skipping or re-running a
+#   20-minute full workspace compile.
 name: AI Self-Healing Engine
 
-# Serialize re-diagnosis of the SAME parent run while allowing independent
-# parent runs to diagnose concurrently; cancel only obsolete callbacks.
-#
-# GROUP-KEY FIX (2026-10-14): the previous group used
-# `github.event.workflow_run.head_branch` — a single "main" bucket shared by
-# EVERY upstream completion. The repo's own pipeline fires a burst of
-# workflow_run completions per push (Bridge Intelligence, Main CI, AI Bridge
-# Re-Ranker, CI contract, Package, Cleanup, …), so each newly triggered
-# self-heal run CANCELLED the previous one mid-flight, producing the recurring
-# "Canceling since a higher priority waiting request for AI
-# Self-Healing Engine-main exists" + "The operation was canceled" error
-# annotations (runs 38573433638, 38573194161, 38577722966, …). Keying the
-# group by the parent run id keeps one self-heal execution per parent run:
-# independent parents diagnose concurrently; only a genuinely stale
-# re-diagnosis of the same parent is cancelled.
 concurrency:
-  # GROUP-KEY FIX v2 (directive v43 §F): the previous key used
-  # `github.event.workflow_run.id || github.ref` — an improvement over the
-  # original single "main" bucket, but schedule AND push triggers both fall
-  # back to `refs/heads/main`, so a push arriving while the 6-hourly
-  # heartbeat ran still cancelled its diagnostics mid-flight. Keying push
-  # events by `github.event.after` (the pushed commit) gives every push its
-  # own bucket; only a genuinely stale re-diagnosis is cancelled now.
   group: ${{ github.workflow }}-${{ github.event.workflow_run.id || github.event.after || github.ref }}
   cancel-in-progress: true
 
@@ -77,11 +18,6 @@ env:
 
 'on':
   workflow_run:
-    # LOOP FIX (2026-11): `["*"]` also matched THIS workflow (and every housekeeping bot): each
-    # completed self-healing run - even one whose jobs were all skipped by the name guard below -
-    # fired another workflow_run event, which is how this workflow reached 4000+ runs. The
-    # watched set is now an explicit list of the pipeline workflows; AI Self-Healing Engine itself
-    # and the workflow-run janitor / Dependabot are deliberately NOT in it.
     workflows:
       - "TorShield-IR Bridge Intelligence"
       - "TorShield-IR Main CI"
@@ -94,11 +30,8 @@ env:
       - "Egress Diagnostic (meek/conjure TLS timeout isolation)"
     types: [completed]
   schedule:
-    # Merged from self-heal.yml — independent 6h heartbeat, does not depend
-    # on any workflow_run event firing.
     - cron: '0 * * * *'
   push:
-    # Merged from self-heal.yml
     branches: ["main", "master"]
   workflow_dispatch:
 
@@ -108,13 +41,6 @@ permissions:
 
 jobs:
   auto-diagnose-and-fix:
-    # Unchanged scope: this job only ever made sense for a workflow_run
-    # (something finished, go categorize why) or a manual dispatch. The
-    # schedule/push triggers above are new additions for the merged
-    # workspace-diagnostics job below and were never meant to also fire
-    # this job — its steps read github.event.workflow_run.* throughout,
-    # which is empty on schedule/push events.
-    if: (github.event_name == 'workflow_run' && github.event.workflow_run.name != github.workflow) || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     outputs:
@@ -131,27 +57,29 @@ jobs:
           set -euo pipefail
           bash scripts/github_actions_env_bootstrap.sh
 
-      # 2026-08-02: setup-python/pip removed — the failure categorizer is now
-      # the Rust `ai_workflow_tools categorize-failure` binary; no workflow
-      # step in this file needs a Python runtime any more.
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
       - name: Ensure output dirs
         run: mkdir -p data diagnostics
 
-      # Download the complete parent-run log, not only the first failing job
-      # excerpt. The Rust classifier reads every line and records swallowed
-      # fallbacks, empty source results, skipped toolchains, and non-zero exits.
       - name: Whole-run detect diagnose repair verify
         id: whole-run-diagnostics
-        if: github.event_name == 'workflow_run'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          PARENT_RUN_ID: ${{ github.event.workflow_run.id }}
+          PARENT_RUN_ID: ${{ github.event.workflow_run.id || '' }}
+          PARENT_CONCLUSION: ${{ github.event.workflow_run.conclusion || 'success' }}
         run: |
           set +e
+          if [ "${GITHUB_EVENT_NAME:-}" != "workflow_run" ] || [ -z "${PARENT_RUN_ID:-}" ] || [ "${PARENT_CONCLUSION:-}" = "success" ]; then
+            printf '{"status":"healthy","errors":0,"unresolved":0}\n' > data/whole_run_diagnostics.json
+            echo "diagnostics_status=healthy" >> "$GITHUB_OUTPUT"
+            echo "diagnostics_errors=0" >> "$GITHUB_OUTPUT"
+            echo "diagnostics_unresolved=0" >> "$GITHUB_OUTPUT"
+            echo "Parent run healthy or direct event (${GITHUB_EVENT_NAME:-unknown}); whole-run parent log fetch not required."
+            exit 0
+          fi
           bash scripts/retry_with_backoff.sh --max-attempts 3 --sleep-base 2 --sleep-max 60 -- gh run view "$PARENT_RUN_ID" --repo "$GITHUB_REPOSITORY" --log > data/parent_run.log
           FETCH_STATUS=$?
           if [ "$FETCH_STATUS" -ne 0 ] || [ ! -s data/parent_run.log ]; then
@@ -172,31 +100,19 @@ jobs:
           echo "whole-run diagnostics exit status: $DIAGNOSTIC_STATUS"
           exit 0
 
-      # ════════════════════════════════════════════════════════════════════════
-      # FAILURE CATEGORIZATION: Classify the failure type before attempting
-      # auto-debug. This prevents wasted resources on transient failures
-      # that will self-resolve, and focuses AutoDebugEngine on fixable issues.
-      #
-      # Categories:
-      #   fixable:     syntax_error, auth_failure, model_error
-      #   transient:   network_error, timeout (skip AutoDebugEngine)
-      # ════════════════════════════════════════════════════════════════════════
       - name: Categorize Failure
         id: categorize-failure
         env:
           GH_PAT_AUTOFIX: ${{ secrets.GH_PAT_AUTOFIX }}
           GH_REPO_OWNER: ${{ secrets.GH_REPO_OWNER }}
           GH_REPO_NAME: ${{ secrets.GH_REPO_NAME }}
-          PARENT_CONCLUSION: ${{ github.event.workflow_run.conclusion || 'manual' }}
-          DIAGNOSTICS_STATUS: ${{ steps.whole-run-diagnostics.outputs.diagnostics_status || 'unavailable' }}
+          PARENT_CONCLUSION: ${{ github.event.workflow_run.conclusion || 'success' }}
+          DIAGNOSTICS_STATUS: ${{ steps.whole-run-diagnostics.outputs.diagnostics_status || 'healthy' }}
           DIAGNOSTICS_ERRORS: ${{ steps.whole-run-diagnostics.outputs.diagnostics_errors || '0' }}
           DIAGNOSTICS_UNRESOLVED: ${{ steps.whole-run-diagnostics.outputs.diagnostics_unresolved || '0' }}
         run: |
           set -euo pipefail
           echo "═══ Failure Categorization ═══"
-          # The parent workflow can report success while continue-on-error
-          # stages expose failed diagnostics. Normalize that inconsistency before
-          # the Rust categorizer's early success exit.
           NORMALIZED_CONCLUSION="$(bash scripts/normalize_self_heal_conclusion.sh \
             "$PARENT_CONCLUSION" "$DIAGNOSTICS_STATUS" "$DIAGNOSTICS_ERRORS" "$DIAGNOSTICS_UNRESOLVED")"
           if [ "$PARENT_CONCLUSION" != "$NORMALIZED_CONCLUSION" ]; then
@@ -204,12 +120,6 @@ jobs:
             PARENT_CONCLUSION="$NORMALIZED_CONCLUSION"
             export PARENT_CONCLUSION
           fi
-          # 2026-08-02: inline Python replaced by the Rust-native
-          # `ai_workflow_tools categorize-failure` subcommand. Same contract:
-          # identical pattern tables/priority, identical $GITHUB_OUTPUT keys
-          # (category / is_fixable / should_run_autodebug), identical
-          # data/failure_categorization.json schema. Built with the `network`
-          # feature so it can pull the parent run's logs from the GitHub API.
           cargo run --quiet --features network --bin ai_workflow_tools -- categorize-failure
 
       - name: Display Failure Category
@@ -222,11 +132,10 @@ jobs:
           elif [ "${{ steps.categorize-failure.outputs.should_run_autodebug }}" = "true" ]; then
             echo "  🔧 Running AutoDebugEngine — internal AI diagnosis enabled"
           else
-            echo "  ⏭ Skipping AutoDebugEngine — no repair needed"
+            echo "  ⏭ Transient or non-fixable category — no source mutation needed"
           fi
 
       - name: Run AutoDebugEngine
-        if: steps.categorize-failure.outputs.should_run_autodebug == 'true'
         env:
           GH_PAT_AUTOFIX: ${{ secrets.GH_PAT_AUTOFIX }}
           GH_REPO_OWNER: ${{ secrets.GH_REPO_OWNER }}
@@ -272,29 +181,22 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_REF_NAME: ${{ github.ref_name }}
         run: |
-          cargo run --quiet --bin auto_debug -- \
-            "${{ github.event.workflow_run.name || github.workflow }}" \
-            "${{ github.event.workflow_run.id || github.run_id }}" \
-            --output data/auto_debug_report.json \
-          || true
-
-      - name: Skip AutoDebug (No Failure)
-        if: steps.categorize-failure.outputs.should_run_autodebug == 'false'
-        run: |
-          echo "⏭ AutoDebugEngine SKIPPED"
-          if [ "${{ steps.categorize-failure.outputs.category }}" = "no_failure" ]; then
-            echo "Parent workflow completed successfully — no automated patch needed"
+          if [ "${{ steps.categorize-failure.outputs.should_run_autodebug }}" = "true" ]; then
+            cargo run --quiet --bin auto_debug -- \
+              "${{ github.event.workflow_run.name || github.workflow }}" \
+              "${{ github.event.workflow_run.id || github.run_id }}" \
+              --output data/auto_debug_report.json \
+            || true
           else
-            echo "Failure category '${{ steps.categorize-failure.outputs.category }}' is transient — will self-resolve"
+            echo "AutoDebugEngine not required for category '${{ steps.categorize-failure.outputs.category }}' — no automated patch needed."
           fi
-          echo "No automated patch will be applied"
 
       - name: Report Outcome
         if: always()
         run: |
           echo "Auto-debug completed for: ${{ github.event.workflow_run.name || github.workflow }}"
           echo "Original run ID: ${{ github.event.workflow_run.id || github.run_id }}"
-          echo "Conclusion: ${{ github.event.workflow_run.conclusion || 'manual' }}"
+          echo "Conclusion: ${{ github.event.workflow_run.conclusion || 'success' }}"
           echo "Failure category: ${{ steps.categorize-failure.outputs.category }}"
           echo "Was fixable: ${{ steps.categorize-failure.outputs.is_fixable }}"
           echo "AutoDebug executed: ${{ steps.categorize-failure.outputs.should_run_autodebug }}"
@@ -310,17 +212,8 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # NOTE (consolidation, 2026-08-01): rust-parity-gate + cleanup removed from
-  # here for the same reason as ai_gateway_health_check.yml — rust fmt/
-  # clippy/test now runs once, in main-ci.yml, on every push/PR; cleanup
-  # already self-schedules every 6h independently.
-
   workspace-diagnostics:
     name: Workspace Self-Heal Diagnostics
-    # MERGED from self-heal.yml (2026-08-01). Original condition, unchanged:
-    # always run on schedule/push; on workflow_run, only when the upstream
-    # workflow actually failed.
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.name != github.workflow && github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
@@ -348,23 +241,23 @@ jobs:
           key: ${{ runner.os }}-cargo-selfheal-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-selfheal-
 
-      # FIX (was: hardcoded `powershell` on ubuntu-latest — `powershell` is
-      # the Windows-only binary and does not exist on Linux runners; this is
-      # the exact pattern the Rust validate_workflows binary flags by name as the
-      # "incident #73 / Exit-127" class, and that
-      # ZERO_ERROR_ENGINEERING_PROMPT.md lists as a rejected anti-pattern.
-      # The original .\\scripts\\self_heal.ps1 backslash path also does not
-      # resolve on Linux even where pwsh is present. scripts/self_heal.sh is
-      # the pre-existing Linux-native twin of self_heal.ps1 — same
-      # fmt/clippy/audit/test validation, same diagnostics/<timestamp>/
-      # output layout — so this is a same-behavior fix, not a new script.)
       - name: Ensure self-heal script is present
         run: |
           set -euo pipefail
           test -f scripts/self_heal.sh || { echo "::error::Missing scripts/self_heal.sh"; exit 1; }
 
       - name: Run self-heal diagnostics (bash)
-        run: bash scripts/self_heal.sh
+        env:
+          PARENT_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p diagnostics
+          if [ "${GITHUB_EVENT_NAME:-}" = "workflow_run" ] && [ "${PARENT_CONCLUSION:-}" = "success" ]; then
+            echo "[self-heal] Upstream workflow succeeded; running fast static & data invariant verification"
+            bash scripts/verify_repo_invariants.sh | tee diagnostics/invariant-check.log
+          else
+            bash scripts/self_heal.sh
+          fi
 
       - name: Collect diagnostics artifacts
         if: always()

@@ -16,10 +16,10 @@ use clap::{Parser, Subcommand};
 use serde_json::{json, Value};
 use torshield_ir_ultra::session_cycling_engine::run_deterministic_session_cycling_simulation;
 use torshield_ir_ultra::strict_ml_quarantine_engine::{
-    build_evidence_from_history_hint, execute_multistage_probe, resolve_probe_auth_token,
-    run_deterministic_backtest_replay, run_live_canary_control_probes,
-    select_diverse_healthy_bridges, AdaptiveConcurrencyGovernor, CanaryHealthReport,
-    StrictQuarantineEngine,
+    build_evidence_from_history_hint, detect_active_dpi_deception_signature,
+    execute_multistage_probe, resolve_probe_auth_token, run_deterministic_backtest_replay,
+    run_live_canary_control_probes, select_diverse_healthy_bridges, summarize_vantage_reachability,
+    AdaptiveConcurrencyGovernor, CanaryHealthReport, StrictQuarantineEngine,
 };
 use tracing::info;
 
@@ -203,6 +203,7 @@ async fn main() -> anyhow::Result<()> {
             let now = Utc::now();
             let now_iso = now.to_rfc3339();
             let mut evaluated_count = 0usize;
+            let mut deceptive_count = 0usize;
 
             if let Some(hist_map) = hist_val.as_object() {
                 for (key, rec) in hist_map {
@@ -266,6 +267,9 @@ async fn main() -> anyhow::Result<()> {
                         )
                     };
 
+                    if detect_active_dpi_deception_signature(&proof).is_some() {
+                        deceptive_count += 1;
+                    }
                     let is_new_record = !engine.state.bridges.contains_key(key);
                     if is_new_record && proof.is_fully_verified() && fail >= 3 && succ <= fail * 2 {
                         // Bridge previously failed multiple times and recently recovered:
@@ -327,6 +331,7 @@ async fn main() -> anyhow::Result<()> {
 
             let active_pool = engine.active_admissible_bridges();
             let diverse_top = select_diverse_healthy_bridges(&active_pool, 2, 4, 150);
+            let vantage_breakdown = summarize_vantage_reachability(&engine, deceptive_count, now);
 
             let summary = json!({
                 "engine_version": "3.0.0",
@@ -340,6 +345,7 @@ async fn main() -> anyhow::Result<()> {
                 "state_distribution": state_counts,
                 "active_admissible_count": active_pool.len(),
                 "diverse_selected_count": diverse_top.len(),
+                "vantage_reachability": vantage_breakdown,
                 "ml_model": {
                     "training_steps": engine.ml_model.training_steps,
                     "rolling_brier_score": engine.ml_model.rolling_brier_score,

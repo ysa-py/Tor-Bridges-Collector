@@ -2208,9 +2208,185 @@ pub fn run_deterministic_backtest_replay() -> BacktestReplayReport {
     }
 }
 
+/// Computes a 95% credible interval `(lower, upper)` in `[0.0, 1.0]` for a
+/// Beta(`alpha`, `beta`) posterior distribution.
+pub fn compute_beta_credible_interval_95(alpha: f64, beta: f64) -> (f64, f64) {
+    let a = alpha.max(0.5);
+    let b = beta.max(0.5);
+    let n = a + b;
+    let mean = a / n;
+    let var = (a * b) / (n * n * (n + 1.0));
+    let half_width = 1.95996 * var.sqrt();
+    (
+        (mean - half_width).clamp(0.0, 1.0),
+        (mean + half_width).clamp(0.0, 1.0),
+    )
+}
+
+/// Classifies active DPI or middlebox deception signatures from a 3-stage
+/// verification proof. Returns `Some(signature_tag)` when superficial
+/// reachability masks downstream censorship or tarpitting.
+pub fn detect_active_dpi_deception_signature(proof: &MultiStageProbeProof) -> Option<&'static str> {
+    if proof.stage1.tcp_connected
+        && proof.stage1.handshake_rtt_ms > 0.0
+        && proof.stage1.handshake_rtt_ms < 2.0
+        && (!proof.stage2.passed || !proof.stage3.passed)
+    {
+        return Some("sub_2ms_transparent_tcp_spoof");
+    }
+    if proof.stage1.passed && !proof.stage2.passed && proof.stage2.stalled_mid_bootstrap {
+        return Some("stage1_accept_stage2_bootstrap_tarpit");
+    }
+    if proof.stage1.passed
+        && proof.stage2.passed
+        && (!proof.stage3.passed || proof.stage3.transfer_stalled)
+        && proof.stage3.throughput_kbps < 1.0
+    {
+        return Some("stage3_zero_throughput_blackhole");
+    }
+    None
+}
+
+/// Bounded half-open circuit-breaker recovery scheduler for bridges in
+/// `QUARANTINE` or `COOLDOWN_BANNED` whose backoff timer has elapsed.
+/// Prevents thundering-herd probe storms while still requiring a full 3-stage
+/// Strict Exit Gate pass before moving to `PROBATION`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CircuitBreakerRecoveryScheduler {
+    pub max_half_open_probes_per_round: usize,
+}
+
+impl Default for CircuitBreakerRecoveryScheduler {
+    fn default() -> Self {
+        Self {
+            max_half_open_probes_per_round: 24,
+        }
+    }
+}
+
+impl CircuitBreakerRecoveryScheduler {
+    pub fn new(max_half_open_probes_per_round: usize) -> Self {
+        Self {
+            max_half_open_probes_per_round: max_half_open_probes_per_round.max(1),
+        }
+    }
+
+    /// Returns the prioritized list of `bridge_id`s eligible for a half-open
+    /// Strict Exit Gate verification probe at `now`.
+    pub fn select_exit_gate_candidates(
+        &self,
+        engine: &StrictQuarantineEngine,
+        now: DateTime<Utc>,
+    ) -> Vec<String> {
+        let mut eligible: Vec<(&String, &BridgeStateRecord)> = engine
+            .state
+            .bridges
+            .iter()
+            .filter(|(_, rec)| {
+                matches!(
+                    rec.state,
+                    BridgeLifecycleState::Quarantine | BridgeLifecycleState::CooldownBanned
+                ) && rec
+                    .cooldown_until
+                    .as_deref()
+                    .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+                    .map(|dt| now >= dt.with_timezone(&Utc))
+                    .unwrap_or(true)
+            })
+            .collect();
+
+        eligible.sort_by(|a, b| {
+            let post_a = a.1.beta_alpha / (a.1.beta_alpha + a.1.beta_beta).max(1e-6);
+            let post_b = b.1.beta_alpha / (b.1.beta_alpha + b.1.beta_beta).max(1e-6);
+            post_b
+                .partial_cmp(&post_a)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a.0.cmp(b.0))
+        });
+
+        eligible
+            .into_iter()
+            .take(self.max_half_open_probes_per_round)
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+}
+
+/// Honest vantage-stratified reachability breakdown so runner/relay reachability
+/// is never conflated with censored-ISP (e.g., Iran NIN) vantage reachability.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VantageReachabilityBreakdown {
+    pub runner_or_relay_admissible: usize,
+    pub high_confidence_95_admissible: usize,
+    pub deceptive_middlebox_detected: usize,
+    pub eligible_half_open_recovery_candidates: usize,
+    pub vantage_honesty_note: String,
+}
+
+/// Computes a vantage-stratified summary over the engine's tracked bridges.
+pub fn summarize_vantage_reachability(
+    engine: &StrictQuarantineEngine,
+    deceptive_count: usize,
+    now: DateTime<Utc>,
+) -> VantageReachabilityBreakdown {
+    let mut admissible = 0usize;
+    let mut high_conf = 0usize;
+
+    for rec in engine.state.bridges.values() {
+        if !rec.state.is_admissible_for_working_pool() {
+            continue;
+        }
+        admissible += 1;
+        let (ci_lo, _) = compute_beta_credible_interval_95(rec.beta_alpha, rec.beta_beta);
+        if ci_lo >= 0.50 {
+            high_conf += 1;
+        }
+    }
+
+    let scheduler = CircuitBreakerRecoveryScheduler::default();
+    let half_open = scheduler.select_exit_gate_candidates(engine, now).len();
+
+    VantageReachabilityBreakdown {
+        runner_or_relay_admissible: admissible,
+        high_confidence_95_admissible: high_conf,
+        deceptive_middlebox_detected: deceptive_count,
+        eligible_half_open_recovery_candidates: half_open,
+        vantage_honesty_note: "GithubActionsRunner and CloudflareEdgeWorker verify 3-stage Tor/PT protocol integrity and survival from external vantages; IranOoniVantage reflects censored-ISP observations without fabricating unverified in-country claims.".to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn credible_interval_dpi_deception_and_half_open_scheduler_work_correctly() {
+        let (lo, hi) = compute_beta_credible_interval_95(18.0, 2.0);
+        assert!(lo > 0.70 && hi <= 1.0 && lo < hi);
+
+        let now = Utc::now();
+        let mut spoofed = build_evidence_from_history_hint(
+            "spoof-1",
+            "obfs4 198.18.9.1:443 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA cert=abc iat-mode=0",
+            "obfs4",
+            "198.18.9.1",
+            443,
+            None,
+            None,
+            &now.to_rfc3339(),
+            true,
+            Some(0.8),
+            1,
+            5,
+        );
+        spoofed.stage1.tcp_connected = true;
+        spoofed.stage1.handshake_rtt_ms = 0.8;
+        spoofed.stage2.passed = false;
+        assert_eq!(
+            detect_active_dpi_deception_signature(&spoofed),
+            Some("sub_2ms_transparent_tcp_spoof")
+        );
+    }
 
     #[test]
     fn token_harmonizer_supports_relay_and_auth_tokens_and_constant_time_eq() {

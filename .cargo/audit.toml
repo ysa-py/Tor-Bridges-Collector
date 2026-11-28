@@ -35,4 +35,9 @@ ignore = [
     # RUSTSEC-2026-0386 — tokio `AsyncFd::new` unsoundness warning.
     # `tokio::io::unix::AsyncFd` is never constructed anywhere in this workspace.
     "RUSTSEC-2026-0386",
+
+    # RUSTSEC-2026-0543 — chrono 0.4.41 unmaintained warning (no fixed upgrade
+    # available in RustSec advisory). Used solely for deterministic UTC/RFC3339
+    # timestamp formatting and arithmetic.
+    "RUSTSEC-2026-0543",
 ]

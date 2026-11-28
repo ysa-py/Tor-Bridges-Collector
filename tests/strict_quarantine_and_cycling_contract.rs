@@ -9,9 +9,12 @@ use torshield_ir_ultra::session_cycling_engine::{
     SessionCyclingPolicy, SessionDisconnectReason, SessionHeartbeatTelemetry,
 };
 use torshield_ir_ultra::strict_ml_quarantine_engine::{
-    build_evidence_from_history_hint, resolve_probe_auth_token, run_deterministic_backtest_replay,
-    select_diverse_healthy_bridges, AdaptiveConcurrencyGovernor, BridgeLifecycleState,
-    CanaryHealthReport, StrictQuarantineEngine, DEFAULT_PROBATION_CLEAN_ROUNDS,
+    build_evidence_from_history_hint, compute_beta_credible_interval_95,
+    detect_active_dpi_deception_signature, resolve_probe_auth_token,
+    run_deterministic_backtest_replay, select_diverse_healthy_bridges,
+    summarize_vantage_reachability, AdaptiveConcurrencyGovernor, BridgeLifecycleState,
+    CanaryHealthReport, CircuitBreakerRecoveryScheduler, StrictQuarantineEngine,
+    DEFAULT_PROBATION_CLEAN_ROUNDS,
 };
 
 #[test]
@@ -224,4 +227,50 @@ fn contract_backtest_replay_and_auxiliary_capabilities_zero_defects() {
     assert!(resolve_probe_auth_token(None, Some("valid_probe_auth_token_123456")).is_some());
     let empty_pool = Vec::new();
     assert!(select_diverse_healthy_bridges(&empty_pool, 2, 3, 10).is_empty());
+
+    let (ci_lo, ci_hi) = compute_beta_credible_interval_95(25.0, 3.0);
+    assert!(ci_lo > 0.72 && ci_hi <= 1.0 && ci_lo < ci_hi);
+
+    let dir =
+        std::env::temp_dir().join(format!("torshield-contract-vantage-{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&dir);
+    let mut eng = StrictQuarantineEngine::load_or_init(
+        &dir.join("q.json"),
+        &dir.join("q.jsonl"),
+        &dir.join("ml.json"),
+    );
+    let now = Utc::now();
+    let mut tarpit = build_evidence_from_history_hint(
+        "tarpit-1",
+        "obfs4 198.18.77.1:443 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA cert=abc iat-mode=1",
+        "obfs4",
+        "198.18.77.1",
+        443,
+        None,
+        None,
+        &now.to_rfc3339(),
+        true,
+        Some(40.0),
+        1,
+        5,
+    );
+    tarpit.stage1.passed = true;
+    tarpit.stage2.passed = false;
+    tarpit.stage2.stalled_mid_bootstrap = true;
+    assert_eq!(
+        detect_active_dpi_deception_signature(&tarpit),
+        Some("stage1_accept_stage2_bootstrap_tarpit")
+    );
+    let canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
+    eng.ingest_multistage_probe(&tarpit, &canary, now - TimeDelta::hours(10));
+    eng.ingest_multistage_probe(&tarpit, &canary, now - TimeDelta::hours(10));
+    let sched = CircuitBreakerRecoveryScheduler::new(10);
+    assert_eq!(
+        sched.select_exit_gate_candidates(&eng, now),
+        vec!["tarpit-1".to_string()]
+    );
+    let vb = summarize_vantage_reachability(&eng, 1, now);
+    assert_eq!(vb.deceptive_middlebox_detected, 1);
+    assert_eq!(vb.eligible_half_open_recovery_candidates, 1);
+    let _ = std::fs::remove_dir_all(&dir);
 }

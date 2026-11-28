@@ -24,7 +24,6 @@ jobs:
     name: AI Bridge Fusion (Iran)
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     steps:
       - name: Checkout main
         uses: actions/checkout@v7
@@ -32,8 +31,11 @@ jobs:
           ref: main
           fetch-depth: 1
 
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
       - name: Restore Strict Quarantine & Local AI/ML state cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             data/strict_quarantine_state.json
@@ -102,7 +104,7 @@ jobs:
 
       - name: Upload Strict Quarantine & Local AI/ML Telemetry Artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: strict-quarantine-and-ml-telemetry
           if-no-files-found: ignore
@@ -116,23 +118,21 @@ jobs:
             data/backtest_replay_report.json
             data/bridge_engine_summary.json
 
-      - name: Job summary
+      - name: Write GitHub Actions Step Summary
         if: always()
         shell: bash
         run: |
           {
-            echo '### Auto Bridge Fusion & Rust Strict Quarantine Engine (Iran)'
-            echo '> **Vantage Honesty Note:** Reachability verified from GitHub Actions runner / Cloudflare edge vantage; ISP-specific Iranian DPI behavior is assessed via OONI & multi-stage protocol evidence.'
+            echo "## TorShield-IR v3.0 Strict Quarantine, Multi-Stage Probing & Local AI/ML Summary"
+            echo ""
+            echo "- **Vantage Distinction:** Runner/Cloudflare Relay reachability is explicitly separated from Censored-ISP (Iran NIN) vantage telemetry."
+            echo "- **Strict Quarantine Exit Gate:** Active (`ACTIVE`, `SUSPECT`, `QUARANTINE`, `PROBATION`, `COOLDOWN_BANNED`). Elapsed time alone never releases a bridge."
+            echo "- **Local Dynamic AI/ML Engine:** 100% embedded Rust Beta-Bernoulli + EWMA + MAD Z-Score + CUSUM + AdaGrad Logistic model (zero external AI APIs)."
+            echo ""
             if [ -f data/bridge_engine_summary.json ]; then
-              python3 - <<'PY'
-          import json
-          s = json.load(open('data/bridge_engine_summary.json'))
-          bt = s.get('backtest_verification', {})
-          sc = s.get('session_cycling', {})
-          print(f"- **Rust Engine v{s.get('engine_version')}**: tracked=`{s.get('total_tracked_bridges')}` · active=`{s.get('active_admissible_count')}` · diverse_selected=`{s.get('diverse_selected_count')}`")
-          print(f"- **State Machine**: `{json.dumps(s.get('state_distribution', {}))}`")
-          print(f"- **Session Cycling**: phase=`{sc.get('active_phase')}` · cycles=`{sc.get('disconnect_reconnect_cycles')}` · failovers=`{sc.get('successful_failovers')}`")
-          print(f"- **Backtest Verification**: precision=`{bt.get('precision')}` · recall=`{bt.get('recall')}` · unhealed_escapes=`{bt.get('unhealed_quarantine_escapes')}`")
-          PY
+              echo "### Engine Telemetry (`data/bridge_engine_summary.json`)"
+              echo '```json'
+              cat data/bridge_engine_summary.json
+              echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
