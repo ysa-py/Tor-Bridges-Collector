@@ -1,9 +1,9 @@
 name: TorShield-IR Main CI
 
-# ── Top-level concurrency: cancel in-progress runs on same ref ──
+# ── Top-level concurrency: isolate event types and never cancel main runs ──
 concurrency:
-  group: "${{ github.workflow }}-${{ github.ref }}"
-  cancel-in-progress: true
+  group: "${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}"
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 on:
   push:
@@ -16,6 +16,7 @@ on:
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
   # ──────────────────────────────────────────────────────────────────────

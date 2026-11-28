@@ -23,6 +23,9 @@ on:
           - "false"
           - "true"
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
 permissions:
   contents: write
 
@@ -71,7 +74,7 @@ jobs:
             echo "no vantage changes"
             exit 0
           fi
-          git commit -m "measure: iran datacenter vantage"
+          git commit -m "measure: iran datacenter vantage [skip ci]"
           for attempt in 1 2 3 4 5; do
             if git push origin HEAD:main; then exit 0; fi
             echo "push rejected (attempt ${attempt}); rebasing"

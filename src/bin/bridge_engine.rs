@@ -29,9 +29,10 @@ use torshield_ir_ultra::real_tor_probe::{
 };
 use torshield_ir_ultra::session_cycling_engine::run_deterministic_session_cycling_simulation;
 use torshield_ir_ultra::strict_ml_quarantine_engine::{
-    resolve_probe_auth_token, run_deterministic_backtest_replay, run_live_canary_control_probes,
-    select_diverse_healthy_bridges, summarize_vantage_reachability, AdaptiveConcurrencyGovernor,
-    CanaryHealthReport, StrictQuarantineEngine, MAX_VERIFICATION_AGE_SECS,
+    detect_local_tor_and_pt_version, resolve_probe_auth_token, run_deterministic_backtest_replay,
+    run_live_canary_control_probes, select_diverse_healthy_bridges, summarize_vantage_reachability,
+    AdaptiveConcurrencyGovernor, CanaryHealthReport, StrictQuarantineEngine,
+    MAX_VERIFICATION_AGE_SECS,
 };
 use tracing::{info, warn};
 
@@ -332,13 +333,24 @@ async fn main() -> anyhow::Result<()> {
                 }),
             )?;
 
+            let live_ran = live_report["ran"].as_bool().unwrap_or(false);
+            // The 4h SLA demotion mutates state and appends to the audit log, so
+            // it only runs in rounds that actually performed live probing;
+            // offline rounds stay read-only (no phantom demotions, no audit
+            // entries for state that is never persisted).
+            let sla_demoted_ids = if live_ran {
+                engine.enforce_four_hour_reprobe_sla(now, 4)
+            } else {
+                Vec::new()
+            };
+            let due_reprobe_batch = engine.select_four_hour_reprobe_due_batch(now, 120);
+            let tor_runtime_version = detect_local_tor_and_pt_version();
             // Simulations run on scratch engines only (never on production state).
             let mut sim_engine = scratch_simulation_engine(&cli.work_dir);
             let cycle_report = run_deterministic_session_cycling_simulation(&mut sim_engine);
             let backtest_report = run_deterministic_backtest_replay();
             // Offline runs must not rewrite state (avoids push conflicts and lost
             // updates with concurrent workflows); persist only real changes.
-            let live_ran = live_report["ran"].as_bool().unwrap_or(false);
             if live_ran || engine.migrated_legacy_state {
                 engine.save_all()?;
             }
@@ -374,7 +386,10 @@ async fn main() -> anyhow::Result<()> {
 
             let summary = json!({
                 "engine_version": "4.0.0",
+                "tor_runtime_version": tor_runtime_version,
                 "generated_at": now_iso,
+                "four_hour_sla_demoted_count": sla_demoted_ids.len(),
+                "four_hour_reprobe_due_count": due_reprobe_batch.len(),
                 "elapsed_ms": t0.elapsed().as_millis(),
                 "auth_token_configured": resolved_token.is_some(),
                 "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",

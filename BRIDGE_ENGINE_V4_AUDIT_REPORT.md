@@ -80,3 +80,27 @@ failure-class normalisation (no address leak), value-of-information probe schedu
 * The GitHub Actions workflow itself was validated for YAML syntax and by executing the identical engine
   commands locally; it has not yet executed on GitHub's runners (`apt` package availability of
   `snowflake-client` on `ubuntu-24.04` is handled with a non-fatal warning).
+
+## Addendum: merge of v3.3 (`main`) into v4 and follow-up audit
+
+The v4 branch was merged with `main` (which gained the v3.3 ring-buffer / 4h-SLA / SOCKS5 work and
+hourly bot commits). Flaws found while reconciling the two lines, and the fix for each:
+
+| ID | Flaw | Fix |
+|----|------|-----|
+| M-01 | v3.3 `tor_version` on every bridge defaulted to the invented string `Tor 0.4.8.13 (lyrebird/obfs4proxy 0.0.14)` and was never updated from a real probe. | Default is now `unknown`; the field is set only from the version a live probe reports. |
+| M-02 | `detect_local_tor_and_pt_version()` fell back to invented version strings when Tor/PT were not installed. | Falls back to `tor: not-installed` / `pt: not-installed`. |
+| M-03 | v3.3 `recent_test_history[].real_request_succeeded` was derived from stage flags, so a non-live proof could be recorded as a "real request". | Counted only for `EvidenceKind::LiveTor` with `real_request_ok`, or for simulated evidence on an explicitly-allowed scratch engine. |
+| M-04 | `enforce_four_hour_reprobe_sla` mutates state and appends to the audit log, but ran even in offline rounds whose state is never saved (phantom audit entries). | Runs only in rounds that actually probed live. |
+| M-05 | `auto-bridge-fusion` (every 6 min, titled "Hourly") and `bridge-live-verification` (every 4h) wrote the same state files and pushed to `main` under different concurrency groups. | Both share the `bridge-state-writer` group; fusion is now hourly. |
+| M-06 | The fusion workflow invoked the engine twice per publish attempt. | Single invocation per attempt (after fusion). |
+| M-07 | Two v3.3 contract tests relied on `build_evidence_from_history_hint` being accepted by a production engine (the fabricated-proof path v4 removed). | Tests use an explicit scratch engine with `allow_simulated_evidence = true`; production keeps it `false`. Assertions were not weakened. |
+
+Data-file conflicts (`data/*`): the v4 state was kept; the v3 state on `main` was derived from history
+counters (see A-03) and is not trustworthy as evidence.
+
+Verification of this merge (real runs in this session): `cargo clippy --workspace --all-targets -- -D warnings`
+clean; `cargo test --locked --workspace` 2069 passed / 0 failed; offline `full-pipeline` on a copy of the repo
+data left state untouched and published only the 16 bridges with fresh live-Tor evidence.
+Not verified here: a live Tor round (Tor/obfs4proxy/snowflake are not installed in this sandbox); that
+runs in the `bridge-live-verification` workflow. Runner reachability is not evidence of reachability from Iran.

@@ -5,18 +5,23 @@ name: Auto Bridge Fusion (Hourly AI)
 
 'on':
   schedule:
-    - cron: '*/6 * * * *'
+    - cron: '23 * * * *'
   workflow_run:
     workflows: ['TorShield-IR Bridge Intelligence']
     types: [completed]
     branches: [main]
   workflow_dispatch:
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
 permissions:
   contents: write
 
 concurrency:
-  group: auto-bridge-fusion
+  # Shared with bridge-live-verification: both workflows write the same engine state
+  # files and push to main, so they must never run concurrently (no lost updates).
+  group: bridge-state-writer
   cancel-in-progress: false
 
 jobs:
@@ -59,17 +64,8 @@ jobs:
           node scripts/test_orbot_format.mjs
           node scripts/test_iran_adaptive.mjs
 
-      - name: Run Rust Strict Quarantine, Multi-Stage Scoring, Session Cycling & Backtest Engine
-        shell: bash
-        env:
-          PROBE_RELAY_TOKEN: ${{ secrets.PROBE_RELAY_TOKEN }}
-          PROBE_AUTH_TOKEN: ${{ secrets.PROBE_AUTH_TOKEN }}
-        run: |
-          set -euo pipefail
-          if command -v cargo >/dev/null 2>&1; then
-            cargo run --bin bridge_engine -- full-pipeline --bridge-dir bridge --data-dir data --workers 48
-          fi
-
+      # The engine runs exactly once per publish attempt (after fusion, inside the retry
+      # loop below). A separate earlier invocation only re-did the same work.
       - name: Fuse, fill, attest and publish (self-retrying)
         shell: bash
         env:

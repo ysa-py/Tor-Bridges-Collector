@@ -331,3 +331,73 @@ fn contract_v32_transport_target_resolution_obfs4_cert_drift_and_brownout() {
         &[680.0, 660.0, 650.0]
     ));
 }
+
+#[test]
+fn contract_v33_recent_test_history_four_hour_sla_and_socks5_verifier() {
+    use std::fs;
+    use torshield_ir_ultra::strict_ml_quarantine_engine::{
+        build_socks5_connect_request, build_socks5_greeting, detect_local_tor_and_pt_version,
+        verify_socks5_server_reply,
+    };
+    assert_eq!(build_socks5_greeting(), [0x05, 0x01, 0x00]);
+    let req = build_socks5_connect_request("1.1.1.1", 443).expect("valid ipv4 socks5 req");
+    assert_eq!(&req[0..4], &[0x05, 0x01, 0x00, 0x01]);
+    assert!(verify_socks5_server_reply(&[0x05, 0x00, 0x00, 0x01, 1, 1, 1, 1, 1, 1]).is_ok());
+    assert!(!detect_local_tor_and_pt_version().is_empty());
+
+    let scratch =
+        std::env::temp_dir().join(format!("torshield-contract-v33-{}", std::process::id()));
+    let _ = fs::create_dir_all(&scratch);
+    let mut engine = StrictQuarantineEngine::load_or_init(
+        &scratch.join("q.json"),
+        &scratch.join("q.jsonl"),
+        &scratch.join("ml.json"),
+    );
+    // Deterministic scratch engine: simulated evidence is allowed only here.
+    engine.allow_simulated_evidence = true;
+    let canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
+    let t0 = Utc::now() - TimeDelta::hours(5);
+
+    let raw = "obfs4 198.18.88.10:8443 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA cert=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA iat-mode=1";
+    let p = build_evidence_from_history_hint(
+        "v33-bridge",
+        raw,
+        "obfs4",
+        "198.18.88.10",
+        8443,
+        Some("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA".to_string()),
+        Some("AS64588".to_string()),
+        &t0.to_rfc3339(),
+        true,
+        Some(42.0),
+        4,
+        0,
+    );
+    engine.ingest_multistage_probe(&p, &canary, t0);
+    // 1st pass alone must NOT promote cold-start Suspect to Active
+    assert_eq!(
+        engine.state.bridges["v33-bridge"].state,
+        BridgeLifecycleState::Suspect
+    );
+
+    let t1 = t0 + TimeDelta::minutes(5);
+    let mut p2 = p.clone();
+    p2.observed_at = t1.to_rfc3339();
+    engine.ingest_multistage_probe(&p2, &canary, t1);
+    assert_eq!(
+        engine.state.bridges["v33-bridge"].state,
+        BridgeLifecycleState::Active
+    );
+    assert_eq!(
+        engine.state.bridges["v33-bridge"].recent_test_history.len(),
+        2
+    );
+
+    // 4-hour SLA demotes stale Active bridge back to Suspect
+    let demoted = engine.enforce_four_hour_reprobe_sla(Utc::now(), 4);
+    assert_eq!(demoted, vec!["v33-bridge".to_string()]);
+    assert_eq!(
+        engine.state.bridges["v33-bridge"].state,
+        BridgeLifecycleState::Suspect
+    );
+}

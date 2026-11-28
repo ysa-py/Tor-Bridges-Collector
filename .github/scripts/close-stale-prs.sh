@@ -95,12 +95,17 @@ while read -r pr; do
     continue
   fi
 
-  gh pr close "$number" --repo "$REPO" \
-    --comment "این PR به دلیل عدم فعالیت بیش از ${DAYS_OLD} روز به‌صورت خودکار بسته شد."
-  closed_count=$((closed_count + 1))
+  if gh pr close "$number" --repo "$REPO" \
+    --comment "این PR به دلیل عدم فعالیت بیش از ${DAYS_OLD} روز به‌صورت خودکار بسته شد." >/dev/null 2>&1; then
+    closed_count=$((closed_count + 1))
+  else
+    echo "   ⚠️ بستن PR #$number ناموفق بود یا قبلاً بسته شده است."
+    continue
+  fi
 
   if [ "$isFork" = "false" ]; then
-    if gh api -X DELETE "repos/$REPO/git/refs/heads/$headRef" >/dev/null 2>&1; then
+    encoded_ref="${headRef//\//%2F}"
+    if gh api -X DELETE "repos/$REPO/git/refs/heads/$encoded_ref" >/dev/null 2>&1; then
       echo "   ✅ بسته شد و برنچ حذف شد."
       branch_deleted_count=$((branch_deleted_count + 1))
     else

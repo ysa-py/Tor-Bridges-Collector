@@ -32,7 +32,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: bridge-live-verification
+  # Shared with auto-bridge-fusion (same state files, same push target).
+  group: bridge-state-writer
   cancel-in-progress: false
 
 env:
