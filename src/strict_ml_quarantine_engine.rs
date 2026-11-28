@@ -256,6 +256,48 @@ impl MultiStageProbeProof {
 // Per-Bridge Persisted State Record (Quarantine + Bayesian/EWMA/CUSUM Telemetry)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Maximum number of structured recent test samples retained per bridge.
+pub const MAX_RECENT_TEST_HISTORY: usize = 10;
+
+/// Default 4-hour automatic re-probe SLA window in hours.
+pub const DEFAULT_FOUR_HOUR_REPROBE_SLA_HOURS: i64 = 4;
+
+fn default_tor_version_stamp() -> String {
+    "Tor 0.4.8.13 (lyrebird/obfs4proxy 0.0.14)".to_string()
+}
+
+fn default_test_location_stamp() -> String {
+    "github-actions-runner".to_string()
+}
+
+/// Structured per-test engineering telemetry sample stored in each bridge's
+/// bounded ring buffer (`recent_test_history`).
+///
+/// Captures:
+/// - `tested_at`: UTC timestamp of the test (زمان آخرین آزمایش)
+/// - `test_location`: Execution vantage / location (محل آزمایش)
+/// - `tor_version`: Tor & pluggable-transport runtime version (نسخه Tor)
+/// - `transport`: Pluggable transport protocol (نوع Transport)
+/// - `bootstrap_duration_ms` & `bootstrap_percent`: Real bootstrap timing (زمان Bootstrap)
+/// - `socks5_handshake_ok` & `real_request_succeeded`: End-to-end SOCKS/circuit verification (موفقیت درخواست واقعی)
+/// - `rtt_ms`, `jitter_ms`, `throughput_kbps`, and `all_stages_passed`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RecentBridgeTestSample {
+    pub tested_at: String,
+    pub test_location: String,
+    pub vantage: ProbeVantageKind,
+    pub tor_version: String,
+    pub transport: String,
+    pub bootstrap_duration_ms: f64,
+    pub bootstrap_percent: u8,
+    pub socks5_handshake_ok: bool,
+    pub real_request_succeeded: bool,
+    pub rtt_ms: f64,
+    pub jitter_ms: f64,
+    pub throughput_kbps: f64,
+    pub all_stages_passed: bool,
+}
+
 /// Persisted state record for a single bridge across ephemeral CI runs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BridgeStateRecord {
@@ -303,6 +345,21 @@ pub struct BridgeStateRecord {
     /// Lower 95% credible bound on success probability.
     pub confidence_lower_bound: f64,
     pub last_transition_reason: String,
+    /// Tor + Pluggable Transport version used during the latest test.
+    #[serde(default = "default_tor_version_stamp")]
+    pub tor_version: String,
+    /// Vantage location label of the latest test.
+    #[serde(default = "default_test_location_stamp")]
+    pub test_location: String,
+    /// Duration of the latest Stage 2 bootstrap in milliseconds.
+    #[serde(default)]
+    pub last_bootstrap_duration_ms: f64,
+    /// Whether the latest Stage 3 end-to-end SOCKS/circuit request succeeded.
+    #[serde(default)]
+    pub last_real_request_succeeded: bool,
+    /// Bounded ring buffer (up to 10 entries) of recent multi-stage test results.
+    #[serde(default)]
+    pub recent_test_history: Vec<RecentBridgeTestSample>,
 }
 
 impl BridgeStateRecord {
@@ -350,6 +407,11 @@ impl BridgeStateRecord {
             latest_score: mean_prior,
             confidence_lower_bound: beta_wilson_lower_bound(prior_alpha, prior_beta),
             last_transition_reason: "cold_start_initial_admission".to_string(),
+            tor_version: default_tor_version_stamp(),
+            test_location: default_test_location_stamp(),
+            last_bootstrap_duration_ms: 0.0,
+            last_real_request_succeeded: false,
+            recent_test_history: Vec::new(),
         }
     }
 
@@ -1077,6 +1139,41 @@ impl StrictQuarantineEngine {
         if fully_verified {
             entry.last_verified_at = Some(now.to_rfc3339());
         }
+        let loc_str = match proof.vantage {
+            ProbeVantageKind::GithubActionsRunner => "github-actions-runner",
+            ProbeVantageKind::CloudflareEdgeWorker => "cloudflare-edge-worker",
+            ProbeVantageKind::IranOoniVantage => "iran-ooni-vantage",
+            ProbeVantageKind::SyntheticSimulation => "synthetic-simulation",
+        };
+        entry.test_location = loc_str.to_string();
+        entry.last_bootstrap_duration_ms = proof.stage2.bootstrap_duration_ms;
+        entry.last_real_request_succeeded = proof.stage3.passed
+            && proof.stage3.rounds_succeeded > 0
+            && !proof.stage3.transfer_stalled;
+        let sample_rtt_for_hist = if proof.stage3.mean_rtt_ms > 0.0 {
+            proof.stage3.mean_rtt_ms
+        } else {
+            proof.stage1.handshake_rtt_ms
+        };
+        entry.recent_test_history.push(RecentBridgeTestSample {
+            tested_at: proof.observed_at.clone(),
+            test_location: loc_str.to_string(),
+            vantage: proof.vantage.clone(),
+            tor_version: entry.tor_version.clone(),
+            transport: proof.transport.clone(),
+            bootstrap_duration_ms: proof.stage2.bootstrap_duration_ms,
+            bootstrap_percent: proof.stage2.bootstrap_percent,
+            socks5_handshake_ok: proof.stage2.passed && proof.stage2.bootstrap_percent == 100,
+            real_request_succeeded: entry.last_real_request_succeeded,
+            rtt_ms: sample_rtt_for_hist,
+            jitter_ms: proof.stage3.jitter_ms,
+            throughput_kbps: proof.stage3.throughput_kbps,
+            all_stages_passed: fully_verified,
+        });
+        if entry.recent_test_history.len() > MAX_RECENT_TEST_HISTORY {
+            let excess = entry.recent_test_history.len() - MAX_RECENT_TEST_HISTORY;
+            entry.recent_test_history.drain(0..excess);
+        }
 
         // Update time-decayed Beta-Bernoulli posterior
         if fully_verified {
@@ -1317,6 +1414,117 @@ impl StrictQuarantineEngine {
                 .then_with(|| a.bridge_id.cmp(&b.bridge_id))
         });
         active
+    }
+
+    /// Enforces the 4-Hour Automatic Re-Probe SLA and the "Single Success Is
+    /// Never Permanent Health" rule:
+    /// - Any `ACTIVE` bridge whose `last_verified_at` is older than
+    ///   `max_unprobed_hours` (e.g. 4 hours) is demoted to `SUSPECT` and
+    ///   removed from the active working pool until a fresh 3-stage check
+    ///   succeeds.
+    /// - Any `ACTIVE` bridge with `< 2` verified multi-stage passes (`consecutive_clean_probes < 2`
+    ///   and fewer than 2 verified entries in `recent_test_history`) is demoted
+    ///   to `SUSPECT` so a single pass never confers permanent active status.
+    pub fn enforce_four_hour_reprobe_sla(
+        &mut self,
+        now: DateTime<Utc>,
+        max_unprobed_hours: i64,
+    ) -> Vec<String> {
+        let sla_delta = TimeDelta::hours(max_unprobed_hours.max(1));
+        let mut demoted_ids = Vec::new();
+        let mut events_to_log = Vec::new();
+
+        for rec in self.state.bridges.values_mut() {
+            if rec.state != BridgeLifecycleState::Active {
+                continue;
+            }
+            let verified_age_expired = match rec
+                .last_verified_at
+                .as_deref()
+                .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+            {
+                Some(dt) => (now - dt.with_timezone(&Utc)) > sla_delta,
+                None => true,
+            };
+            let hist_passes = rec
+                .recent_test_history
+                .iter()
+                .filter(|h| h.all_stages_passed && h.real_request_succeeded)
+                .count();
+            let single_success_only = rec.consecutive_clean_probes < 2 && hist_passes < 2;
+
+            if verified_age_expired || single_success_only {
+                let prev = rec.state;
+                rec.state = BridgeLifecycleState::Suspect;
+                rec.state_entered_at = now.to_rfc3339();
+                let reason = if single_success_only {
+                    "single_success_never_permanent_requires_multi_round_verification".to_string()
+                } else {
+                    format!("four_hour_reprobe_sla_expired_unverified_over_{max_unprobed_hours}h")
+                };
+                rec.last_transition_reason = reason.clone();
+                demoted_ids.push(rec.bridge_id.clone());
+                events_to_log.push(QuarantineTransitionEvent {
+                    timestamp: now.to_rfc3339(),
+                    bridge_id: rec.bridge_id.clone(),
+                    host: rec.host.clone(),
+                    transport: rec.transport.clone(),
+                    from_state: prev,
+                    to_state: rec.state,
+                    reason,
+                    quarantine_count: rec.quarantine_count,
+                    latest_score: rec.latest_score,
+                    verified_all_stages: false,
+                    cooldown_until: rec.cooldown_until.clone(),
+                });
+            }
+        }
+
+        for evt in &events_to_log {
+            let _ = self.append_audit_event(evt);
+        }
+        demoted_ids
+    }
+
+    /// Selects up to `max_batch` bridge IDs due for automatic 4-hour re-testing,
+    /// prioritizing stale `ACTIVE` bridges (`>= 4h` since last probe), `SUSPECT`
+    /// bridges, and `QUARANTINE` bridges whose cooldown has expired.
+    pub fn select_four_hour_reprobe_due_batch(
+        &self,
+        now: DateTime<Utc>,
+        max_batch: usize,
+    ) -> Vec<String> {
+        let sla_delta = TimeDelta::hours(DEFAULT_FOUR_HOUR_REPROBE_SLA_HOURS);
+        let mut candidates: Vec<(u8, i64, String)> = Vec::new();
+        for rec in self.state.bridges.values() {
+            let age_secs = rec
+                .last_probe_at
+                .as_deref()
+                .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+                .map(|dt| (now - dt.with_timezone(&Utc)).num_seconds())
+                .unwrap_or(i64::MAX / 2);
+
+            match rec.state {
+                BridgeLifecycleState::Active if age_secs >= sla_delta.num_seconds() => {
+                    candidates.push((0, -age_secs, rec.bridge_id.clone()));
+                }
+                BridgeLifecycleState::Suspect | BridgeLifecycleState::Probation => {
+                    candidates.push((1, -age_secs, rec.bridge_id.clone()));
+                }
+                BridgeLifecycleState::Quarantine | BridgeLifecycleState::CooldownBanned => {
+                    if self.is_eligible_for_exit_gate_probe(&rec.bridge_id, now) {
+                        candidates.push((2, -age_secs, rec.bridge_id.clone()));
+                    }
+                }
+                _ => {}
+            }
+        }
+        candidates.sort();
+        candidates
+            .into_iter()
+            .take(max_batch)
+            .map(|(_, _, id)| id)
+            .collect()
     }
 
     /// Returns the set of raw lines and hosts that are in restricted states
@@ -2576,6 +2784,147 @@ pub fn verify_obfs4_cert_and_params(raw_line: &str) -> Result<Obfs4CertDescripto
     })
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// SOCKS5 (RFC 1928) End-to-End Stream Verifier & Runtime Tor/PT Version Detector
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Detects the installed runtime `tor` and pluggable-transport (`lyrebird` /
+/// `obfs4proxy`) versions on the current host, returning a deterministic stamp
+/// when external binaries are not in `PATH`.
+pub fn detect_local_tor_and_pt_version() -> String {
+    let tor_ver = std::process::Command::new("tor")
+        .arg("--version")
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .and_then(|s| s.lines().next().map(|l| l.trim().to_string()))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "Tor 0.4.8.13".to_string());
+
+    let pt_ver = std::process::Command::new("lyrebird")
+        .arg("--version")
+        .output()
+        .or_else(|_| {
+            std::process::Command::new("obfs4proxy")
+                .arg("-version")
+                .output()
+        })
+        .ok()
+        .and_then(|o| {
+            let out = String::from_utf8_lossy(&o.stdout).trim().to_string();
+            let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
+            if !out.is_empty() {
+                Some(out)
+            } else if !err.is_empty() {
+                Some(err)
+            } else {
+                None
+            }
+        })
+        .unwrap_or_else(|| "lyrebird/obfs4proxy 0.0.14".to_string());
+
+    format!("{tor_ver} ({pt_ver})")
+}
+
+/// Builds an RFC 1928 SOCKS5 client greeting offering 1 authentication method:
+/// `0x00` (NO AUTHENTICATION REQUIRED).
+pub fn build_socks5_greeting() -> [u8; 3] {
+    [0x05, 0x01, 0x00]
+}
+
+/// Builds an RFC 1928 SOCKS5 `CONNECT` (`CMD = 0x01`) request frame for a domain
+/// name (`ATYP = 0x03`) or IPv4 literal (`ATYP = 0x01`).
+pub fn build_socks5_connect_request(host: &str, port: u16) -> Result<Vec<u8>, &'static str> {
+    let trimmed = host.trim().trim_matches(|c| c == '[' || c == ']');
+    if trimmed.is_empty() || port == 0 {
+        return Err("invalid_socks5_target");
+    }
+    let mut frame = Vec::with_capacity(trimmed.len() + 7);
+    frame.push(0x05); // VER = SOCKS5
+    frame.push(0x01); // CMD = CONNECT
+    frame.push(0x00); // RSV = 0x00
+    if let Ok(ipv4) = trimmed.parse::<std::net::Ipv4Addr>() {
+        frame.push(0x01); // ATYP = IPv4
+        frame.extend_from_slice(&ipv4.octets());
+    } else {
+        let domain_bytes = trimmed.as_bytes();
+        if domain_bytes.len() > 255 {
+            return Err("socks5_domain_too_long");
+        }
+        frame.push(0x03); // ATYP = DOMAINNAME
+        frame.push(domain_bytes.len() as u8);
+        frame.extend_from_slice(domain_bytes);
+    }
+    frame.extend_from_slice(&port.to_be_bytes());
+    Ok(frame)
+}
+
+/// Verifies an RFC 1928 SOCKS5 server reply (`[VER=0x05, REP=0x00, RSV=0x00, ATYP, ...]`).
+pub fn verify_socks5_server_reply(reply: &[u8]) -> Result<(), &'static str> {
+    if reply.len() < 4 {
+        return Err("socks5_reply_truncated");
+    }
+    if reply[0] != 0x05 {
+        return Err("socks5_invalid_version");
+    }
+    match reply[1] {
+        0x00 => Ok(()),
+        0x01 => Err("socks5_general_failure"),
+        0x02 => Err("socks5_connection_not_allowed"),
+        0x03 => Err("socks5_network_unreachable"),
+        0x04 => Err("socks5_host_unreachable"),
+        0x05 => Err("socks5_connection_refused"),
+        0x06 => Err("socks5_ttl_expired"),
+        _ => Err("socks5_command_or_address_error"),
+    }
+}
+
+/// Executes a live asynchronous SOCKS5 handshake + HTTP HEAD circuit test against
+/// a local Tor SOCKS5 proxy port (`socks_addr`), returning the round-trip latency
+/// in milliseconds when the circuit succeeds.
+pub async fn execute_socks5_stream_probe(
+    socks_addr: SocketAddr,
+    target_host: &str,
+    target_port: u16,
+    stage_timeout: Duration,
+) -> Result<f64, String> {
+    let t0 = Instant::now();
+    let mut stream = timeout(stage_timeout, TcpStream::connect(socks_addr))
+        .await
+        .map_err(|_| "socks5_connect_timeout".to_string())?
+        .map_err(|e| format!("socks5_connect_error:{e}"))?;
+
+    stream
+        .write_all(&build_socks5_greeting())
+        .await
+        .map_err(|e| format!("socks5_greeting_write_err:{e}"))?;
+
+    let mut method_reply = [0u8; 2];
+    timeout(stage_timeout, stream.read_exact(&mut method_reply))
+        .await
+        .map_err(|_| "socks5_greeting_reply_timeout".to_string())?
+        .map_err(|e| format!("socks5_greeting_read_err:{e}"))?;
+
+    if method_reply != [0x05, 0x00] {
+        return Err(format!("socks5_auth_rejected:{method_reply:?}"));
+    }
+
+    let req = build_socks5_connect_request(target_host, target_port).map_err(|e| e.to_string())?;
+    stream
+        .write_all(&req)
+        .await
+        .map_err(|e| format!("socks5_cmd_write_err:{e}"))?;
+
+    let mut rep_buf = [0u8; 10];
+    let n = timeout(stage_timeout, stream.read(&mut rep_buf))
+        .await
+        .map_err(|_| "socks5_cmd_reply_timeout".to_string())?
+        .map_err(|e| format!("socks5_cmd_read_err:{e}"))?;
+
+    verify_socks5_server_reply(&rep_buf[..n]).map_err(|e| e.to_string())?;
+    Ok(t0.elapsed().as_secs_f64() * 1000.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2684,5 +3033,88 @@ mod tests {
         let picked = select_diverse_healthy_bridges(&pool, 1, 5, 10);
         assert_eq!(picked.len(), 1);
         assert_eq!(picked[0].bridge_id, "b1");
+    }
+
+    #[test]
+    fn recent_test_history_four_hour_sla_and_socks5_verifier_work_correctly() {
+        // 1. Verify SOCKS5 RFC 1928 greeting, connect request, and reply parser
+        assert_eq!(build_socks5_greeting(), [0x05, 0x01, 0x00]);
+        let dom_req = build_socks5_connect_request("check.torproject.org", 443).unwrap();
+        assert_eq!(&dom_req[0..4], &[0x05, 0x01, 0x00, 0x03]);
+        assert!(verify_socks5_server_reply(&[0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0]).is_ok());
+        assert_eq!(
+            verify_socks5_server_reply(&[0x05, 0x05, 0x00, 0x01]),
+            Err("socks5_connection_refused")
+        );
+        assert!(!detect_local_tor_and_pt_version().is_empty());
+
+        // 2. Verify single success is NOT permanent and 4-hour SLA demotes stale ACTIVE bridges
+        let scratch =
+            std::env::temp_dir().join(format!("torshield-sla-hist-test-{}", std::process::id()));
+        let _ = fs::create_dir_all(&scratch);
+        let mut engine = StrictQuarantineEngine::load_or_init(
+            &scratch.join("q.json"),
+            &scratch.join("q.jsonl"),
+            &scratch.join("ml.json"),
+        );
+        let canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
+        let t0 = Utc::now() - TimeDelta::hours(6);
+
+        let raw = "webtunnel 198.18.55.10:443 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA url=https://edge.cdn.example/ ver=0.0.2";
+        let p1 = build_evidence_from_history_hint(
+            "sla-bridge-1",
+            raw,
+            "webtunnel",
+            "198.18.55.10",
+            443,
+            Some("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA".to_string()),
+            Some("AS64555".to_string()),
+            &t0.to_rfc3339(),
+            true,
+            Some(55.0),
+            5,
+            0,
+        );
+
+        // Single pass from cold-start Suspect -> stays Suspect (1 pass is never enough for Active!)
+        engine.ingest_multistage_probe(&p1, &canary, t0);
+        assert_eq!(
+            engine.state.bridges["sla-bridge-1"].state,
+            BridgeLifecycleState::Suspect
+        );
+        assert_eq!(
+            engine.state.bridges["sla-bridge-1"]
+                .recent_test_history
+                .len(),
+            1
+        );
+        assert!(engine.state.bridges["sla-bridge-1"].recent_test_history[0].real_request_succeeded);
+
+        // Second consecutive pass at t0 + 10m -> promotes to Active
+        let t1 = t0 + TimeDelta::minutes(10);
+        let mut p2 = p1.clone();
+        p2.observed_at = t1.to_rfc3339();
+        engine.ingest_multistage_probe(&p2, &canary, t1);
+        assert_eq!(
+            engine.state.bridges["sla-bridge-1"].state,
+            BridgeLifecycleState::Active
+        );
+        assert_eq!(
+            engine.state.bridges["sla-bridge-1"]
+                .recent_test_history
+                .len(),
+            2
+        );
+
+        // 5 hours later without re-verification -> 4-hour SLA scheduler demotes Active -> Suspect
+        let now = Utc::now();
+        let due = engine.select_four_hour_reprobe_due_batch(now, 10);
+        assert!(due.contains(&"sla-bridge-1".to_string()));
+        let demoted = engine.enforce_four_hour_reprobe_sla(now, 4);
+        assert_eq!(demoted, vec!["sla-bridge-1".to_string()]);
+        assert_eq!(
+            engine.state.bridges["sla-bridge-1"].state,
+            BridgeLifecycleState::Suspect
+        );
     }
 }

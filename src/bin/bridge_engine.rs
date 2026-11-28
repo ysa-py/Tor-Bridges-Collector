@@ -17,9 +17,10 @@ use serde_json::{json, Value};
 use torshield_ir_ultra::session_cycling_engine::run_deterministic_session_cycling_simulation;
 use torshield_ir_ultra::strict_ml_quarantine_engine::{
     build_evidence_from_history_hint, detect_active_dpi_deception_signature,
-    execute_multistage_probe, resolve_probe_auth_token, run_deterministic_backtest_replay,
-    run_live_canary_control_probes, select_diverse_healthy_bridges, summarize_vantage_reachability,
-    AdaptiveConcurrencyGovernor, CanaryHealthReport, StrictQuarantineEngine,
+    detect_local_tor_and_pt_version, execute_multistage_probe, resolve_probe_auth_token,
+    run_deterministic_backtest_replay, run_live_canary_control_probes,
+    select_diverse_healthy_bridges, summarize_vantage_reachability, AdaptiveConcurrencyGovernor,
+    CanaryHealthReport, StrictQuarantineEngine,
 };
 use tracing::info;
 
@@ -309,6 +310,9 @@ async fn main() -> anyhow::Result<()> {
                 }
             }
 
+            let sla_demoted_ids = engine.enforce_four_hour_reprobe_sla(now, 4);
+            let due_reprobe_batch = engine.select_four_hour_reprobe_due_batch(now, 120);
+            let tor_runtime_version = detect_local_tor_and_pt_version();
             let cycle_report = run_deterministic_session_cycling_simulation(&mut engine);
             let backtest_report = run_deterministic_backtest_replay();
             engine.save_all()?;
@@ -334,8 +338,11 @@ async fn main() -> anyhow::Result<()> {
             let vantage_breakdown = summarize_vantage_reachability(&engine, deceptive_count, now);
 
             let summary = json!({
-                "engine_version": "3.0.0",
+                "engine_version": "3.3.0",
+                "tor_runtime_version": tor_runtime_version,
                 "generated_at": now_iso,
+                "four_hour_sla_demoted_count": sla_demoted_ids.len(),
+                "four_hour_reprobe_due_count": due_reprobe_batch.len(),
                 "elapsed_ms": t0.elapsed().as_millis(),
                 "auth_token_configured": resolved_token.is_some(),
                 "adaptive_worker_limit": governor.current_concurrency_limit(),
