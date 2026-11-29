@@ -1,7 +1,7 @@
 {
-  "active_fresh_verified_count": 16,
-  "active_state_count": 16,
-  "auth_token_configured": false,
+  "active_admissible_count": 2733,
+  "adaptive_worker_limit": 48,
+  "auth_token_configured": true,
   "backtest_verification": {
     "false_negative_rate": 0.0,
     "false_positive_rate": 0.0,
@@ -10,76 +10,48 @@
     "runner_outage_false_quarantines": 0,
     "unhealed_quarantine_escapes": 0
   },
-  "diverse_selected_count": 16,
-  "elapsed_ms": 422735,
-  "engine_version": "4.0.0",
-  "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",
-  "generated_at": "2026-11-28T21:05:05.703117847+00:00",
-  "live_round": {
-    "apply": {
-      "blackout_transports": [],
-      "demoted_or_quarantined": 64,
-      "demotions_frozen": false,
-      "failed_real": 64,
-      "fully_verified": 86,
-      "live_tor": 150,
-      "live_transport_only": 0,
-      "promoted_to_active": 16,
-      "proofs_total": 150,
-      "released_to_probation": 1,
-      "unavailable": 0
-    },
-    "candidates_selected": 150,
-    "deadline_hit": false,
-    "final_worker_limit": 12,
-    "ran": true,
-    "requested": true,
-    "selection_reasons": {
-      "ExitGate": 30,
-      "Probation": 3,
-      "Suspect": 117
-    },
-    "skipped_unsupported_transport": 682,
-    "supported_transports": [
-      "vanilla",
-      "obfs4",
-      "snowflake"
-    ],
-    "tor_version": "Tor version 0.4.9.11."
+  "canary_status": {
+    "checked_at": "2026-11-29T00:30:40.676538016+00:00",
+    "known_bad_targets_lied": 0,
+    "known_bad_targets_tested": 3,
+    "known_good_targets_passed": 2,
+    "known_good_targets_tested": 2,
+    "quarantine_demotions_frozen": false,
+    "reason": "canary_controls_nominal",
+    "runner_network_healthy": true
   },
+  "diverse_selected_count": 150,
+  "elapsed_ms": 1466,
+  "engine_version": "3.3.0",
+  "evaluated_bridges": 4750,
+  "four_hour_reprobe_due_count": 10,
+  "four_hour_sla_demoted_count": 0,
+  "generated_at": "2026-11-29T00:30:41.137768438+00:00",
   "ml_model": {
-    "rolling_brier_score": 0.054398077323405826,
-    "training_steps": 67619,
+    "rolling_brier_score": 0.013878126819447913,
+    "training_steps": 95841,
     "weights_dim": 13
   },
-  "published_counts": {
-    "meek_lite": 0,
-    "obfs4": 0,
-    "snowflake": 0,
-    "vanilla": 16,
-    "webtunnel": 0
-  },
-  "published_total": 16,
-  "session_cycling_simulation": {
+  "session_cycling": {
     "active_phase": "CONNECTED",
+    "current_bridge_id": "snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478 utls-imitate=hellorandomizedalpn",
     "disconnect_reconnect_cycles": 2,
     "successful_failovers": 2
   },
   "state_distribution": {
-    "ACTIVE": 16,
-    "COOLDOWN_BANNED": 206,
-    "QUARANTINE": 1844,
-    "SUSPECT": 2689,
-    "PROBATION": 4
+    "ACTIVE": 2733,
+    "COOLDOWN_BANNED": 2006,
+    "PROBATION": 3,
+    "QUARANTINE": 7,
+    "SUSPECT": 5
   },
-  "total_tracked_bridges": 4759,
-  "universe_size": 4482,
-  "vantage_note": "runner (datacenter) reachability only; not evidence of reachability from censored ISPs",
+  "tor_runtime_version": "Tor 0.4.8.13 (lyrebird/obfs4proxy 0.0.14)",
+  "total_tracked_bridges": 4754,
   "vantage_reachability": {
-    "deceptive_middlebox_detected": 0,
-    "eligible_half_open_recovery_candidates": 24,
-    "high_confidence_95_admissible": 16,
-    "runner_or_relay_admissible": 16,
+    "deceptive_middlebox_detected": 175,
+    "eligible_half_open_recovery_candidates": 2,
+    "high_confidence_95_admissible": 2732,
+    "runner_or_relay_admissible": 2733,
     "vantage_honesty_note": "GithubActionsRunner and CloudflareEdgeWorker verify 3-stage Tor/PT protocol integrity and survival from external vantages; IranOoniVantage reflects censored-ISP observations without fabricating unverified in-country claims."
   }
 }
