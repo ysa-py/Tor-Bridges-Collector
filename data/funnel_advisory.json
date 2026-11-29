@@ -8,47 +8,47 @@
       "stage": "sources_fetched_lines"
     },
     {
-      "count": 4745,
+      "count": 4752,
       "note": "deduplicated bridge_history.json records (the whole candidate pool)",
       "stage": "candidates_in_history"
     },
     {
-      "count": 4433,
+      "count": 4444,
       "note": "bridge_list_for_testing.json entries handed to the probe stages",
       "stage": "testing_candidates"
     },
     {
-      "count": 5354,
+      "count": 5361,
       "note": "probe-relay observations returned by the Cloudflare Worker",
       "stage": "relay_attempted"
     },
     {
-      "count": 1997,
+      "count": 1996,
       "note": "relay observations with success=true",
       "stage": "relay_success"
     },
     {
-      "count": 4741,
+      "count": 4748,
       "note": "iran_tester bridges array (runner-side TCP/ASN/OONI analysis)",
       "stage": "tcp_tested"
     },
     {
-      "count": 2349,
+      "count": 2382,
       "note": "iran_tester tcp_reachable=true (the publication evidence tier)",
       "stage": "tcp_reachable"
     },
     {
-      "count": 2022,
+      "count": 2012,
       "note": "bridge/iran_likely_working_all.txt lines (advisory working set)",
       "stage": "published_advisory_working"
     }
   ],
-  "generated_at": "2026-11-28T22:59:24.274268925+00:00",
+  "generated_at": "2026-11-29T03:08:51.463355903+00:00",
   "live_collection": true,
   "module": "pipeline_funnel_advisory",
   "non_routable_census": {
     "by_reason": {
-      "DOCUMENTATION_RFC3849_2001_DB8": 530,
+      "DOCUMENTATION_RFC3849_2001_DB8": 532,
       "PRIVATE_RFC1918_10": 4,
       "TEST_NET_1_RFC5737": 154
     },
@@ -56,7 +56,7 @@
       "meek-azure": 28,
       "meek_lite": 88,
       "snowflake": 90,
-      "webtunnel": 482
+      "webtunnel": 484
     },
     "policy": "ip_guard::check_endpoint (the same reserved-range table every scraper source applies at ingest)",
     "samples": [
@@ -69,7 +69,7 @@
       "Bridge meek_lite 192.0.2.106:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloChrome_Auto",
       "Bridge meek_lite 192.0.2.107:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloFirefox_Auto"
     ],
-    "total_non_routable": 688
+    "total_non_routable": 690
   },
   "publications_gate": {
     "ewma_consumers": [
@@ -80,34 +80,34 @@
     "live_gate": "bridge_publication.rs candidates_from_history: probe.tcp_reachable || probe.transport_capable, else history tcp_reachable || probe_successes > 0 || test_pass"
   },
   "published_counts": {
-    "iran_likely_working_all.txt": 2022,
-    "iran_likely_working_obfs4.txt": 997,
+    "iran_likely_working_all.txt": 2012,
+    "iran_likely_working_obfs4.txt": 1001,
     "iran_likely_working_snowflake.txt": 13,
-    "iran_likely_working_vanilla.txt": 625,
-    "iran_likely_working_webtunnel.txt": 387,
-    "obfs4.txt": 1658,
-    "obfs4_tested.txt": 997,
-    "tested_global_obfs4.txt": 997,
-    "tested_global_vanilla.txt": 625,
-    "tested_global_webtunnel.txt": 387,
-    "vanilla.txt": 1077,
-    "vanilla_tested.txt": 625,
-    "webtunnel.txt": 440,
-    "webtunnel_ipv6.txt": 127
+    "iran_likely_working_vanilla.txt": 618,
+    "iran_likely_working_webtunnel.txt": 380,
+    "obfs4.txt": 1661,
+    "obfs4_tested.txt": 1001,
+    "tested_global_obfs4.txt": 1001,
+    "tested_global_vanilla.txt": 618,
+    "tested_global_webtunnel.txt": 380,
+    "vanilla.txt": 1078,
+    "vanilla_tested.txt": 619,
+    "webtunnel.txt": 442,
+    "webtunnel_ipv6.txt": 131
   },
   "relay_coverage": {
-    "candidates": 4433,
-    "relay_observations": 5354,
-    "relay_success": 1997,
+    "candidates": 4444,
+    "relay_observations": 5361,
+    "relay_success": 1996,
     "unobserved_by_transport": {
       "meek_lite": 88,
       "no_literal_endpoint": 3,
       "snowflake": 90,
-      "webtunnel": 192
+      "webtunnel": 197
     },
-    "unobserved_candidates": 370,
-    "unobserved_non_routable": 305,
-    "unobserved_other": 65
+    "unobserved_candidates": 375,
+    "unobserved_non_routable": 309,
+    "unobserved_other": 66
   },
   "relay_retry_plan": {
     "advisory_only": true,
@@ -127,7 +127,7 @@
     ],
     "recommendation": "re-run Stage 4 for the unobserved set (non-routable endpoints can be excluded to save budget)",
     "stage": "probe-relay",
-    "unobserved_candidates": 370
+    "unobserved_candidates": 375
   },
   "sources": {
     "sources": [
@@ -1219,7 +1219,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
+        "endpoint_is_placeholder": true,
         "front": "google.com.gus.computer",
         "observations": 2,
         "successes": 0
@@ -2509,7 +2509,7 @@
         "classification": "unreachable_from_relay",
         "endpoint_is_placeholder": true,
         "front": "ww2.buxnet.net",
-        "observations": 1,
+        "observations": 2,
         "successes": 0
       },
       {
@@ -2579,6 +2579,13 @@
         "classification": "unreachable_from_relay",
         "endpoint_is_placeholder": false,
         "front": "www.wiki-bazar.net",
+        "observations": 1,
+        "successes": 0
+      },
+      {
+        "classification": "unreachable_from_relay",
+        "endpoint_is_placeholder": false,
+        "front": "www1.shallotfarm.org",
         "observations": 1,
         "successes": 0
       },
@@ -2661,21 +2668,21 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
+        "endpoint_is_placeholder": true,
         "front": "zebratalks.com",
         "observations": 1,
         "successes": 0
       }
     ],
-    "fronts_with_placeholder_endpoints": 127,
+    "fronts_with_placeholder_endpoints": 131,
     "generated_by": "webtunnel_v2::front_health_advisory",
-    "lines_examined": 567,
+    "lines_examined": 571,
     "summary": {
       "degraded": 0,
       "healthy": 1,
       "no_evidence": 1,
-      "unreachable_from_relay": 350
+      "unreachable_from_relay": 351
     },
-    "unique_fronts": 352
+    "unique_fronts": 353
   }
 }
