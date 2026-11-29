@@ -32,7 +32,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: bridge-pool-autofill
+  group: bridge-state-writer
   cancel-in-progress: false
 
 jobs:
@@ -166,6 +166,12 @@ jobs:
               git rebase --abort || true
               echo "state moved on - nothing lost, lists are regenerated next hour"
               exit 0
+            fi
+            if [ -f scripts/publication_contract.sh ]; then
+              bash scripts/publication_contract.sh --rebuild --sync-counts
+              bash scripts/publication_contract.sh --check
+              git add bridge/telegram_manifest.json bridge/tor_bridges.zip README.md
+              git commit --amend --no-edit --allow-empty
             fi
             sleep $((attempt * 5))
           done

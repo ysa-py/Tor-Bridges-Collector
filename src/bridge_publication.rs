@@ -115,6 +115,20 @@ pub const REQUIRED_FILES: &[&str] = &[
     "webtunnel_tested.txt",
 ];
 
+/// Live-verification outputs maintained by `live_verification::publish_verified`
+/// (`bridge-live-verification.yml`). Preserved across `sync_bridge_outputs`
+/// runs so the 4-hour real-Tor verification outputs are never pruned by the
+/// hourly publication cycle.
+pub const LIVE_VERIFIED_FILES: &[&str] = &[
+    "verified_all.txt",
+    "verified_bridges.json",
+    "verified_meek_lite.txt",
+    "verified_obfs4.txt",
+    "verified_snowflake.txt",
+    "verified_vanilla.txt",
+    "verified_webtunnel.txt",
+];
+
 const JSON_FILES: &[&str] = &[
     "bridge_history.json",
     "bridge_list_for_testing.json",
@@ -1898,7 +1912,7 @@ fn prune_unmanaged_files(bridge_dir: &Path) -> Result<usize, Box<dyn std::error:
         let Some(name) = name.to_str() else {
             continue;
         };
-        if REQUIRED_FILES.contains(&name) {
+        if REQUIRED_FILES.contains(&name) || LIVE_VERIFIED_FILES.contains(&name) {
             continue;
         }
         let path = entry.path();

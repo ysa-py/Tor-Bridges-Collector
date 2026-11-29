@@ -22,6 +22,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use chrono::Utc;
+#[cfg(not(all(target_arch = "arm", target_env = "musl")))]
 use std::sync::Arc;
 
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
@@ -464,6 +465,7 @@ where
     Ok((status, raw[split + 4..].to_vec()))
 }
 
+#[cfg(not(all(target_arch = "arm", target_env = "musl")))]
 fn tls_connector() -> Result<tokio_rustls::TlsConnector, String> {
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
@@ -488,6 +490,7 @@ pub async fn fetch_via_socks(
     io_timeout: Duration,
 ) -> Result<(u16, Vec<u8>), String> {
     let s = socks5_connect(proxy_port, host, port, isolation_user, io_timeout).await?;
+    #[cfg(not(all(target_arch = "arm", target_env = "musl")))]
     if port == 443 {
         let name = rustls::pki_types::ServerName::try_from(host.to_string())
             .map_err(|_| "tls_bad_server_name".to_string())?;
@@ -495,10 +498,14 @@ pub async fn fetch_via_socks(
             .await
             .map_err(|_| "tls_handshake_timeout".to_string())?
             .map_err(|e| format!("tls_handshake:{:?}", e.kind()))?;
-        http_get(tls, host, path, max_body, io_timeout).await
-    } else {
-        http_get(s, host, path, max_body, io_timeout).await
+        return http_get(tls, host, path, max_body, io_timeout).await;
     }
+    #[cfg(all(target_arch = "arm", target_env = "musl"))]
+    if port == 443 {
+        let _ = s;
+        return Err("unsupported_target: ARMv7-musl CI-only".to_string());
+    }
+    http_get(s, host, path, max_body, io_timeout).await
 }
 
 /// Verifies the body of the Tor check service says the request used Tor.
