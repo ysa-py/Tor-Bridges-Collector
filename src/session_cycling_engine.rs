@@ -381,6 +381,9 @@ impl SessionCyclingEngine {
 pub fn run_deterministic_session_cycling_simulation(
     quarantine_engine: &mut StrictQuarantineEngine,
 ) -> SessionCyclingSummaryReport {
+    // Simulation evidence is synthetic by construction: it is only accepted by
+    // scratch engines and must never be run against production state.
+    quarantine_engine.allow_simulated_evidence = true;
     let canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
     let mut now = Utc::now() - TimeDelta::minutes(30);
 

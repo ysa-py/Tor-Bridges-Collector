@@ -74,6 +74,8 @@ def c2_publication_contract():
         return
     names = re.findall(r'"([^"]+)"', m.group(1))
     required = set(names)
+    m_live = re.search(r"(?:pub\s+)?const LIVE_VERIFIED_FILES[^=]*=\s*&\[(.*?)\];", src, re.S)
+    live_verified = set(re.findall(r'"([^"]+)"', m_live.group(1))) if m_live else set()
     bridge_dir = os.path.join(REPO, "bridge")
     contract_ok = bool(names) and len(names) == len(required)
     if not os.path.isdir(bridge_dir):
@@ -85,7 +87,7 @@ def c2_publication_contract():
         return
     present = set(os.listdir(bridge_dir))
     missing = sorted(required - present)
-    extra = sorted(present - required)
+    extra = sorted(present - required - live_verified)
     ok = contract_ok and not missing and not extra
     detail = f"{len(required)} required paths"
     if not contract_ok:

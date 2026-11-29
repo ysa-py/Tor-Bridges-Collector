@@ -29,6 +29,7 @@ fn contract_quarantine_never_releases_on_elapsed_time_or_superficial_stage1_pass
     let ml_p = dir.join("local_ml_model_state.json");
 
     let mut engine = StrictQuarantineEngine::load_or_init(&state_p, &log_p, &ml_p);
+    engine.allow_simulated_evidence = true; // deterministic simulation scratch engine
     let canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
     let t0 = Utc::now() - TimeDelta::hours(48);
 
@@ -173,6 +174,7 @@ fn contract_session_cycling_tears_down_stalled_bridge_and_reconnects_to_highest_
         &dir.join("q.jsonl"),
         &dir.join("ml.json"),
     );
+    engine.allow_simulated_evidence = true; // deterministic simulation scratch engine
 
     let report = run_deterministic_session_cycling_simulation(&mut engine);
     assert_eq!(report.active_phase, LiveSessionPhase::Connected);
@@ -239,6 +241,7 @@ fn contract_backtest_replay_and_auxiliary_capabilities_zero_defects() {
         &dir.join("q.jsonl"),
         &dir.join("ml.json"),
     );
+    eng.allow_simulated_evidence = true; // deterministic simulation scratch engine
     let now = Utc::now();
     let mut tarpit = build_evidence_from_history_hint(
         "tarpit-1",
@@ -350,6 +353,8 @@ fn contract_v33_recent_test_history_four_hour_sla_and_socks5_verifier() {
         &scratch.join("q.jsonl"),
         &scratch.join("ml.json"),
     );
+    // Deterministic scratch engine: simulated evidence is allowed only here.
+    engine.allow_simulated_evidence = true;
     let canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
     let t0 = Utc::now() - TimeDelta::hours(5);
 

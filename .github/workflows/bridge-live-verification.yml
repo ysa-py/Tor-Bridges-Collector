@@ -1,0 +1,159 @@
+name: Bridge Live Verification (Real Tor, every 4h)
+
+# Real multi-stage verification of Tor bridges with an actual Tor client:
+#   Stage 1  bridge / pluggable-transport handshake   (Tor "Bootstrapped >=15%")
+#   Stage 2  full Tor bootstrap                         (Tor "Bootstrapped 100%")
+#   Stage 3  real HTTPS requests through Tor's SOCKS port on isolated circuits,
+#            IsTor verification + measured RTT / jitter / throughput
+# The strict 5-state quarantine releases a bridge only on a fresh live proof taken in
+# this very run; elapsed time alone never releases anything.
+#
+# VANTAGE NOTE: this runs in a GitHub datacenter. A pass proves the bridge works from
+# there, NOT that it is reachable from a censored ISP (e.g. Iran).
+#
+# State persistence: committed files under data/ + bridge/verified_* on `main` are the
+# single source of truth (an actions/cache key is immutable and would freeze stale state).
+
+'on':
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      live_probe_limit:
+        description: 'Bridges to probe with real Tor this run'
+        required: false
+        default: '1200'
+      workers:
+        description: 'Max concurrent Tor clients'
+        required: false
+        default: '12'
+
+permissions:
+  contents: write
+
+concurrency:
+  # Shared with auto-bridge-fusion (same state files, same push target).
+  group: bridge-state-writer
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: never
+  LIVE_PROBE_LIMIT: ${{ github.event.inputs.live_probe_limit || '1200' }}
+  ENGINE_WORKERS: ${{ github.event.inputs.workers || '12' }}
+
+jobs:
+  verify:
+    name: Probe, quarantine, rank, publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Install Tor and pluggable-transport clients
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends tor obfs4proxy
+          # snowflake-client is optional on some images; the engine reports unsupported
+          # transports honestly instead of guessing.
+          sudo apt-get install -y --no-install-recommends snowflake-client \
+            || echo "::warning::snowflake-client unavailable; snowflake bridges will be skipped (not guessed)"
+          # Disable the distro tor daemon; the engine spawns its own isolated clients.
+          sudo systemctl stop tor@default tor 2>/dev/null || true
+          sudo systemctl disable tor@default tor 2>/dev/null || true
+          tor --version | head -1
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo build
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: live-verify-cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            live-verify-cargo-${{ runner.os }}-
+
+      - name: Build engine (locked)
+        run: cargo build --release --locked --bin bridge_engine
+
+      - name: Real-Tor verification pipeline
+        shell: bash
+        env:
+          PROBE_RELAY_TOKEN: ${{ secrets.PROBE_RELAY_TOKEN }}
+          PROBE_AUTH_TOKEN: ${{ secrets.PROBE_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          ./target/release/bridge_engine full-pipeline \
+            --bridge-dir bridge --data-dir data \
+            --live-probe-limit "${LIVE_PROBE_LIMIT}" \
+            --workers "${ENGINE_WORKERS}" \
+            --bootstrap-timeout-secs 90 --stall-timeout-secs 35 \
+            --time-budget-secs 7200 --require-tor \
+            > data/bridge_engine_stdout.json
+
+      - name: Persist state and verified lists (rebase-safe)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/strict_quarantine_state.json data/strict_quarantine_audit.jsonl \
+            data/local_ml_model_state.json data/bridge_engine_summary.json \
+            data/canary_probe_report.json data/session_cycling_report.json \
+            data/backtest_replay_report.json bridge/verified_*
+          if git diff --cached --quiet; then
+            echo "Nothing to publish."
+            exit 0
+          fi
+          git commit -m "chore: live Tor bridge verification [skip ci]"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "Published on attempt ${attempt}."
+              exit 0
+            fi
+            # On conflict our freshly generated engine files win (-X theirs == the commit being replayed).
+            git fetch origin main
+            git rebase -X theirs origin/main || { git rebase --abort || true; git reset --soft origin/main; git commit -m "chore: live Tor bridge verification [skip ci]"; }
+            sleep $((attempt * 5))
+          done
+          echo "::error::could not push after 5 attempts"
+          exit 1
+
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bridge-live-verification-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            data/bridge_engine_summary.json
+            data/canary_probe_report.json
+            data/strict_quarantine_audit.jsonl
+            bridge/verified_bridges.json
+
+      - name: Step summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Bridge Live Verification (real Tor client)"
+            echo ""
+            echo "- Vantage: GitHub datacenter runner. **Not** proof of reachability from Iran/ISP-filtered networks."
+            echo "- Only live end-to-end proofs can promote a bridge; time alone never releases quarantine."
+            echo ""
+            if [ -f data/bridge_engine_summary.json ]; then
+              echo '```json'
+              jq '{generated_at, live_round: (.live_round | {ran, candidates_selected, selection_reasons, skipped_unsupported_transport, deadline_hit, apply, tor_version}), state_distribution, active_fresh_verified_count, published_counts}' data/bridge_engine_summary.json
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

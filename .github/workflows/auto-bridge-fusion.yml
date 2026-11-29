@@ -5,7 +5,7 @@ name: Auto Bridge Fusion (Hourly AI)
 
 'on':
   schedule:
-    - cron: '*/6 * * * *'
+    - cron: '23 * * * *'
   workflow_run:
     workflows: ['TorShield-IR Bridge Intelligence']
     types: [completed]
@@ -19,7 +19,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: auto-bridge-fusion
+  # Shared with bridge-live-verification: both workflows write the same engine state
+  # files and push to main, so they must never run concurrently (no lost updates).
+  group: bridge-state-writer
   cancel-in-progress: false
 
 jobs:
@@ -37,19 +39,20 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Restore Strict Quarantine & Local AI/ML state cache
+      - name: Restore cargo build cache
+        # NOTE: engine state (data/strict_quarantine_*.json, data/local_ml_model_state.json)
+        # is deliberately NOT cached. The committed files on main are the single source of
+        # truth: an actions/cache key is immutable (state would freeze after the first save)
+        # and a restore here would overwrite fresher checked-out state with a stale copy.
         uses: actions/cache@v6
         with:
           path: |
-            data/strict_quarantine_state.json
-            data/strict_quarantine_audit.jsonl
-            data/local_ml_model_state.json
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: strict-quarantine-ml-v3-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: fusion-cargo-v4-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            strict-quarantine-ml-v3-${{ runner.os }}-
+            fusion-cargo-v4-${{ runner.os }}-
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -61,17 +64,8 @@ jobs:
           node scripts/test_orbot_format.mjs
           node scripts/test_iran_adaptive.mjs
 
-      - name: Run Rust Strict Quarantine, Multi-Stage Scoring, Session Cycling & Backtest Engine
-        shell: bash
-        env:
-          PROBE_RELAY_TOKEN: ${{ secrets.PROBE_RELAY_TOKEN }}
-          PROBE_AUTH_TOKEN: ${{ secrets.PROBE_AUTH_TOKEN }}
-        run: |
-          set -euo pipefail
-          if command -v cargo >/dev/null 2>&1; then
-            cargo run --bin bridge_engine -- full-pipeline --bridge-dir bridge --data-dir data --workers 48
-          fi
-
+      # The engine runs exactly once per publish attempt (after fusion, inside the retry
+      # loop below). A separate earlier invocation only re-did the same work.
       - name: Fuse, fill, attest and publish (self-retrying)
         shell: bash
         env:
