@@ -22,6 +22,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use tokio::task::JoinSet;
 
+use crate::bridge_validation::{heal_known_damaged_fingerprint, validate_bridge_line};
 use crate::real_tor_probe::BridgeCandidate;
 use crate::strict_ml_quarantine_engine::{
     select_diverse_healthy_bridges, AdaptiveConcurrencyGovernor, BridgeLifecycleState,
@@ -70,54 +71,88 @@ pub fn parse_bridge_endpoint(
     (transport, host, port, fp)
 }
 
+/// What happened while building the candidate universe.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct UniverseReport {
+    pub history_records: usize,
+    pub accepted: usize,
+    pub rejected_total: usize,
+    /// Rejections by stable reason code (see `RejectReason::as_str`).
+    pub rejected_by_reason: BTreeMap<String, usize>,
+    /// Records collapsed because they share a canonical identity with an
+    /// earlier record (same bridge, different spelling / CDN edge address).
+    pub duplicates_collapsed: usize,
+    /// Lines repaired from a *known* damaged official fingerprint.
+    pub healed_known_damage: usize,
+}
+
 /// Loads the candidate universe from `bridge_history.json`.
 pub fn load_universe(bridge_dir: &Path) -> Vec<BridgeCandidate> {
+    load_universe_with_report(bridge_dir).0
+}
+
+/// Like [`load_universe`], but strictly validates every line and collapses
+/// duplicates by canonical identity, reporting what was dropped and why.
+/// Invalid lines (reserved addresses, malformed `cert=`, missing `url=`, ...)
+/// never consume a real Tor probe and can never be published.
+pub fn load_universe_with_report(bridge_dir: &Path) -> (Vec<BridgeCandidate>, UniverseReport) {
+    let mut report = UniverseReport::default();
     let path = bridge_dir.join("bridge_history.json");
     let Some(val) = fs::read_to_string(&path)
         .ok()
         .and_then(|s| serde_json::from_str::<Value>(&s).ok())
     else {
-        return Vec::new();
+        return (Vec::new(), report);
     };
     let Some(map) = val.as_object() else {
-        return Vec::new();
+        return (Vec::new(), report);
     };
+    report.history_records = map.len();
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
+    // `map` iterates in key order (BTreeMap or sorted serde_json map), so the
+    // surviving representative of a duplicate group is deterministic.
     for (key, rec) in map {
-        let Some(obj) = rec.as_object() else { continue };
+        let Some(obj) = rec.as_object() else {
+            continue;
+        };
         let raw = obj
             .get("raw")
             .and_then(Value::as_str)
             .unwrap_or(key.as_str())
             .trim();
-        if raw.is_empty() {
-            continue;
+        let (healed_raw, was_healed) = heal_known_damaged_fingerprint(raw);
+        if was_healed {
+            report.healed_known_damage += 1;
         }
-        let decl = obj.get("transport").and_then(Value::as_str).unwrap_or("");
-        let (transport, host, port, fp) = parse_bridge_endpoint(raw, decl);
-        if host.is_empty() || port == 0 {
-            continue;
-        }
-        // Fingerprint + endpoint + transport de-duplication.
-        let dedup_key = format!(
-            "{transport}|{host}|{port}|{}",
-            fp.clone().unwrap_or_default()
-        );
-        if !seen.insert(dedup_key) {
+        let raw = healed_raw.as_str();
+        let parsed = match validate_bridge_line(raw) {
+            Ok(p) => p,
+            Err(reason) => {
+                report.rejected_total += 1;
+                *report
+                    .rejected_by_reason
+                    .entry(reason.as_str().to_string())
+                    .or_default() += 1;
+                continue;
+            }
+        };
+        if !seen.insert(parsed.canonical_key()) {
+            report.duplicates_collapsed += 1;
             continue;
         }
         out.push(BridgeCandidate {
             bridge_id: key.clone(),
             raw_line: raw.to_string(),
-            default_transport: transport,
-            host,
-            port,
-            fingerprint: fp,
+            default_transport: parsed.transport.clone(),
+            host: parsed.host.clone(),
+            port: parsed.port,
+            fingerprint: parsed.fingerprint.clone(),
             asn: obj.get("asn").and_then(Value::as_str).map(str::to_string),
         });
     }
-    out
+    report.accepted = out.len();
+    (out, report)
 }
 
 /// Why a candidate was selected for a live probe.

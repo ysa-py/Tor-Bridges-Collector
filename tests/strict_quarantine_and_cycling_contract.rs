@@ -39,7 +39,8 @@ fn contract_quarantine_never_releases_on_elapsed_time_or_superficial_stage1_pass
 
     // 1. Deceptive bridge passes TCP Stage 1 but stalls Stage 2 twice -> enters QUARANTINE
     for step in 0..2 {
-        let now = t0 + TimeDelta::minutes(step * 10);
+        // Spaced beyond the independent-evidence window so both failures count.
+        let now = t0 + TimeDelta::minutes(step * 40);
         let mut deceptive_proof = build_evidence_from_history_hint(
             bid,
             raw,
@@ -266,7 +267,9 @@ fn contract_backtest_replay_and_auxiliary_capabilities_zero_defects() {
     );
     let canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
     eng.ingest_multistage_probe(&tarpit, &canary, now - TimeDelta::hours(10));
-    eng.ingest_multistage_probe(&tarpit, &canary, now - TimeDelta::hours(10));
+    // A repeat at the very same instant is correlated, not independent: only a
+    // later probe counts toward quarantine.
+    eng.ingest_multistage_probe(&tarpit, &canary, now - TimeDelta::hours(9));
     let sched = CircuitBreakerRecoveryScheduler::new(10);
     assert_eq!(
         sched.select_exit_gate_candidates(&eng, now),
@@ -380,7 +383,8 @@ fn contract_v33_recent_test_history_four_hour_sla_and_socks5_verifier() {
         BridgeLifecycleState::Suspect
     );
 
-    let t1 = t0 + TimeDelta::minutes(5);
+    // Probes must be spaced beyond the independence window to count as a 2nd pass.
+    let t1 = t0 + TimeDelta::minutes(45);
     let mut p2 = p.clone();
     p2.observed_at = t1.to_rfc3339();
     engine.ingest_multistage_probe(&p2, &canary, t1);

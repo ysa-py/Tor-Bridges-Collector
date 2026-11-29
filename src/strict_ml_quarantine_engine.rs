@@ -332,6 +332,19 @@ pub const MAX_RECENT_TEST_HISTORY: usize = 10;
 /// Default 4-hour automatic re-probe SLA window in hours.
 pub const DEFAULT_FOUR_HOUR_REPROBE_SLA_HOURS: i64 = 4;
 
+/// Minimum spacing between two probes of the same bridge for both to count as
+/// *independent* evidence toward SUSPECT->ACTIVE, PROBATION->ACTIVE and
+/// SUSPECT->QUARANTINE progress. Back-to-back probes (two manual dispatches,
+/// a retry storm, one transient network blip) share their cause, so counting
+/// them separately let a bridge earn "consecutive" passes within minutes and
+/// skip the real probation window (observed in production state: two live
+/// probes 10 minutes apart promoted a bridge to ACTIVE).
+pub const DEFAULT_MIN_INDEPENDENT_PROBE_SPACING_SECS: i64 = 30 * 60;
+
+fn default_min_independent_probe_spacing_secs() -> i64 {
+    DEFAULT_MIN_INDEPENDENT_PROBE_SPACING_SECS
+}
+
 /// Honest default for records that have never been probed live: no Tor version
 /// is claimed until a real probe reports one (never a fabricated version).
 fn default_tor_version_stamp() -> String {
@@ -392,6 +405,11 @@ pub struct BridgeStateRecord {
     pub quarantine_count: u32,
     pub consecutive_clean_probes: u32,
     pub consecutive_failed_probes: u32,
+    /// Timestamp of the last probe that was counted as independent evidence
+    /// (see [`DEFAULT_MIN_INDEPENDENT_PROBE_SPACING_SECS`]). Absent in
+    /// pre-v4.1 state files, which therefore treat the next probe as independent.
+    #[serde(default)]
+    pub last_independent_probe_at: Option<String>,
     /// Rolling 16-bit bitmask of recent probe outcomes (1 = full 3-stage pass, 0 = fail).
     pub outcome_history_mask: u16,
     pub outcome_history_len: u8,
@@ -474,6 +492,7 @@ impl BridgeStateRecord {
             cooldown_until: None,
             quarantine_count: 0,
             consecutive_clean_probes: 0,
+            last_independent_probe_at: None,
             consecutive_failed_probes: 0,
             outcome_history_mask: 0,
             outcome_history_len: 0,
@@ -1060,6 +1079,9 @@ pub struct PersistedQuarantineState {
     pub schema_version: String,
     pub updated_at: String,
     pub probation_clean_rounds_required: u32,
+    /// Minimum seconds between probes that count as independent evidence.
+    #[serde(default = "default_min_independent_probe_spacing_secs")]
+    pub min_independent_probe_spacing_secs: i64,
     pub bridges: BTreeMap<String, BridgeStateRecord>,
 }
 
@@ -1069,6 +1091,7 @@ impl Default for PersistedQuarantineState {
             schema_version: ENGINE_SCHEMA_VERSION.to_string(),
             updated_at: Utc::now().to_rfc3339(),
             probation_clean_rounds_required: DEFAULT_PROBATION_CLEAN_ROUNDS,
+            min_independent_probe_spacing_secs: DEFAULT_MIN_INDEPENDENT_PROBE_SPACING_SECS,
             bridges: BTreeMap::new(),
         }
     }
@@ -1289,6 +1312,7 @@ impl StrictQuarantineEngine {
             return self.ml_model.score_bridge(&probe_rec, None);
         }
         let probation_req = self.state.probation_clean_rounds_required.max(1);
+        let spacing = TimeDelta::seconds(self.state.min_independent_probe_spacing_secs.max(0));
         let gamma = self.ml_model.bayesian_forgetting_gamma;
         let allow_sim = self.allow_simulated_evidence;
 
@@ -1419,7 +1443,18 @@ impl StrictQuarantineEngine {
         }
 
         // Update rolling outcome mask, flapping counter, and CUSUM / anomaly series
-        if !canary.quarantine_demotions_frozen || fully_verified {
+        // A probe is independent evidence only if enough time passed since the
+        // last probe that was counted; correlated probes cannot stack up.
+        let independent = entry
+            .last_independent_probe_at
+            .as_deref()
+            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+            .map(|t| now.signed_duration_since(t.with_timezone(&Utc)) >= spacing)
+            .unwrap_or(true);
+
+        // The rolling outcome mask, anomaly series and CUSUM are fed by independent
+        // probes only, so one correlated blip cannot masquerade as a trend.
+        if (!canary.quarantine_demotions_frozen || fully_verified) && independent {
             entry.push_rolling_outcome(fully_verified);
             let inst_anom = if fully_verified { 0.0 } else { 1.0 };
             entry.recent_anomaly_rates.push(inst_anom);
@@ -1430,7 +1465,7 @@ impl StrictQuarantineEngine {
             entry.cusum_pos = (entry.cusum_pos + inst_anom - 0.25).max(0.0);
         }
 
-        if deceptive && !canary.quarantine_demotions_frozen {
+        if deceptive && !canary.quarantine_demotions_frozen && independent {
             entry.deception_strikes = entry.deception_strikes.saturating_add(1);
         } else if fully_verified && entry.deception_strikes > 0 {
             entry.deception_strikes -= 1;
@@ -1450,7 +1485,10 @@ impl StrictQuarantineEngine {
         let mut transition_reason: Option<String> = None;
 
         if fully_verified {
-            entry.consecutive_clean_probes = entry.consecutive_clean_probes.saturating_add(1);
+            if independent {
+                entry.consecutive_clean_probes = entry.consecutive_clean_probes.saturating_add(1);
+                entry.last_independent_probe_at = Some(now.to_rfc3339());
+            }
             entry.consecutive_failed_probes = 0;
 
             match entry.state {
@@ -1477,6 +1515,7 @@ impl StrictQuarantineEngine {
                     if cooldown_expired {
                         entry.state = BridgeLifecycleState::Probation;
                         entry.consecutive_clean_probes = 1;
+                        entry.last_independent_probe_at = Some(now.to_rfc3339());
                         entry.cooldown_until = None;
                         transition_reason = Some(
                             "strict_exit_gate_passed_live_3stage_verification_entering_probation"
@@ -1496,7 +1535,10 @@ impl StrictQuarantineEngine {
             }
         } else if !canary.quarantine_demotions_frozen {
             // Probe failed at Stage 1, Stage 2, or Stage 3
-            entry.consecutive_failed_probes = entry.consecutive_failed_probes.saturating_add(1);
+            if independent {
+                entry.consecutive_failed_probes = entry.consecutive_failed_probes.saturating_add(1);
+                entry.last_independent_probe_at = Some(now.to_rfc3339());
+            }
             entry.consecutive_clean_probes = 0;
 
             let anomaly_spike = mad_z >= 2.0 || entry.cusum_pos >= 2.5;
@@ -3344,8 +3386,17 @@ mod tests {
         );
         assert!(engine.state.bridges["sla-bridge-1"].recent_test_history[0].real_request_succeeded);
 
-        // Second consecutive pass at t0 + 10m -> promotes to Active
-        let t1 = t0 + TimeDelta::minutes(10);
+        // Second consecutive pass: a probe only 10 minutes later is NOT independent
+        // evidence and must not promote; one beyond the spacing window does.
+        let t_close = t0 + TimeDelta::minutes(10);
+        let mut p_close = p1.clone();
+        p_close.observed_at = t_close.to_rfc3339();
+        engine.ingest_multistage_probe(&p_close, &canary, t_close);
+        assert_eq!(
+            engine.state.bridges["sla-bridge-1"].state,
+            BridgeLifecycleState::Suspect
+        );
+        let t1 = t0 + TimeDelta::minutes(40);
         let mut p2 = p1.clone();
         p2.observed_at = t1.to_rfc3339();
         engine.ingest_multistage_probe(&p2, &canary, t1);
@@ -3357,7 +3408,8 @@ mod tests {
             engine.state.bridges["sla-bridge-1"]
                 .recent_test_history
                 .len(),
-            2
+            3,
+            "every probe is recorded in the history, independent or not"
         );
 
         // 5 hours later without re-verification -> 4-hour SLA scheduler demotes Active -> Suspect

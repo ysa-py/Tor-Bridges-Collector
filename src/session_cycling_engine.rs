@@ -385,6 +385,9 @@ pub fn run_deterministic_session_cycling_simulation(
     // scratch engines and must never be run against production state.
     quarantine_engine.allow_simulated_evidence = true;
     let canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
+    // The simulation compresses hours of probes into minutes on a scratch engine;
+    // production spacing between independent probes would make it meaningless.
+    quarantine_engine.state.min_independent_probe_spacing_secs = 0;
     let mut now = Utc::now() - TimeDelta::minutes(30);
 
     // Ensure at least 4 high-scoring ACTIVE bridges across distinct /24 subnets exist

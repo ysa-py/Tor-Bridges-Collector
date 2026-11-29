@@ -187,7 +187,8 @@ fn strict_exit_gate_requires_fresh_live_proof_after_cooldown_then_probation() {
     let t0 = Utc::now();
     let fail = proof_for(&c, false);
     for i in 0..4 {
-        e.ingest_multistage_probe(&fail, &healthy(), t0 + TimeDelta::minutes(i));
+        // Failures must be independent (spaced) evidence to count toward quarantine.
+        e.ingest_multistage_probe(&fail, &healthy(), t0 + TimeDelta::minutes(i * 40));
         if state_of(&e, "gate-1") == Some(BridgeLifecycleState::Quarantine) {
             break;
         }
@@ -363,7 +364,7 @@ fn publishing_requires_fresh_live_verification_and_excludes_restricted() {
             e.ingest_multistage_probe(
                 &proof_for(c, true),
                 &healthy(),
-                base + TimeDelta::minutes(i),
+                base + TimeDelta::minutes(i * 40),
             );
         }
     }
@@ -371,7 +372,7 @@ fn publishing_requires_fresh_live_verification_and_excludes_restricted() {
         e.ingest_multistage_probe(
             &proof_for(&bad, false),
             &healthy(),
-            Utc::now() - TimeDelta::minutes(30 - i),
+            Utc::now() - TimeDelta::minutes(150 - i * 40),
         );
     }
     assert_eq!(state_of(&e, "stale"), Some(BridgeLifecycleState::Active));
@@ -852,4 +853,201 @@ async fn real_probe_pipeline_against_fake_tor_and_real_socks_server() {
         0,
         "old verification expires"
     );
+}
+
+// ---------------------------------------------------------------------------
+// v4.1 hardening: independent-evidence spacing, strict universe validation,
+// published-output audit.
+// ---------------------------------------------------------------------------
+
+mod hardening {
+    use chrono::{TimeDelta, Utc};
+    use std::fs;
+    use torshield_ir_ultra::live_verification::{load_universe_with_report, publish_verified};
+    use torshield_ir_ultra::output_audit::audit_published_outputs;
+    use torshield_ir_ultra::strict_ml_quarantine_engine::{
+        build_evidence_from_history_hint, BridgeLifecycleState, CanaryHealthReport,
+        StrictQuarantineEngine, DEFAULT_MIN_INDEPENDENT_PROBE_SPACING_SECS,
+    };
+
+    const FP: &str = "A4B2F2A51F73D408530FA6C8AF63A7FAFFDAA0FC";
+
+    fn scratch(tag: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("tbe-hardening-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn engine(tag: &str) -> (StrictQuarantineEngine, std::path::PathBuf) {
+        let d = scratch(tag);
+        let mut e = StrictQuarantineEngine::load_or_init(
+            &d.join("s.json"),
+            &d.join("a.jsonl"),
+            &d.join("m.json"),
+        );
+        e.allow_simulated_evidence = true;
+        (e, d)
+    }
+
+    fn pass_proof(
+        id: &str,
+        ip: &str,
+        at: chrono::DateTime<Utc>,
+    ) -> torshield_ir_ultra::strict_ml_quarantine_engine::MultiStageProbeProof {
+        build_evidence_from_history_hint(
+            id,
+            &format!("{ip}:9001 {FP}"),
+            "vanilla",
+            ip,
+            9001,
+            Some(FP.to_string()),
+            None,
+            &at.to_rfc3339(),
+            true,
+            Some(40.0),
+            5,
+            0,
+        )
+    }
+
+    #[test]
+    fn back_to_back_passes_do_not_stack_into_probation_or_activation() {
+        let (mut e, _d) = engine("spacing");
+        let canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
+        assert_eq!(DEFAULT_MIN_INDEPENDENT_PROBE_SPACING_SECS, 1800);
+        let t0 = Utc::now() - TimeDelta::hours(6);
+        // Ten rapid-fire passes inside one minute: still one piece of evidence.
+        for i in 0..10 {
+            let t = t0 + TimeDelta::seconds(i * 5);
+            e.ingest_multistage_probe(&pass_proof("b1", "198.51.100.9", t), &canary, t);
+        }
+        let rec = &e.state.bridges["b1"];
+        assert_eq!(rec.state, BridgeLifecycleState::Suspect);
+        assert_eq!(rec.consecutive_clean_probes, 1);
+        // A second, independent pass (beyond the window) activates.
+        let t1 = t0 + TimeDelta::minutes(31);
+        e.ingest_multistage_probe(&pass_proof("b1", "198.51.100.9", t1), &canary, t1);
+        assert_eq!(e.state.bridges["b1"].state, BridgeLifecycleState::Active);
+    }
+
+    #[test]
+    fn correlated_failures_do_not_double_count_toward_quarantine() {
+        let (mut e, _d) = engine("failspacing");
+        let canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
+        let t0 = Utc::now() - TimeDelta::hours(6);
+        // Establish ACTIVE first (two independent passes).
+        for i in 0..2 {
+            let t = t0 + TimeDelta::minutes(i * 40);
+            e.ingest_multistage_probe(&pass_proof("b2", "198.51.100.10", t), &canary, t);
+        }
+        assert_eq!(e.state.bridges["b2"].state, BridgeLifecycleState::Active);
+        // Two failures one minute apart (one transient blip) -> SUSPECT, not QUARANTINE.
+        let tf = t0 + TimeDelta::hours(3);
+        for i in 0..3 {
+            let t = tf + TimeDelta::minutes(i);
+            let mut p = pass_proof("b2", "198.51.100.10", t);
+            p.stage2.passed = false;
+            p.stage2.bootstrap_percent = 10;
+            p.stage3.passed = false;
+            e.ingest_multistage_probe(&p, &canary, t);
+        }
+        assert_eq!(e.state.bridges["b2"].state, BridgeLifecycleState::Suspect);
+        assert_eq!(e.state.bridges["b2"].consecutive_failed_probes, 1);
+    }
+
+    #[test]
+    fn legacy_state_without_spacing_fields_loads_with_safe_defaults() {
+        let d = scratch("legacy");
+        let legacy = serde_json::json!({
+            "schema_version": "4.0.0",
+            "updated_at": Utc::now().to_rfc3339(),
+            "probation_clean_rounds_required": 3,
+            "bridges": {}
+        });
+        fs::write(d.join("s.json"), legacy.to_string()).unwrap();
+        let e = StrictQuarantineEngine::load_or_init(
+            &d.join("s.json"),
+            &d.join("a.jsonl"),
+            &d.join("m.json"),
+        );
+        assert_eq!(
+            e.state.min_independent_probe_spacing_secs,
+            DEFAULT_MIN_INDEPENDENT_PROBE_SPACING_SECS
+        );
+    }
+
+    #[test]
+    fn universe_rejects_invalid_heals_known_damage_and_collapses_cdn_duplicates() {
+        let d = scratch("universe");
+        let cert = "A".repeat(70);
+        let good_obfs4 = format!("obfs4 1.2.3.4:443 {FP} cert={cert} iat-mode=0");
+        let wt =
+            |ip: &str| format!("webtunnel {ip}:443 {FP} url=https://front.example/p ver=0.0.1");
+        let mut hist = serde_json::Map::new();
+        let mut put = |key: &str, raw: &str| {
+            hist.insert(
+                key.to_string(),
+                serde_json::json!({"raw": raw, "transport": "x"}),
+            );
+        };
+        put("k-good", &good_obfs4);
+        put("k-private", &format!("obfs4 10.0.0.1:443 {FP} cert={cert}"));
+        put("k-nocert", &format!("obfs4 5.6.7.8:443 {FP}"));
+        put("k-wt1", &wt("172.66.1.1"));
+        put("k-wt2", &wt("104.20.2.2"));
+        put("k-inject", "1.2.3.4:443\nSocksPort 0");
+        put(
+            "k-sf",
+            "snowflake 192.0.2.4:80 8838024498816A039FCBBA14E6F40A0843051FA url=https://b.example/",
+        );
+        fs::write(
+            d.join("bridge_history.json"),
+            serde_json::Value::Object(hist).to_string(),
+        )
+        .unwrap();
+        let (cands, rep) = load_universe_with_report(&d);
+        let ids: Vec<&str> = cands.iter().map(|c| c.bridge_id.as_str()).collect();
+        assert_eq!(rep.history_records, 7);
+        assert_eq!(rep.duplicates_collapsed, 1, "{rep:?}");
+        assert_eq!(rep.healed_known_damage, 1);
+        assert_eq!(rep.rejected_by_reason.get("reserved_address"), Some(&1));
+        assert_eq!(rep.rejected_by_reason.get("obfs4_missing_cert"), Some(&1));
+        assert_eq!(rep.rejected_by_reason.get("control_or_non_ascii"), Some(&1));
+        assert!(ids.contains(&"k-good") && ids.contains(&"k-sf") && ids.contains(&"k-wt1"));
+        assert!(!ids.contains(&"k-wt2") && !ids.contains(&"k-private"));
+        let sf = cands.iter().find(|c| c.bridge_id == "k-sf").unwrap();
+        assert!(sf
+            .raw_line
+            .contains("8838024498816A039FCBBAB14E6F40A0843051FA"));
+        assert_eq!(rep.accepted, cands.len());
+    }
+
+    #[test]
+    fn publish_then_audit_roundtrip_is_clean_and_tampering_is_caught() {
+        let (mut e, d) = engine("audit");
+        let canary = CanaryHealthReport::evaluate_from_counts(2, 2, 3, 0);
+        let now = Utc::now();
+        for (id, ip) in [("a1", "198.51.100.21"), ("a2", "198.51.101.22")] {
+            for i in 0..2 {
+                let t = now - TimeDelta::hours(3) + TimeDelta::minutes(i * 40);
+                e.ingest_multistage_probe(&pass_proof(id, ip, t), &canary, t);
+            }
+        }
+        // Simulated evidence is inert for publishing in production; the audit must
+        // therefore see an empty-but-consistent snapshot here.
+        let out = d.join("out");
+        fs::create_dir_all(&out).unwrap();
+        publish_verified(&e, &out, now, TimeDelta::hours(12), 50).unwrap();
+        let rep = audit_published_outputs(&out, None, now, TimeDelta::hours(12));
+        assert!(rep.ok, "{:?}", rep.findings);
+        // Tamper: a per-transport file becomes a copy of a bogus "all" list.
+        fs::write(
+            out.join("verified_obfs4.txt"),
+            format!("1.2.3.4:443 {FP}\n"),
+        )
+        .unwrap();
+        let rep = audit_published_outputs(&out, None, now, TimeDelta::hours(12));
+        assert!(!rep.ok);
+    }
 }
