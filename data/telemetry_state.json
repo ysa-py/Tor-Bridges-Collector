@@ -1,21 +1,59 @@
 {
   "consecutive_model_failures": 0,
   "counters": {
-    "dpi_blocked": 201,
+    "dpi_blocked": 197,
     "dpi_camouflaged": 4,
-    "dpi_sys_iran": 201,
+    "dpi_sys_iran": 197,
     "dpi_sys_sni_inspector": 2,
     "dpi_sys_utls_rotation": 2,
-    "dpi_total": 205,
-    "failures_recovered": 117,
+    "dpi_total": 201,
+    "failures_recovered": 115,
     "self_heal_registry_refresh": 16,
-    "self_heal_rotated": 101,
-    "self_heal_total": 117,
-    "slot_0_failures": 100,
-    "slot_failures": 100
+    "self_heal_rotated": 99,
+    "self_heal_total": 115,
+    "slot_0_failures": 98,
+    "slot_failures": 98
   },
-  "last_updated": "2026-11-28T21:13:02.358092+00:00",
+  "last_updated": "2026-11-28T17:22:02.027486+00:00",
   "recent_dpi_events": [
+    {
+      "action": "blocked",
+      "details": {},
+      "dpi_system": "iran",
+      "evasion_used": "obfs4",
+      "success": false,
+      "timestamp": "2026-07-04T21:55:53.582468+00:00"
+    },
+    {
+      "action": "blocked",
+      "details": {
+        "bridge": "192.0.2.3:1",
+        "reason": "TLS handshake reset"
+      },
+      "dpi_system": "iran",
+      "evasion_used": "snowflake",
+      "success": false,
+      "timestamp": "2026-07-04T21:55:53.586404+00:00"
+    },
+    {
+      "action": "blocked",
+      "details": {},
+      "dpi_system": "iran",
+      "evasion_used": "obfs4",
+      "success": false,
+      "timestamp": "2026-07-04T21:58:51.306788+00:00"
+    },
+    {
+      "action": "blocked",
+      "details": {
+        "bridge": "192.0.2.3:1",
+        "reason": "TLS handshake reset"
+      },
+      "dpi_system": "iran",
+      "evasion_used": "snowflake",
+      "success": false,
+      "timestamp": "2026-07-04T21:58:51.310090+00:00"
+    },
     {
       "action": "blocked",
       "details": {},
@@ -927,47 +965,23 @@
       "evasion_used": "snowflake",
       "success": false,
       "timestamp": "2026-11-28T17:22:02.019286+00:00"
-    },
-    {
-      "action": "blocked",
-      "details": {
-        "bridge": "192.0.2.3:1",
-        "reason": "TLS handshake reset"
-      },
-      "dpi_system": "iran",
-      "evasion_used": "snowflake",
-      "success": false,
-      "timestamp": "2026-11-28T18:15:09.311566+00:00"
-    },
-    {
-      "action": "blocked",
-      "details": {},
-      "dpi_system": "iran",
-      "evasion_used": "obfs4",
-      "success": false,
-      "timestamp": "2026-11-28T18:15:09.311613+00:00"
-    },
-    {
-      "action": "blocked",
-      "details": {},
-      "dpi_system": "iran",
-      "evasion_used": "obfs4",
-      "success": false,
-      "timestamp": "2026-11-28T21:13:02.348844+00:00"
-    },
-    {
-      "action": "blocked",
-      "details": {
-        "bridge": "192.0.2.3:1",
-        "reason": "TLS handshake reset"
-      },
-      "dpi_system": "iran",
-      "evasion_used": "snowflake",
-      "success": false,
-      "timestamp": "2026-11-28T21:13:02.348805+00:00"
     }
   ],
   "recent_self_heal_events": [
+    {
+      "action_type": "rotated",
+      "details": {},
+      "recovery_time_ms": 42.0,
+      "success": true,
+      "timestamp": "2026-06-28T07:47:58.222147+00:00"
+    },
+    {
+      "action_type": "rotated",
+      "details": {},
+      "recovery_time_ms": 42.0,
+      "success": true,
+      "timestamp": "2026-06-28T08:22:49.773657+00:00"
+    },
     {
       "action_type": "rotated",
       "details": {},
@@ -1705,20 +1719,6 @@
       "recovery_time_ms": 42.0,
       "success": true,
       "timestamp": "2026-11-28T17:22:02.019332+00:00"
-    },
-    {
-      "action_type": "rotated",
-      "details": {},
-      "recovery_time_ms": 42.0,
-      "success": true,
-      "timestamp": "2026-11-28T18:15:09.311589+00:00"
-    },
-    {
-      "action_type": "rotated",
-      "details": {},
-      "recovery_time_ms": 42.0,
-      "success": true,
-      "timestamp": "2026-11-28T21:13:02.348830+00:00"
     }
   ],
   "recent_slot_events": [
@@ -2603,27 +2603,9 @@
       "recovery_method": "",
       "slot_index": 0,
       "timestamp": "2026-11-28T17:22:02.020224+00:00"
-    },
-    {
-      "env_var": "CF_API_TOKEN_1",
-      "error_detail": "rate limited",
-      "error_type": "HTTP 429",
-      "recovered": false,
-      "recovery_method": "",
-      "slot_index": 0,
-      "timestamp": "2026-11-28T18:15:09.312842+00:00"
-    },
-    {
-      "env_var": "CF_API_TOKEN_1",
-      "error_detail": "rate limited",
-      "error_type": "HTTP 429",
-      "recovered": false,
-      "recovery_method": "",
-      "slot_index": 0,
-      "timestamp": "2026-11-28T21:13:02.353629+00:00"
     }
   ],
-  "start_time": 1795900382.3463597,
+  "start_time": 1795886522.0168836,
   "successful_requests": 0,
   "total_requests": 0
 }

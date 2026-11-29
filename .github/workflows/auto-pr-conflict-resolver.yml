@@ -1,0 +1,68 @@
+name: Auto PR Conflict Resolver (Non-Destructive)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_run:
+    workflows:
+      - "Auto Bridge Fusion (Hourly AI)"
+      - "TorShield-IR Bridge Intelligence"
+      - "bridge-pool-autofill"
+      - "iran-vantage"
+    types:
+      - completed
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-pr-conflict-resolver
+  cancel-in-progress: false
+
+jobs:
+  reconcile-open-prs:
+    name: Non-Destructive PR Snapshot Reconciler
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+
+      - name: Reconcile open PRs with main non-destructively
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+
+          PRS=$(gh pr list --base main --state open --json number,headRefName,mergeable --jq '.[] | select(.mergeable == "CONFLICTING" or .mergeable == "UNKNOWN") | "\(.number):\(.headRefName)"')
+          if [ -z "$PRS" ]; then
+            echo "All open PRs are clean against main."
+            exit 0
+          fi
+
+          for entry in $PRS; do
+            PR_NUM="${entry%%:*}"
+            BRANCH="${entry#*:}"
+            echo "Reconciling PR #${PR_NUM} (${BRANCH})..."
+            git fetch origin "${BRANCH}"
+            git checkout -B "${BRANCH}" "origin/${BRANCH}"
+            if ! git merge --no-commit --no-ff origin/main; then
+              bash scripts/reconcile_pr_conflicts.sh
+              git add -A
+              bash scripts/verify_repo_invariants.sh
+              git commit -m "merge: auto-reconcile main bot snapshots non-destructively [skip ci]"
+              git push origin "HEAD:${BRANCH}"
+            else
+              git merge --abort || true
+            fi
+          done
