@@ -1,7 +1,7 @@
 {
   "active_fresh_verified_count": 16,
   "active_state_count": 16,
-  "auth_token_configured": false,
+  "auth_token_configured": true,
   "backtest_verification": {
     "false_negative_rate": 0.0,
     "false_positive_rate": 0.0,
@@ -11,41 +11,15 @@
     "unhealed_quarantine_escapes": 0
   },
   "diverse_selected_count": 16,
-  "elapsed_ms": 422735,
+  "elapsed_ms": 695,
   "engine_version": "4.0.0",
   "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",
-  "generated_at": "2026-11-28T21:05:05.703117847+00:00",
+  "four_hour_reprobe_due_count": 120,
+  "four_hour_sla_demoted_count": 0,
+  "generated_at": "2026-11-29T05:21:50.912787345+00:00",
   "live_round": {
-    "apply": {
-      "blackout_transports": [],
-      "demoted_or_quarantined": 64,
-      "demotions_frozen": false,
-      "failed_real": 64,
-      "fully_verified": 86,
-      "live_tor": 150,
-      "live_transport_only": 0,
-      "promoted_to_active": 16,
-      "proofs_total": 150,
-      "released_to_probation": 1,
-      "unavailable": 0
-    },
-    "candidates_selected": 150,
-    "deadline_hit": false,
-    "final_worker_limit": 12,
-    "ran": true,
-    "requested": true,
-    "selection_reasons": {
-      "ExitGate": 30,
-      "Probation": 3,
-      "Suspect": 117
-    },
-    "skipped_unsupported_transport": 682,
-    "supported_transports": [
-      "vanilla",
-      "obfs4",
-      "snowflake"
-    ],
-    "tor_version": "Tor version 0.4.9.11."
+    "ran": false,
+    "requested": false
   },
   "ml_model": {
     "rolling_brier_score": 0.054398077323405826,
@@ -68,12 +42,13 @@
   "state_distribution": {
     "ACTIVE": 16,
     "COOLDOWN_BANNED": 206,
+    "PROBATION": 4,
     "QUARANTINE": 1844,
-    "SUSPECT": 2689,
-    "PROBATION": 4
+    "SUSPECT": 2689
   },
+  "tor_runtime_version": "tor: not-installed (pt: not-installed)",
   "total_tracked_bridges": 4759,
-  "universe_size": 4482,
+  "universe_size": 4497,
   "vantage_note": "runner (datacenter) reachability only; not evidence of reachability from censored ISPs",
   "vantage_reachability": {
     "deceptive_middlebox_detected": 0,
