@@ -21,9 +21,10 @@ use chrono::{TimeDelta, Utc};
 use clap::{Parser, Subcommand};
 use serde_json::{json, Value};
 use torshield_ir_ultra::live_verification::{
-    apply_live_proofs, collect_live_proofs, load_universe, merge_canaries, publish_verified,
-    select_probe_candidates,
+    apply_live_proofs, collect_live_proofs, load_universe_with_report, merge_canaries,
+    publish_verified, select_probe_candidates,
 };
+use torshield_ir_ultra::output_audit::audit_published_outputs;
 use torshield_ir_ultra::real_tor_probe::{
     probe_bridge_with_tor, run_direct_tor_canary, DirectTorCanary, TorProbeConfig,
 };
@@ -32,14 +33,14 @@ use torshield_ir_ultra::strict_ml_quarantine_engine::{
     detect_local_tor_and_pt_version, resolve_probe_auth_token, run_deterministic_backtest_replay,
     run_live_canary_control_probes, select_diverse_healthy_bridges, summarize_vantage_reachability,
     AdaptiveConcurrencyGovernor, CanaryHealthReport, StrictQuarantineEngine,
-    MAX_VERIFICATION_AGE_SECS,
+    DEFAULT_MIN_INDEPENDENT_PROBE_SPACING_SECS, MAX_VERIFICATION_AGE_SECS,
 };
 use tracing::{info, warn};
 
 #[derive(Parser, Debug)]
 #[command(
     name = "bridge_engine",
-    version = "4.0.0",
+    version = "4.1.0",
     about = "Tor Bridge Intelligence Engine: real Tor probing, strict quarantine, local AI/ML, session cycling"
 )]
 struct Cli {
@@ -87,6 +88,11 @@ struct Cli {
     #[arg(long, global = true, default_value_t = 150)]
     per_transport_limit: usize,
 
+    /// Two probes of one bridge count as independent evidence (toward
+    /// promotion / demotion progress) only if at least this many seconds apart
+    #[arg(long, global = true, default_value_t = DEFAULT_MIN_INDEPENDENT_PROBE_SPACING_SECS)]
+    min_probe_spacing_secs: i64,
+
     /// Fail (non-zero exit) when live probing was requested but Tor is unusable
     #[arg(long, global = true, default_value_t = false)]
     require_tor: bool,
@@ -105,6 +111,8 @@ enum Commands {
     BacktestReplay,
     /// Live session disconnect -> reconnect failover simulation (scratch state only)
     CycleSimulation,
+    /// Audit the published bridge/ snapshot (consistency, freshness, quarantine); exit 1 on errors
+    AuditOutputs,
 }
 
 fn write_json_atomic(path: &Path, val: &Value) -> std::io::Result<()> {
@@ -187,6 +195,26 @@ async fn main() -> anyhow::Result<()> {
     }
 
     match cmd {
+        Commands::AuditOutputs => {
+            let state_path = cli.data_dir.join("strict_quarantine_state.json");
+            let report = audit_published_outputs(
+                &cli.bridge_dir,
+                state_path.is_file().then_some(state_path.as_path()),
+                Utc::now(),
+                TimeDelta::hours(cli.max_verification_age_hours.max(1)),
+            );
+            write_json_atomic(
+                &cli.data_dir.join("output_audit_report.json"),
+                &serde_json::to_value(&report)?,
+            )?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            if !report.ok {
+                anyhow::bail!(
+                    "published output audit failed with {} error(s)",
+                    report.errors
+                );
+            }
+        }
         Commands::CanaryCheck => {
             let tcp = run_live_canary_control_probes(stage_timeout).await;
             let tor = match (&cfg, cli.live_probe_limit > 0) {
@@ -224,7 +252,14 @@ async fn main() -> anyhow::Result<()> {
             let ml_path = cli.data_dir.join("local_ml_model_state.json");
             let mut engine =
                 StrictQuarantineEngine::load_or_init(&state_path, &audit_path, &ml_path);
-            let universe = load_universe(&cli.bridge_dir);
+            engine.state.min_independent_probe_spacing_secs = cli.min_probe_spacing_secs.max(0);
+            let (universe, universe_report) = load_universe_with_report(&cli.bridge_dir);
+            info!(
+                "universe: accepted={} rejected={} duplicates_collapsed={}",
+                universe_report.accepted,
+                universe_report.rejected_total,
+                universe_report.duplicates_collapsed
+            );
 
             let live_requested = cli.live_probe_limit > 0;
             let mut live_report = json!({ "requested": live_requested, "ran": false });
@@ -373,6 +408,15 @@ async fn main() -> anyhow::Result<()> {
                 cli.per_transport_limit,
             )?;
 
+            let audit_state_path = cli.data_dir.join("strict_quarantine_state.json");
+            let output_audit = audit_published_outputs(
+                &cli.bridge_dir,
+                audit_state_path
+                    .is_file()
+                    .then_some(audit_state_path.as_path()),
+                now,
+                max_age,
+            );
             let mut state_counts = std::collections::BTreeMap::new();
             for rec in engine.state.bridges.values() {
                 *state_counts
@@ -385,7 +429,7 @@ async fn main() -> anyhow::Result<()> {
             let vantage_breakdown = summarize_vantage_reachability(&engine, 0, now);
 
             let summary = json!({
-                "engine_version": "4.0.0",
+                "engine_version": "4.1.0",
                 "tor_runtime_version": tor_runtime_version,
                 "generated_at": now_iso,
                 "four_hour_sla_demoted_count": sla_demoted_ids.len(),
@@ -394,6 +438,9 @@ async fn main() -> anyhow::Result<()> {
                 "auth_token_configured": resolved_token.is_some(),
                 "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",
                 "universe_size": universe.len(),
+                "universe_report": universe_report,
+                "output_audit": &output_audit,
+                "min_probe_spacing_secs": engine.state.min_independent_probe_spacing_secs,
                 "live_round": live_report,
                 "total_tracked_bridges": engine.state.bridges.len(),
                 "state_distribution": state_counts,
@@ -436,6 +483,12 @@ async fn main() -> anyhow::Result<()> {
                     .count()
             );
             println!("{}", serde_json::to_string_pretty(&summary)?);
+            if !output_audit.ok {
+                anyhow::bail!(
+                    "published output audit failed ({} error(s)); see data/bridge_engine_summary.json",
+                    output_audit.errors
+                );
+            }
         }
     }
 

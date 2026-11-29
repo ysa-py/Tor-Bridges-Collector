@@ -68,6 +68,47 @@ jobs:
           sudo systemctl disable tor@default tor 2>/dev/null || true
           tor --version | head -1
 
+      - name: Compute weekly cache key for Go pluggable-transport clients
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore cached Go pluggable-transport clients
+        uses: actions/cache@v6
+        with:
+          path: ~/pt-bin
+          key: pt-clients-v1-${{ runner.os }}-${{ steps.week.outputs.week }}
+
+      # WebTunnel is not packaged for Ubuntu, and distro snowflake-client may be
+      # missing. Without these binaries every webtunnel/snowflake bridge is
+      # "unsupported on runner" and can never be verified or published (the
+      # collector tracks ~850 webtunnel bridges). Build them from the official
+      # Tor Project sources with the Go toolchain preinstalled on the runner.
+      # A build failure degrades to an explicit warning; the engine then reports
+      # the transport as unsupported instead of guessing.
+      - name: Build webtunnel and snowflake clients (Go, cached weekly)
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p "$HOME/pt-bin"
+          go version
+          build_pt() {
+            local name="$1" module="$2" out="$HOME/pt-bin/$1" tmp
+            if [ -x "$out" ]; then echo "cached: $name"; return 0; fi
+            tmp="$(mktemp -d)"
+            if GOBIN="$tmp" go install "${module}@latest" && [ -x "$tmp/client" ]; then
+              mv "$tmp/client" "$out"
+              echo "built: $name"
+            else
+              echo "::warning::could not build $name; its transport will be reported unsupported (never guessed)"
+            fi
+            rm -rf "$tmp"
+          }
+          build_pt webtunnel-client gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/webtunnel/main/client
+          if ! command -v snowflake-client >/dev/null 2>&1; then
+            build_pt snowflake-client gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/snowflake/v2/client
+          fi
+          ls -la "$HOME/pt-bin" || true
+
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
@@ -92,6 +133,12 @@ jobs:
           PROBE_AUTH_TOKEN: ${{ secrets.PROBE_AUTH_TOKEN }}
         run: |
           set -euo pipefail
+          # Point the engine at the Go-built clients when they exist (an env var
+          # naming a missing file would disable PATH discovery for that client).
+          if [ -x "$HOME/pt-bin/webtunnel-client" ]; then export WEBTUNNEL_BIN="$HOME/pt-bin/webtunnel-client"; fi
+          if ! command -v snowflake-client >/dev/null 2>&1 && [ -x "$HOME/pt-bin/snowflake-client" ]; then
+            export SNOWFLAKE_BIN="$HOME/pt-bin/snowflake-client"
+          fi
           ./target/release/bridge_engine full-pipeline \
             --bridge-dir bridge --data-dir data \
             --live-probe-limit "${LIVE_PROBE_LIMIT}" \
@@ -99,6 +146,15 @@ jobs:
             --bootstrap-timeout-secs 90 --stall-timeout-secs 35 \
             --time-budget-secs 7200 --require-tor \
             > data/bridge_engine_stdout.json
+
+      - name: Audit published snapshot (fail-closed before commit)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Re-reads bridge/verified_* from disk and proves JSON/TXT consistency,
+          # freshness, validity, uniqueness and absence of quarantined bridges.
+          ./target/release/bridge_engine --bridge-dir bridge --data-dir data audit-outputs \
+            > data/output_audit_stdout.json
 
       - name: Persist state and verified lists (rebase-safe)
         shell: bash
@@ -109,7 +165,7 @@ jobs:
           git add data/strict_quarantine_state.json data/strict_quarantine_audit.jsonl \
             data/local_ml_model_state.json data/bridge_engine_summary.json \
             data/canary_probe_report.json data/session_cycling_report.json \
-            data/backtest_replay_report.json bridge/verified_*
+            data/backtest_replay_report.json data/output_audit_report.json bridge/verified_*
           if git diff --cached --quiet; then
             echo "Nothing to publish."
             exit 0
@@ -138,6 +194,7 @@ jobs:
           path: |
             data/bridge_engine_summary.json
             data/canary_probe_report.json
+            data/output_audit_report.json
             data/strict_quarantine_audit.jsonl
             bridge/verified_bridges.json
 
@@ -153,7 +210,7 @@ jobs:
             echo ""
             if [ -f data/bridge_engine_summary.json ]; then
               echo '```json'
-              jq '{generated_at, live_round: (.live_round | {ran, candidates_selected, selection_reasons, skipped_unsupported_transport, deadline_hit, apply, tor_version}), state_distribution, active_fresh_verified_count, published_counts}' data/bridge_engine_summary.json
+              jq '{generated_at, engine_version, universe_report, live_round: (.live_round | {ran, candidates_selected, selection_reasons, skipped_unsupported_transport, deadline_hit, apply, tor_version}), state_distribution, active_fresh_verified_count, published_counts, output_audit: {ok: .output_audit.ok, errors: .output_audit.errors, warnings: .output_audit.warnings}}' data/bridge_engine_summary.json
               echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
