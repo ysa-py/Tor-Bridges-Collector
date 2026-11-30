@@ -72,8 +72,8 @@
   "nin_shutdown_survival": {
     "fallback_order": [
       "snowflake",
-      "meek-azure",
       "webtunnel",
+      "meek-azure",
       "obfs4",
       "vanilla"
     ],
@@ -262,8 +262,8 @@
       {
         "fragment_bytes": 40,
         "padding_jitter_ms": [
-          2,
-          120
+          5,
+          60
         ],
         "record_split": [
           1,
@@ -276,7 +276,7 @@
         "fragment_bytes": 100,
         "padding_jitter_ms": [
           10,
-          120
+          40
         ],
         "record_split": [
           3
@@ -294,7 +294,7 @@
           3
         ],
         "utc_hour_offset": 3,
-        "utls": "HelloFirefox_Auto"
+        "utls": "HelloRandomizedNoALPN"
       },
       {
         "fragment_bytes": 1,
@@ -303,7 +303,7 @@
           40
         ],
         "record_split": [
-          40
+          3
         ],
         "utc_hour_offset": 4,
         "utls": "HelloIOS_Auto"
@@ -360,20 +360,7 @@
         "utls": "HelloRandomizedALPN"
       },
       {
-        "fragment_bytes": 100,
-        "padding_jitter_ms": [
-          2,
-          60
-        ],
-        "record_split": [
-          1,
-          5
-        ],
-        "utc_hour_offset": 7,
-        "utls": "HelloIOS_Auto"
-      },
-      {
-        "fragment_bytes": 100,
+        "fragment_bytes": 2,
         "padding_jitter_ms": [
           2,
           40
@@ -422,7 +409,7 @@
           5
         ],
         "utc_hour_offset": 12,
-        "utls": "HelloIOS_Auto"
+        "utls": "HelloChrome_Auto"
       },
       {
         "fragment_bytes": 40,
@@ -503,7 +490,7 @@
         "fragment_bytes": 40,
         "padding_jitter_ms": [
           5,
-          120
+          40
         ],
         "record_split": [
           1,
@@ -542,19 +529,6 @@
         "fragment_bytes": 100,
         "padding_jitter_ms": [
           5,
-          120
-        ],
-        "record_split": [
-          100,
-          20
-        ],
-        "utc_hour_offset": 19,
-        "utls": "HelloIOS_Auto"
-      },
-      {
-        "fragment_bytes": 2,
-        "padding_jitter_ms": [
-          10,
           40
         ],
         "record_split": [
@@ -573,45 +547,6 @@
         "record_split": [
           100,
           20
-        ],
-        "utc_hour_offset": 20,
-        "utls": "HelloFirefox_Auto"
-      },
-      {
-        "fragment_bytes": 2,
-        "padding_jitter_ms": [
-          10,
-          60
-        ],
-        "record_split": [
-          1,
-          5
-        ],
-        "utc_hour_offset": 21,
-        "utls": "HelloIOS_Auto"
-      },
-      {
-        "fragment_bytes": 2,
-        "padding_jitter_ms": [
-          5,
-          40
-        ],
-        "record_split": [
-          100,
-          20
-        ],
-        "utc_hour_offset": 22,
-        "utls": "HelloSafari_Auto"
-      },
-      {
-        "fragment_bytes": 2,
-        "padding_jitter_ms": [
-          5,
-          40
-        ],
-        "record_split": [
-          1,
-          5
         ],
         "utc_hour_offset": 23,
         "utls": "HelloIOS_Auto"
