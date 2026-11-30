@@ -1,14 +1,14 @@
 {
   "adaptive_transport_weights": {
-    "meek-azure": 0.9232,
+    "meek-azure": 0.9233,
     "obfs4": 0.7653,
-    "snowflake": 0.946,
+    "snowflake": 0.9459,
     "vanilla": 0.4776,
     "webtunnel": 0.9637
   },
   "counts": {
-    "history": 4778,
-    "live": 2719
+    "history": 4779,
+    "live": 2694
   },
   "dns": {
     "avoid_system_resolver": true,
@@ -67,7 +67,7 @@
       "use": "vanilla"
     }
   ],
-  "generated_at": "2026-11-30T15:27:14.146261+00:00",
+  "generated_at": "2026-11-30T15:39:13.261854+00:00",
   "hour_seed": 498903,
   "nin_shutdown_survival": {
     "fallback_order": [
@@ -91,36 +91,31 @@
       "meek-azure": [
         {
           "ai_score": 0.8181,
-          "latency_ms": 80.224,
+          "latency_ms": 67.283,
           "line": "meek_lite [2001:db8::2d]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedALPN"
         },
         {
           "ai_score": 0.8182,
-          "latency_ms": 87.116,
+          "latency_ms": 72.182,
           "line": "meek_lite [2001:db8::2f]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloFirefox_Auto"
         },
         {
           "ai_score": 0.8181,
-          "latency_ms": 91.161,
+          "latency_ms": 74.934,
           "line": "meek_lite [2001:db8::2e]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloChrome_Auto"
         },
         {
           "ai_score": 0.8181,
-          "latency_ms": 96.937,
+          "latency_ms": 78.588,
           "line": "meek_lite [2001:db8::30]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedNoALPN"
         },
         {
           "ai_score": 0.8181,
-          "latency_ms": 124.779,
+          "latency_ms": 109.7,
           "line": "meek_lite [2001:db8::29]:443 url=https://1603026938.rsc.cdn77.org front=cdn.sstatic.net utls=HelloRandomizedALPN"
         }
       ],
       "obfs4": [
-        {
-          "ai_score": 0.7282,
-          "latency_ms": 6.072,
-          "line": "obfs4 100.53.251.3:8443 6E9022B74921477A1CDF5948D7AED1478B4CF39D cert=dOZ4zM7rgg9w7f90o5PPVzk2rF7IqA3ii48CXa2x4J8uW3dVOkovvOqA6is5ujTBPgwsEg iat-mode=0"
-        },
         {
           "ai_score": 0.8347,
           "latency_ms": 19.175,
@@ -132,41 +127,46 @@
           "line": "obfs4 71.19.146.198:443 02E8992B2BE963B5B515C4F97EFC9495ABAEF67A cert=ViMwNg6GpWz7pK224nvAA0/2EMTmcr496c3+j9uNlRkTAN7UaGAN5bHfk1pgcogyM6izQg iat-mode=0"
         },
         {
-          "ai_score": 0.7625,
-          "latency_ms": 20.195,
-          "line": "obfs4 107.191.36.170:443 C20A7DA3203B8DB2317245B2D2804CE681BA4053 cert=6GcrIYefamRk1IWrRcbuY3NGvPK0P0IgRWBq9Xjw9A2ZIel+wPMrue32hQ0dueexE/FpVA iat-mode=0"
-        },
-        {
           "ai_score": 0.8347,
           "latency_ms": 22.586,
           "line": "obfs4 213.188.219.143:63132 280C959B47FBF579CC6852993B83549BC61733DE cert=nH0moM+NS5AKvfFaMCEy4xiCkVeY9drilJ/bWH0lHK8kzpSpr75vrRdcGGvUEBcTinMHDg iat-mode=0"
+        },
+        {
+          "ai_score": 0.8095,
+          "latency_ms": 24.46,
+          "line": "obfs4 192.129.217.16:4444 6655082E9593CEE926000AE9BFF2DE7544C99DD7 cert=UwwqAYLgjaYxtp7A02glyZsKOYAwXL5xy42qtXNHfqiR5xinK8y+jN+sRZglTvHHmlVEbA iat-mode=0"
+        },
+        {
+          "ai_score": 0.7677,
+          "latency_ms": 24.977,
+          "line": "obfs4 50.116.24.84:443 4261D2C05DA8F325991713DF9DE9A92795031428 cert=QwTuLHR6IMGJX64oH2ywmkZMCBK5d24Fn2+7zRhY77ZLvT5ntN+B2tyWWItbApGeaAbZTw iat-mode=0"
         }
       ],
       "snowflake": [
         {
-          "ai_score": 0.8168,
-          "latency_ms": 47.552,
-          "line": "snowflake [2001:db8::24]:443 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
-        },
-        {
-          "ai_score": 0.9776,
-          "latency_ms": 48.249,
-          "line": "snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org fronts=cdn.zk.mk,img.icons8.com,cdn.kde.org ice=stun:stun.antisip.com:3478,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn"
+          "ai_score": 0.9585,
+          "latency_ms": 43.524,
+          "line": "snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://snowflake-broker.azureedge.net/ front=ajax.aspnetcdn.com"
         },
         {
           "ai_score": 0.9633,
-          "latency_ms": 48.4,
+          "latency_ms": 49.678,
           "line": "snowflake 192.0.2.45:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
         },
         {
-          "ai_score": 0.8168,
-          "latency_ms": 48.498,
-          "line": "snowflake [2001:db8::2d]:443 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
+          "ai_score": 0.9633,
+          "latency_ms": 50.764,
+          "line": "snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.antisip.com:3478,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn"
         },
         {
-          "ai_score": 0.9633,
-          "latency_ms": 48.742,
-          "line": "snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.antisip.com:3478,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn"
+          "ai_score": 0.9776,
+          "latency_ms": 51.594,
+          "line": "snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org fronts=cdn.zk.mk,img.icons8.com,cdn.kde.org ice=stun:stun.antisip.com:3478,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn"
+        },
+        {
+          "ai_score": 0.8168,
+          "latency_ms": 51.818,
+          "line": "snowflake [2001:db8::2d]:443 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
         }
       ],
       "vanilla": [
@@ -174,11 +174,6 @@
           "ai_score": 0.747,
           "latency_ms": 18.841,
           "line": "136.25.5.185:9001 9D542D1BCF5994FF21ED379AA68DD691F305E03C"
-        },
-        {
-          "ai_score": 0.5032,
-          "latency_ms": 19.111,
-          "line": "[2605:2700:0:2:a800:ff:fe2c:cd37]:9001 0077DDDDB54954214CFEE0FE8AA85DDC857E7C8A"
         },
         {
           "ai_score": 0.7899,
@@ -194,6 +189,11 @@
           "ai_score": 0.8224,
           "latency_ms": 21.493,
           "line": "103.234.62.99:443 08AFEA1B281480E024A46996B8B0527AFB980C78"
+        },
+        {
+          "ai_score": 0.7899,
+          "latency_ms": 23.945,
+          "line": "64.65.2.251:443 052D2865F387E05D2B7D4A506D32613484839512"
         }
       ],
       "webtunnel": [
