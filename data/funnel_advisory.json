@@ -8,27 +8,27 @@
       "stage": "sources_fetched_lines"
     },
     {
-      "count": 4792,
+      "count": 4796,
       "note": "deduplicated bridge_history.json records (the whole candidate pool)",
       "stage": "candidates_in_history"
     },
     {
-      "count": 4485,
+      "count": 4487,
       "note": "bridge_list_for_testing.json entries handed to the probe stages",
       "stage": "testing_candidates"
     },
     {
-      "count": 5401,
+      "count": 5405,
       "note": "probe-relay observations returned by the Cloudflare Worker",
       "stage": "relay_attempted"
     },
     {
-      "count": 1989,
+      "count": 1978,
       "note": "relay observations with success=true",
       "stage": "relay_success"
     },
     {
-      "count": 4788,
+      "count": 4792,
       "note": "iran_tester bridges array (runner-side TCP/ASN/OONI analysis)",
       "stage": "tcp_tested"
     },
@@ -38,17 +38,17 @@
       "stage": "tcp_reachable"
     },
     {
-      "count": 2049,
+      "count": 2030,
       "note": "bridge/iran_likely_working_all.txt lines (advisory working set)",
       "stage": "published_advisory_working"
     }
   ],
-  "generated_at": "2026-12-02T01:19:50.571373934+00:00",
+  "generated_at": "2026-12-02T18:29:15.615516041+00:00",
   "live_collection": true,
   "module": "pipeline_funnel_advisory",
   "non_routable_census": {
     "by_reason": {
-      "DOCUMENTATION_RFC3849_2001_DB8": 541,
+      "DOCUMENTATION_RFC3849_2001_DB8": 544,
       "PRIVATE_RFC1918_10": 4,
       "TEST_NET_1_RFC5737": 154
     },
@@ -56,7 +56,7 @@
       "meek-azure": 28,
       "meek_lite": 88,
       "snowflake": 90,
-      "webtunnel": 493
+      "webtunnel": 496
     },
     "policy": "ip_guard::check_endpoint (the same reserved-range table every scraper source applies at ingest)",
     "samples": [
@@ -69,7 +69,7 @@
       "Bridge meek_lite 192.0.2.106:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloChrome_Auto",
       "Bridge meek_lite 192.0.2.107:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloFirefox_Auto"
     ],
-    "total_non_routable": 699
+    "total_non_routable": 702
   },
   "publications_gate": {
     "ewma_consumers": [
@@ -80,25 +80,25 @@
     "live_gate": "bridge_publication.rs candidates_from_history: probe.tcp_reachable || probe.transport_capable, else history tcp_reachable || probe_successes > 0 || test_pass"
   },
   "published_counts": {
-    "iran_likely_working_all.txt": 2049,
-    "iran_likely_working_obfs4.txt": 1011,
-    "iran_likely_working_snowflake.txt": 14,
-    "iran_likely_working_vanilla.txt": 632,
-    "iran_likely_working_webtunnel.txt": 392,
-    "obfs4.txt": 1681,
-    "obfs4_tested.txt": 1011,
-    "tested_global_obfs4.txt": 1011,
-    "tested_global_vanilla.txt": 632,
-    "tested_global_webtunnel.txt": 392,
+    "iran_likely_working_all.txt": 2030,
+    "iran_likely_working_obfs4.txt": 1003,
+    "iran_likely_working_snowflake.txt": 13,
+    "iran_likely_working_vanilla.txt": 630,
+    "iran_likely_working_webtunnel.txt": 384,
+    "obfs4.txt": 1682,
+    "obfs4_tested.txt": 1003,
+    "tested_global_obfs4.txt": 1003,
+    "tested_global_vanilla.txt": 630,
+    "tested_global_webtunnel.txt": 384,
     "vanilla.txt": 1086,
-    "vanilla_tested.txt": 632,
-    "webtunnel.txt": 447,
+    "vanilla_tested.txt": 630,
+    "webtunnel.txt": 448,
     "webtunnel_ipv6.txt": 136
   },
   "relay_coverage": {
-    "candidates": 4485,
-    "relay_observations": 5401,
-    "relay_success": 1989,
+    "candidates": 4487,
+    "relay_observations": 5405,
+    "relay_success": 1978,
     "unobserved_by_transport": {
       "meek_lite": 88,
       "no_literal_endpoint": 3,
@@ -220,13 +220,6 @@
         "classification": "unreachable_from_relay",
         "endpoint_is_placeholder": false,
         "front": "1-tll.sports-streams.org",
-        "observations": 1,
-        "successes": 0
-      },
-      {
-        "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": true,
-        "front": "1axfa6xb.xoomlia.com",
         "observations": 1,
         "successes": 0
       },
@@ -1080,6 +1073,13 @@
       {
         "classification": "unreachable_from_relay",
         "endpoint_is_placeholder": false,
+        "front": "dustri.org",
+        "observations": 1,
+        "successes": 0
+      },
+      {
+        "classification": "unreachable_from_relay",
+        "endpoint_is_placeholder": false,
         "front": "e.img-cdn.net",
         "observations": 1,
         "successes": 0
@@ -1863,6 +1863,13 @@
       },
       {
         "classification": "unreachable_from_relay",
+        "endpoint_is_placeholder": true,
+        "front": "privacy.xoa.se",
+        "observations": 1,
+        "successes": 0
+      },
+      {
+        "classification": "unreachable_from_relay",
         "endpoint_is_placeholder": false,
         "front": "proxy.txeq.xyz",
         "observations": 1,
@@ -1884,7 +1891,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": true,
+        "endpoint_is_placeholder": false,
         "front": "qbxa1hay.xoomlia.com",
         "observations": 1,
         "successes": 0
@@ -1919,7 +1926,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": true,
+        "endpoint_is_placeholder": false,
         "front": "rayneau.fr",
         "observations": 1,
         "successes": 0
@@ -2005,6 +2012,13 @@
         "classification": "unreachable_from_relay",
         "endpoint_is_placeholder": false,
         "front": "samba.avhl.ru",
+        "observations": 1,
+        "successes": 0
+      },
+      {
+        "classification": "unreachable_from_relay",
+        "endpoint_is_placeholder": true,
+        "front": "search.anoni.net",
         "observations": 1,
         "successes": 0
       },
@@ -2178,7 +2192,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
+        "endpoint_is_placeholder": true,
         "front": "tho.st",
         "observations": 1,
         "successes": 0
@@ -2746,13 +2760,13 @@
     ],
     "fronts_with_placeholder_endpoints": 136,
     "generated_by": "webtunnel_v2::front_health_advisory",
-    "lines_examined": 583,
+    "lines_examined": 584,
     "summary": {
       "degraded": 0,
       "healthy": 1,
       "no_evidence": 1,
-      "unreachable_from_relay": 361
+      "unreachable_from_relay": 363
     },
-    "unique_fronts": 363
+    "unique_fronts": 365
   }
 }
