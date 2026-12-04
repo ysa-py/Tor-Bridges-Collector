@@ -1,26 +1,26 @@
 {
   "engine": "torshield-rust-pipeline-v1",
-  "generated_at": "2026-12-04T11:12:40.582860536+00:00",
+  "generated_at": "2026-12-04T12:22:01.130824371+00:00",
   "input": "bridge/iran_results.json",
   "stages": [
     {
       "detail": {
         "evidence": {
           "results": {
-            "tcp_reachable_s1": 1737,
-            "tested_failing": 70,
+            "tcp_reachable_s1": 1746,
+            "tested_failing": 19,
             "tested_working": 590,
-            "untested (probe error)": 1283,
-            "untested (rate-limited)": 253,
-            "untested (tcp timeout)": 884
+            "untested (probe error)": 1228,
+            "untested (rate-limited)": 403,
+            "untested (tcp timeout)": 834
           },
-          "stamped": 2275,
+          "stamped": 1868,
           "tiers": {
-            "tier_0_attempt": 2203,
-            "tier_1_tcp": 1952,
-            "tier_2_pt_handshake": 462,
-            "tier_3_transport": 128,
-            "untested": 72
+            "tier_0_attempt": 2049,
+            "tier_1_tcp": 1961,
+            "tier_2_pt_handshake": 461,
+            "tier_3_transport": 129,
+            "untested": 220
           }
         },
         "files": {
@@ -32,24 +32,24 @@
           "iran_likely_working_vanilla.txt": 0,
           "iran_likely_working_webtunnel.txt": 0,
           "tested_global_obfs4.txt": 56,
-          "tested_global_vanilla.txt": 72,
-          "tested_global_webtunnel.txt": 267
+          "tested_global_vanilla.txt": 73,
+          "tested_global_webtunnel.txt": 264
         },
         "relay_evidence": {
-          "bridges_matched": 4694,
-          "relay_observations": 5430,
-          "s2plus_connected": 280,
-          "verification_upgrades": 491
+          "bridges_matched": 4698,
+          "relay_observations": 5433,
+          "s2plus_connected": 287,
+          "verification_upgrades": 499
         },
         "webtunnel_probe": {
           "probed": 865,
-          "ws_101": 462,
-          "ws_fail": 403
+          "ws_101": 461,
+          "ws_fail": 404
         }
       },
       "required": true,
       "stage": "results",
-      "started_at": "2026-12-04T11:11:26.960601692+00:00",
+      "started_at": "2026-12-04T12:20:49.959154001+00:00",
       "status": "ok"
     }
   ],
