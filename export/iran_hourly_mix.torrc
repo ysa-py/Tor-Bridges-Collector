@@ -4,10 +4,10 @@ UseBridges 1
 ClientTransportPlugin obfs4,meek_lite,webtunnel exec /usr/bin/lyrebird
 ClientTransportPlugin snowflake exec /usr/bin/snowflake-client
 # order of preference (best first): snowflake, webtunnel, meek-azure, obfs4, vanilla
-Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://snowflake-broker.torproject.net/ front=www.google.com
+Bridge snowflake 192.0.2.4:80 8838024498816A039FCBBA14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ front=docs.plesk.com
 Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478,stun:stun.sonetel.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.voys.nl:3478 utls-imitate=hellorandomizedalpn
 Bridge snowflake 192.0.2.4:80 8838024498816A039FCBBA14E6F40A0843051FA url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net
-Bridge snowflake 192.0.2.34:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic
+Bridge snowflake 192.0.2.3:1 2B280B23E1107BB62ABFC40DDCC816EB173884A7 fingerprint=2B280B23E1107BB62ABFC40DDCC816EB173884A7 url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478,stun:stun.sonetel.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.voys.nl:3478 utls-imitate=hellorandomizedalpn
 Bridge webtunnel 172.245.97.177:443 7CC64C882F0098BCE3AC6D1C14ED5BA017B15AD8 url=https://ie01-dub.beijing.st/sorryiamlateijustdontgiveafoook ver=0.0.3
 Bridge webtunnel 172.67.144.141:443 CF0FB465964FD80892477909B3F771CDD3198F97 url=https://el-hacker.org/Tj95Vm4ZE4tSCsHcSx3Koyok ver=0.0.4
 Bridge webtunnel 103.17.154.23:443 CFE32035C230324A162768754A905CBE41F563FC url=https://cdn-23.triplebit.dev/CrSjColldfpbFObZetMUAriw ver=0.0.2
@@ -21,7 +21,7 @@ Bridge webtunnel 69.130.251.224:443 B55A418B4F30181ED304EB2698EE58D283BEE5BF url
 Bridge webtunnel 87.106.216.69:443 1098B4E153AB1666B4F63F48325A103FB005940F url=https://pod04.oneclickhost.eu/FeTyRXzPPAzwIjuxzWxwl09N ver=0.0.6
 Bridge webtunnel 193.169.239.108:443 B80A80398FDE7F94C6C72F9429D8EA128663B780 url=https://ams1.cryptomeanscryptography.club/x50fjFEcivPj42GQKfOOnyw3 ver=0.0.5
 Bridge meek_lite 192.0.2.107:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloFirefox_Auto
-Bridge meek_lite 192.0.2.103:80 url=https://1603026938.rsc.cdn77.org front=cdn.sstatic.net utls=HelloFirefox_Auto
+Bridge meek_lite 192.0.2.104:80 url=https://1603026938.rsc.cdn77.org front=cdn.sstatic.net utls=HelloRandomizedNoALPN
 Bridge obfs4 185.177.207.208:11208 58071979193A5CB417315FA53F0605ADDFB6B31B cert=BppBuNQfzpr9nvmQeU3JoHxVhoUis2V/7Jb4SPWEGKqXYv0cJEkuPAo8kpbvVE62wgZnfw iat-mode=1
 Bridge obfs4 185.177.207.197:11197 45499670320DBFA8FF47FA511E2DFD8A4E2C6A12 cert=sfedRI2nHxAwmnLsfdcrI2Kw/SCjBaDoAjcuQ0sz4dhoakMu+cEb+/mEy+ZdJIZftH1JJA iat-mode=2
 Bridge obfs4 103.17.153.56:443 3C2A6DB074677285B4AD8E64BB2B663E66F14EEE cert=rzZNqgGSRGg7Ry6MW/JcnGUVYqtMu+OpCw22U2QtIugvNaQFPWeHS0YUYdLuuC0WV9ctfg iat-mode=0
