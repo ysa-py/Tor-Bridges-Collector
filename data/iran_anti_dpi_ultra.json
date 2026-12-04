@@ -1,14 +1,14 @@
 {
   "adaptive_transport_weights": {
-    "meek-azure": 0.9241,
-    "obfs4": 0.7655,
-    "snowflake": 0.9451,
-    "vanilla": 0.4781,
-    "webtunnel": 0.9647
+    "meek-azure": 0.9243,
+    "obfs4": 0.7654,
+    "snowflake": 0.9454,
+    "vanilla": 0.478,
+    "webtunnel": 0.9655
   },
   "counts": {
-    "history": 4825,
-    "live": 2753
+    "history": 4826,
+    "live": 2755
   },
   "dns": {
     "avoid_system_resolver": true,
@@ -67,8 +67,8 @@
       "use": "vanilla"
     }
   ],
-  "generated_at": "2026-12-04T12:34:07.009728+00:00",
-  "hour_seed": 498996,
+  "generated_at": "2026-12-04T15:10:04.697669+00:00",
+  "hour_seed": 498999,
   "nin_shutdown_survival": {
     "fallback_order": [
       "snowflake",
@@ -90,86 +90,91 @@
     "fastest_by_transport": {
       "meek-azure": [
         {
-          "ai_score": 0.8203,
-          "latency_ms": 61.64,
+          "ai_score": 0.8202,
+          "latency_ms": 65.921,
           "line": "meek_lite [2001:db8::30]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedNoALPN"
         },
         {
-          "ai_score": 0.8203,
-          "latency_ms": 62.437,
+          "ai_score": 0.8202,
+          "latency_ms": 66.663,
           "line": "meek_lite [2001:db8::2f]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloFirefox_Auto"
         },
         {
-          "ai_score": 0.8203,
-          "latency_ms": 63.191,
+          "ai_score": 0.8202,
+          "latency_ms": 70.714,
           "line": "meek_lite [2001:db8::2e]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloChrome_Auto"
         },
         {
-          "ai_score": 0.8203,
-          "latency_ms": 66.446,
-          "line": "meek_lite [2001:db8::2d]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedALPN"
+          "ai_score": 0.968,
+          "latency_ms": 74.847,
+          "line": "meek_lite 192.0.2.106:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloChrome_Auto"
         },
         {
-          "ai_score": 0.8238,
-          "latency_ms": 90.568,
-          "line": "meek_lite 97700DFE9F483596DDA6264C4D7DF7641E1E39CE url=https://meek.azureedge.net/ front=ajax.aspnetcdn.com"
+          "ai_score": 0.8202,
+          "latency_ms": 75.359,
+          "line": "meek_lite [2001:db8::2d]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedALPN"
         }
       ],
       "obfs4": [
         {
-          "ai_score": 0.8969,
+          "ai_score": 0.8946,
           "latency_ms": 21.061,
           "line": "obfs4 5.78.86.213:443 48ED1ADF017C0B084A7829331A413F5C36E220C5 cert=zr9om3XBXXqlKjJbTZz9p+5LRX7E6uHI8RH3vfWjoFcm9lSrq9SAWN40C7eFI7exeO8jXw iat-mode=0"
         },
         {
-          "ai_score": 0.8397,
+          "ai_score": 0.8376,
           "latency_ms": 21.232,
           "line": "obfs4 50.35.58.44:44172 14D77B5DB61D593DB1246B1A080D25B54479F24B cert=O9jgcfAceGnZf0vfuq6zUaAL9IuypUlS9zJai5dddZuE7ktFmMKfg25bKxZaknlLI4AtZA iat-mode=0"
         },
         {
-          "ai_score": 0.7581,
+          "ai_score": 0.756,
           "latency_ms": 22.209,
           "line": "obfs4 24.69.110.186:60002 12D39886FD02C975C8E2758023A9CA935B3739CC cert=+QQCGgyCAQLdC+sJmIa+N87dZwiJ0KYQUw7zkaJPggoxIRmMTK1PnZy9cKwGNL1JMKkoUg iat-mode=0"
         },
         {
-          "ai_score": 0.8348,
-          "latency_ms": 22.887,
-          "line": "obfs4 50.45.252.72:8443 FB2E86A068E492DF02F789C8E5B0A78EC27B30E6 cert=yZg8+qSkM8mMDR/kU7qO0Ku6ths+xGfW9S9ammPoAwNkstCJ6P/CZG2lFdQ4yst/Q1KxKQ iat-mode=0"
+          "ai_score": 0.8557,
+          "latency_ms": 22.591,
+          "line": "obfs4 165.227.188.236:8080 2E2892FFECFF5B2C725075A620978C95F2888589 cert=2O77QHBieZIR0ODIQieV32Dp4m5i/cK5Q0ikwb6Ta/bvR2+nHnem2aHEZu4HHPodiRhzTg iat-mode=0"
         },
         {
-          "ai_score": 0.8382,
-          "latency_ms": 22.925,
-          "line": "obfs4 213.188.219.143:63132 280C959B47FBF579CC6852993B83549BC61733DE cert=nH0moM+NS5AKvfFaMCEy4xiCkVeY9drilJ/bWH0lHK8kzpSpr75vrRdcGGvUEBcTinMHDg iat-mode=0"
+          "ai_score": 0.8301,
+          "latency_ms": 22.887,
+          "line": "obfs4 50.45.252.72:8443 FB2E86A068E492DF02F789C8E5B0A78EC27B30E6 cert=yZg8+qSkM8mMDR/kU7qO0Ku6ths+xGfW9S9ammPoAwNkstCJ6P/CZG2lFdQ4yst/Q1KxKQ iat-mode=0"
         }
       ],
       "snowflake": [
         {
-          "ai_score": 0.9642,
-          "latency_ms": 58.921,
+          "ai_score": 0.9641,
+          "latency_ms": 44.236,
           "line": "snowflake 192.0.2.33:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
         },
         {
-          "ai_score": 0.9642,
-          "latency_ms": 59.897,
+          "ai_score": 0.9641,
+          "latency_ms": 44.66,
           "line": "snowflake 192.0.2.34:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
         },
         {
-          "ai_score": 0.9642,
-          "latency_ms": 68.377,
-          "line": "snowflake 192.0.2.45:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
+          "ai_score": 0.9641,
+          "latency_ms": 55.062,
+          "line": "snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.antisip.com:3478,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.nextcloud.com:3478,stun:stun.bethesda.net:3478,stun:stun.nextcloud.com:443 utls-imitate=hellorandomizedalpn"
         },
         {
-          "ai_score": 0.8194,
-          "latency_ms": 69.61,
-          "line": "snowflake [2001:db8::2d]:443 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
+          "ai_score": 0.9774,
+          "latency_ms": 55.978,
+          "line": "snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org fronts=cdn.zk.mk,img.icons8.com,cdn.kde.org ice=stun:stun.antisip.com:3478,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn"
         },
         {
-          "ai_score": 0.8194,
-          "latency_ms": 70.216,
-          "line": "snowflake [2001:db8::23]:443 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
+          "ai_score": 0.8193,
+          "latency_ms": 56.699,
+          "line": "snowflake [2001:db8::21]:443 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
         }
       ],
       "vanilla": [
+        {
+          "ai_score": 0.8203,
+          "latency_ms": 20.184,
+          "line": "207.244.78.230:443 04102613D8F998E956A7868D2DE5A532EE2473EA"
+        },
         {
           "ai_score": 0.8335,
           "latency_ms": 23.523,
@@ -189,36 +194,31 @@
           "ai_score": 0.8335,
           "latency_ms": 24.186,
           "line": "64.65.3.75:443 084091EBA546E81C74053FE5652CABB5F278F0B3"
-        },
-        {
-          "ai_score": 0.8335,
-          "latency_ms": 24.686,
-          "line": "64.65.3.59:443 069EEFFF4E1E1B42C9C53C4ABE1D8C1FDE74831C"
         }
       ],
       "webtunnel": [
         {
-          "ai_score": 0.7057,
+          "ai_score": 0.7059,
           "latency_ms": 6.297,
           "line": "webtunnel 172.67.69.9:443 257CC5D70372447738F54E0C68D73639AF8ABA36 url=https://dallinbryce.com/AiBiyFEgV1Kh6jzNkBBUs3KP ver=0.0.3"
         },
         {
-          "ai_score": 0.7067,
+          "ai_score": 0.7069,
           "latency_ms": 6.931,
           "line": "webtunnel 104.26.1.150:443 257CC5D70372447738F54E0C68D73639AF8ABA36 url=https://dallinbryce.com/AiBiyFEgV1Kh6jzNkBBUs3KP ver=0.0.3"
         },
         {
-          "ai_score": 0.7056,
+          "ai_score": 0.7057,
           "latency_ms": 7.337,
           "line": "webtunnel 104.26.0.150:443 257CC5D70372447738F54E0C68D73639AF8ABA36 url=https://dallinbryce.com/AiBiyFEgV1Kh6jzNkBBUs3KP ver=0.0.3"
         },
         {
-          "ai_score": 0.8673,
+          "ai_score": 0.8674,
           "latency_ms": 11.723,
           "line": "webtunnel 172.67.161.26:443 427D1E50FBB9336A7D896751F4D31F5E5DFF9223 url=https://qutb.ir/5r21VBv135CR0YYW1EZzGjtq ver=0.0.5"
         },
         {
-          "ai_score": 0.8754,
+          "ai_score": 0.8755,
           "latency_ms": 13.424,
           "line": "webtunnel 104.21.17.45:443 F86E5FA2FD7FD0B358919C5396C22705F7911AE0 url=https://fastdeliverynetwork.website/Hai1aeJaipooliz ver=0.0.1"
         }
@@ -247,35 +247,34 @@
     "ech": "prefer when the front supports it (Cloudflare / Fastly)",
     "rotation_24h": [
       {
-        "fragment_bytes": 1,
+        "fragment_bytes": 5,
         "padding_jitter_ms": [
-          2,
+          10,
+          120
+        ],
+        "record_split": [
+          40
+        ],
+        "utc_hour_offset": 0,
+        "utls": "HelloIOS_Auto"
+      },
+      {
+        "fragment_bytes": 40,
+        "padding_jitter_ms": [
+          5,
           60
         ],
         "record_split": [
           1,
           5
         ],
-        "utc_hour_offset": 0,
-        "utls": "HelloRandomizedNoALPN"
-      },
-      {
-        "fragment_bytes": 40,
-        "padding_jitter_ms": [
-          2,
-          40
-        ],
-        "record_split": [
-          1,
-          5
-        ],
         "utc_hour_offset": 1,
-        "utls": "HelloChrome_Auto"
+        "utls": "HelloEdge_Auto"
       },
       {
-        "fragment_bytes": 100,
+        "fragment_bytes": 2,
         "padding_jitter_ms": [
-          10,
+          5,
           60
         ],
         "record_split": [
@@ -283,45 +282,57 @@
           5
         ],
         "utc_hour_offset": 2,
-        "utls": "HelloRandomizedNoALPN"
+        "utls": "HelloSafari_Auto"
       },
       {
-        "fragment_bytes": 2,
+        "fragment_bytes": 100,
         "padding_jitter_ms": [
-          10,
-          40
+          5,
+          120
         ],
         "record_split": [
           1,
           5
         ],
         "utc_hour_offset": 3,
-        "utls": "HelloSafari_Auto"
+        "utls": "HelloIOS_Auto"
       },
       {
-        "fragment_bytes": 100,
+        "fragment_bytes": 40,
         "padding_jitter_ms": [
-          5,
+          10,
           40
         ],
         "record_split": [
           3
         ],
         "utc_hour_offset": 4,
-        "utls": "HelloFirefox_Auto"
+        "utls": "HelloAndroid_11_OkHttp"
       },
       {
-        "fragment_bytes": 100,
+        "fragment_bytes": 5,
         "padding_jitter_ms": [
           10,
           120
         ],
         "record_split": [
+          3
+        ],
+        "utc_hour_offset": 5,
+        "utls": "HelloRandomizedNoALPN"
+      },
+      {
+        "fragment_bytes": 100,
+        "padding_jitter_ms": [
+          5,
+          40
+        ],
+        "record_split": [
           1,
           5
         ],
-        "utc_hour_offset": 5,
-        "utls": "HelloAndroid_11_OkHttp"
+        "utc_hour_offset": 6,
+        "utls": "HelloFirefox_Auto"
       },
       {
         "fragment_bytes": 100,
@@ -332,7 +343,7 @@
         "record_split": [
           3
         ],
-        "utc_hour_offset": 6,
+        "utc_hour_offset": 7,
         "utls": "HelloRandomizedALPN"
       },
       {
@@ -342,85 +353,34 @@
           60
         ],
         "record_split": [
-          40
-        ],
-        "utc_hour_offset": 7,
-        "utls": "HelloFirefox_Auto"
-      },
-      {
-        "fragment_bytes": 1,
-        "padding_jitter_ms": [
-          2,
-          40
-        ],
-        "record_split": [
-          100,
-          20
+          1,
+          5
         ],
         "utc_hour_offset": 8,
-        "utls": "HelloSafari_Auto"
+        "utls": "HelloFirefox_Auto"
       },
       {
         "fragment_bytes": 5,
         "padding_jitter_ms": [
-          10,
-          60
+          2,
+          120
         ],
         "record_split": [
-          3
+          40
         ],
         "utc_hour_offset": 9,
-        "utls": "HelloAndroid_11_OkHttp"
+        "utls": "HelloRandomizedNoALPN"
       },
       {
-        "fragment_bytes": 2,
+        "fragment_bytes": 5,
         "padding_jitter_ms": [
-          10,
-          60
+          5,
+          40
         ],
         "record_split": [
           3
         ],
         "utc_hour_offset": 10,
-        "utls": "HelloChrome_Auto"
-      },
-      {
-        "fragment_bytes": 5,
-        "padding_jitter_ms": [
-          2,
-          40
-        ],
-        "record_split": [
-          1,
-          5
-        ],
-        "utc_hour_offset": 11,
-        "utls": "HelloRandomizedALPN"
-      },
-      {
-        "fragment_bytes": 5,
-        "padding_jitter_ms": [
-          10,
-          60
-        ],
-        "record_split": [
-          100,
-          20
-        ],
-        "utc_hour_offset": 12,
-        "utls": "HelloChrome_Auto"
-      },
-      {
-        "fragment_bytes": 40,
-        "padding_jitter_ms": [
-          5,
-          120
-        ],
-        "record_split": [
-          1,
-          5
-        ],
-        "utc_hour_offset": 13,
         "utls": "HelloEdge_Auto"
       },
       {
@@ -433,11 +393,11 @@
           1,
           5
         ],
-        "utc_hour_offset": 14,
+        "utc_hour_offset": 11,
         "utls": "HelloSafari_Auto"
       },
       {
-        "fragment_bytes": 1,
+        "fragment_bytes": 5,
         "padding_jitter_ms": [
           5,
           120
@@ -445,110 +405,146 @@
         "record_split": [
           40
         ],
+        "utc_hour_offset": 12,
+        "utls": "HelloIOS_Auto"
+      },
+      {
+        "fragment_bytes": 5,
+        "padding_jitter_ms": [
+          5,
+          40
+        ],
+        "record_split": [
+          3
+        ],
+        "utc_hour_offset": 13,
+        "utls": "HelloAndroid_11_OkHttp"
+      },
+      {
+        "fragment_bytes": 100,
+        "padding_jitter_ms": [
+          2,
+          40
+        ],
+        "record_split": [
+          1,
+          5
+        ],
+        "utc_hour_offset": 14,
+        "utls": "HelloEdge_Auto"
+      },
+      {
+        "fragment_bytes": 1,
+        "padding_jitter_ms": [
+          10,
+          40
+        ],
+        "record_split": [
+          3
+        ],
         "utc_hour_offset": 15,
-        "utls": "HelloRandomizedNoALPN"
+        "utls": "HelloFirefox_Auto"
       },
       {
         "fragment_bytes": 40,
         "padding_jitter_ms": [
           10,
-          120
+          60
         ],
         "record_split": [
           100,
           20
         ],
         "utc_hour_offset": 16,
-        "utls": "HelloChrome_Auto"
+        "utls": "HelloAndroid_11_OkHttp"
       },
       {
-        "fragment_bytes": 40,
+        "fragment_bytes": 1,
         "padding_jitter_ms": [
-          5,
+          2,
           120
         ],
         "record_split": [
-          1,
-          5
+          40
         ],
         "utc_hour_offset": 17,
-        "utls": "HelloSafari_Auto"
+        "utls": "HelloFirefox_Auto"
       },
       {
-        "fragment_bytes": 2,
+        "fragment_bytes": 100,
         "padding_jitter_ms": [
-          2,
-          120
-        ],
-        "record_split": [
-          100,
-          20
-        ],
-        "utc_hour_offset": 18,
-        "utls": "HelloRandomizedALPN"
-      },
-      {
-        "fragment_bytes": 2,
-        "padding_jitter_ms": [
-          2,
+          5,
           60
         ],
         "record_split": [
           1,
           5
         ],
-        "utc_hour_offset": 19,
-        "utls": "HelloChrome_Auto"
+        "utc_hour_offset": 18,
+        "utls": "HelloEdge_Auto"
       },
       {
-        "fragment_bytes": 40,
+        "fragment_bytes": 1,
         "padding_jitter_ms": [
-          10,
-          120
+          5,
+          60
         ],
         "record_split": [
-          3
+          40
         ],
-        "utc_hour_offset": 20,
+        "utc_hour_offset": 19,
         "utls": "HelloIOS_Auto"
       },
       {
         "fragment_bytes": 2,
         "padding_jitter_ms": [
-          2,
+          10,
           40
+        ],
+        "record_split": [
+          1,
+          5
+        ],
+        "utc_hour_offset": 20,
+        "utls": "HelloChrome_Auto"
+      },
+      {
+        "fragment_bytes": 40,
+        "padding_jitter_ms": [
+          2,
+          60
         ],
         "record_split": [
           100,
           20
         ],
         "utc_hour_offset": 21,
+        "utls": "HelloAndroid_11_OkHttp"
+      },
+      {
+        "fragment_bytes": 1,
+        "padding_jitter_ms": [
+          10,
+          120
+        ],
+        "record_split": [
+          40
+        ],
+        "utc_hour_offset": 22,
         "utls": "HelloRandomizedALPN"
       },
       {
         "fragment_bytes": 2,
         "padding_jitter_ms": [
-          10,
-          60
+          5,
+          120
         ],
         "record_split": [
-          1,
-          5
-        ],
-        "utc_hour_offset": 22,
-        "utls": "HelloChrome_Auto"
-      },
-      {
-        "fragment_bytes": 100,
-        "padding_jitter_ms": [
-          10,
-          40
-        ],
-        "record_split": [
-          3
+          100,
+          20
         ],
         "utc_hour_offset": 23,
-        "utls": "HelloFirefox_Auto"
+        "utls": "HelloAndroid_11_OkHttp"
       }
     ],
     "session_resumption": true
