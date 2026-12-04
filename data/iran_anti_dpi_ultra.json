@@ -1,14 +1,14 @@
 {
   "adaptive_transport_weights": {
-    "meek-azure": 0.9242,
+    "meek-azure": 0.9239,
     "obfs4": 0.7651,
-    "snowflake": 0.9452,
+    "snowflake": 0.9454,
     "vanilla": 0.4772,
     "webtunnel": 0.9646
   },
   "counts": {
-    "history": 4824,
-    "live": 2751
+    "history": 4826,
+    "live": 2753
   },
   "dns": {
     "avoid_system_resolver": true,
@@ -67,7 +67,7 @@
       "use": "vanilla"
     }
   ],
-  "generated_at": "2026-12-04T11:13:09.486970+00:00",
+  "generated_at": "2026-12-04T11:25:01.202861+00:00",
   "hour_seed": 498995,
   "nin_shutdown_survival": {
     "fallback_order": [
@@ -91,27 +91,27 @@
       "meek-azure": [
         {
           "ai_score": 0.8133,
-          "latency_ms": 29.971,
+          "latency_ms": 27.573,
           "line": "meek_lite [2001:db8::30]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedNoALPN"
         },
         {
+          "ai_score": 0.8133,
+          "latency_ms": 28.698,
+          "line": "meek_lite [2001:db8::2d]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedALPN"
+        },
+        {
           "ai_score": 0.8134,
-          "latency_ms": 31.189,
+          "latency_ms": 29.232,
           "line": "meek_lite [2001:db8::2f]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloFirefox_Auto"
         },
         {
           "ai_score": 0.8133,
-          "latency_ms": 31.688,
+          "latency_ms": 29.242,
           "line": "meek_lite [2001:db8::2e]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloChrome_Auto"
         },
         {
-          "ai_score": 0.8133,
-          "latency_ms": 31.884,
-          "line": "meek_lite [2001:db8::2d]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedALPN"
-        },
-        {
           "ai_score": 0.9658,
-          "latency_ms": 50.052,
+          "latency_ms": 49.485,
           "line": "meek_lite 192.0.2.105:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedALPN"
         }
       ],
@@ -145,28 +145,28 @@
       "snowflake": [
         {
           "ai_score": 0.9547,
-          "latency_ms": 61.937,
+          "latency_ms": 60.442,
           "line": "snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://snowflake-broker.azureedge.net/ front=ajax.aspnetcdn.com"
         },
         {
           "ai_score": 0.9547,
-          "latency_ms": 79.646,
+          "latency_ms": 72.583,
           "line": "snowflake 192.0.2.4:80 8838024498816A039FCBBA14E6F40A0843051FA url=https://snowflake-broker.azureedge.net/ front=ajax.aspnetcdn.com"
         },
         {
-          "ai_score": 0.9558,
-          "latency_ms": 82.111,
-          "line": "snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA url=https://snowflake-broker.azureedge.net/ front=ajax.aspnetcdn.com"
-        },
-        {
-          "ai_score": 0.9613,
-          "latency_ms": 86.56,
-          "line": "snowflake 192.0.2.33:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
-        },
-        {
-          "ai_score": 0.8436,
-          "latency_ms": 87.789,
+          "ai_score": 0.8438,
+          "latency_ms": 72.862,
           "line": "snowflake 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478 utls-imitate=hellorandomizedalpn"
+        },
+        {
+          "ai_score": 0.8126,
+          "latency_ms": 73.485,
+          "line": "snowflake [2001:db8::2d]:443 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic"
+        },
+        {
+          "ai_score": 0.9558,
+          "latency_ms": 73.571,
+          "line": "snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA url=https://snowflake-broker.azureedge.net/ front=ajax.aspnetcdn.com"
         }
       ],
       "vanilla": [
