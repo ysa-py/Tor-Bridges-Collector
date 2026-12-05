@@ -247,7 +247,7 @@
     "ech": "prefer when the front supports it (Cloudflare / Fastly)",
     "rotation_24h": [
       {
-        "fragment_bytes": 100,
+        "fragment_bytes": 1,
         "padding_jitter_ms": [
           2,
           60
@@ -298,10 +298,10 @@
         "utls": "HelloFirefox_Auto"
       },
       {
-        "fragment_bytes": 100,
+        "fragment_bytes": 2,
         "padding_jitter_ms": [
           2,
-          120
+          60
         ],
         "record_split": [
           40
@@ -544,7 +544,7 @@
           5
         ],
         "utc_hour_offset": 23,
-        "utls": "HelloRandomizedALPN"
+        "utls": "HelloRandomizedNoALPN"
       }
     ],
     "session_resumption": true
