@@ -1,6 +1,6 @@
 {
-  "active_fresh_verified_count": 758,
-  "active_state_count": 758,
+  "active_fresh_verified_count": 726,
+  "active_state_count": 726,
   "auth_token_configured": true,
   "backtest_verification": {
     "false_negative_rate": 0.0,
@@ -11,63 +11,88 @@
     "unhealed_quarantine_escapes": 0
   },
   "diverse_selected_count": 150,
-  "elapsed_ms": 1590,
+  "elapsed_ms": 2260315,
   "engine_version": "4.1.0",
   "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",
   "four_hour_reprobe_due_count": 120,
-  "four_hour_sla_demoted_count": 0,
-  "generated_at": "2026-12-04T22:43:46.875736157+00:00",
+  "four_hour_sla_demoted_count": 578,
+  "generated_at": "2026-12-04T23:22:35.883916071+00:00",
   "live_round": {
-    "ran": false,
-    "requested": false
+    "apply": {
+      "blackout_transports": [],
+      "demoted_or_quarantined": 466,
+      "demotions_frozen": false,
+      "failed_real": 470,
+      "fully_verified": 730,
+      "live_tor": 1200,
+      "live_transport_only": 0,
+      "promoted_to_active": 549,
+      "proofs_total": 1200,
+      "released_to_probation": 0,
+      "unavailable": 0
+    },
+    "candidates_selected": 1200,
+    "deadline_hit": false,
+    "final_worker_limit": 12,
+    "ran": true,
+    "requested": true,
+    "selection_reasons": {
+      "ExitGate": 434,
+      "Probation": 6,
+      "StaleActive": 180,
+      "Suspect": 574,
+      "Unknown": 6
+    },
+    "skipped_unsupported_transport": 0,
+    "supported_transports": [
+      "vanilla",
+      "obfs4",
+      "snowflake",
+      "webtunnel"
+    ],
+    "tor_version": "Tor version 0.4.9.11."
   },
   "min_probe_spacing_secs": 1800,
   "ml_model": {
-    "rolling_brier_score": 0.0015635587359715637,
-    "training_steps": 73179,
+    "rolling_brier_score": 0.00019823221215277143,
+    "training_steps": 74379,
     "weights_dim": 13
   },
   "output_audit": {
     "errors": 0,
-    "findings": [
-      {
-        "code": "low_confidence",
-        "detail": "webtunnel [2001:db8:929a:f114:7397:d30f:209a:7b6e]:443 BB59258FDCC8EC43E9E19EDC1CF3CA708B400C6B url=https://creedence.musickitten.net/wmTdL8XuH3PubiUKsuHPupqS ver=0.0.5",
-        "severity": "warning"
-      }
-    ],
+    "findings": [],
     "ok": true,
     "per_transport": {
-      "meek_lite": 4,
       "obfs4": 150,
+      "snowflake": 2,
       "vanilla": 150,
-      "webtunnel": 8
+      "webtunnel": 150
     },
-    "published_total": 312,
-    "warnings": 1
+    "published_total": 452,
+    "warnings": 0
   },
   "published_counts": {
-    "meek_lite": 4,
+    "meek_lite": 0,
     "obfs4": 150,
-    "snowflake": 0,
+    "snowflake": 2,
     "vanilla": 150,
-    "webtunnel": 8
+    "webtunnel": 150
   },
-  "published_total": 312,
+  "published_total": 452,
   "session_cycling_simulation": {
     "active_phase": "CONNECTED",
     "disconnect_reconnect_cycles": 2,
     "successful_failovers": 2
   },
   "state_distribution": {
-    "ACTIVE": 758,
-    "COOLDOWN_BANNED": 955,
-    "PROBATION": 8,
-    "QUARANTINE": 2079,
-    "SUSPECT": 1029
+    "ACTIVE": 726,
+    "COOLDOWN_BANNED": 1390,
+    "PROBATION": 4,
+    "QUARANTINE": 1676,
+    "SUSPECT": 1039
   },
-  "tor_runtime_version": "tor: not-installed (pt: not-installed)",
-  "total_tracked_bridges": 4829,
+  "tor_runtime_version": "Tor version 0.4.9.11. (obfs4proxy-0.0.14)",
+  "total_tracked_bridges": 4835,
   "universe_report": {
     "accepted": 4244,
     "duplicates_collapsed": 581,
@@ -84,8 +109,8 @@
   "vantage_reachability": {
     "deceptive_middlebox_detected": 0,
     "eligible_half_open_recovery_candidates": 24,
-    "high_confidence_95_admissible": 739,
-    "runner_or_relay_admissible": 758,
+    "high_confidence_95_admissible": 704,
+    "runner_or_relay_admissible": 726,
     "vantage_honesty_note": "GithubActionsRunner and CloudflareEdgeWorker verify 3-stage Tor/PT protocol integrity and survival from external vantages; IranOoniVantage reflects censored-ISP observations without fabricating unverified in-country claims."
   }
 }
