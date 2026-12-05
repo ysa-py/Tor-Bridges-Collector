@@ -2,7 +2,7 @@
 
 > Automated collection, runner-side reachability probing, Iran-aware ranking, and dual publication for `bridge/` and Telegram.
 >
-> **Last publication:** `2026-12-04T21:52:07Z` · **Archive payload SHA-256:** `7713d3048d6691ad0dd9f6a0b05cfc0f054a4e625df006850f51c0992b2c0f6f`
+> **Last publication:** `2026-12-04T21:52:07Z` · **Archive payload SHA-256:** `12be90bd11564dc77dda6351ecdc6b16d44ec8f11d567b3ca4be9ee3e39dc924`
 
 ## Quick use for Iran
 
