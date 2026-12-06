@@ -8,42 +8,42 @@
       "stage": "sources_fetched_lines"
     },
     {
-      "count": 4706,
+      "count": 4708,
       "note": "deduplicated bridge_history.json records (the whole candidate pool)",
       "stage": "candidates_in_history"
     },
     {
-      "count": 4423,
+      "count": 4426,
       "note": "bridge_list_for_testing.json entries handed to the probe stages",
       "stage": "testing_candidates"
     },
     {
-      "count": 5310,
+      "count": 5312,
       "note": "probe-relay observations returned by the Cloudflare Worker",
       "stage": "relay_attempted"
     },
     {
-      "count": 1928,
+      "count": 1930,
       "note": "relay observations with success=true",
       "stage": "relay_success"
     },
     {
-      "count": 4702,
+      "count": 4704,
       "note": "iran_tester bridges array (runner-side TCP/ASN/OONI analysis)",
       "stage": "tcp_tested"
     },
     {
-      "count": 2315,
+      "count": 2317,
       "note": "iran_tester tcp_reachable=true (the publication evidence tier)",
       "stage": "tcp_reachable"
     },
     {
-      "count": 1964,
+      "count": 1967,
       "note": "bridge/iran_likely_working_all.txt lines (advisory working set)",
       "stage": "published_advisory_working"
     }
   ],
-  "generated_at": "2026-12-06T10:29:11.281078748+00:00",
+  "generated_at": "2026-12-06T13:03:29.828374053+00:00",
   "live_collection": true,
   "module": "pipeline_funnel_advisory",
   "non_routable_census": {
@@ -80,25 +80,25 @@
     "live_gate": "bridge_publication.rs candidates_from_history: probe.tcp_reachable || probe.transport_capable, else history tcp_reachable || probe_successes > 0 || test_pass"
   },
   "published_counts": {
-    "iran_likely_working_all.txt": 1964,
-    "iran_likely_working_obfs4.txt": 952,
-    "iran_likely_working_snowflake.txt": 12,
+    "iran_likely_working_all.txt": 1967,
+    "iran_likely_working_obfs4.txt": 956,
+    "iran_likely_working_snowflake.txt": 11,
     "iran_likely_working_vanilla.txt": 629,
     "iran_likely_working_webtunnel.txt": 371,
-    "obfs4.txt": 1600,
-    "obfs4_tested.txt": 952,
-    "tested_global_obfs4.txt": 952,
+    "obfs4.txt": 1602,
+    "obfs4_tested.txt": 956,
+    "tested_global_obfs4.txt": 956,
     "tested_global_vanilla.txt": 629,
     "tested_global_webtunnel.txt": 371,
     "vanilla.txt": 1101,
     "vanilla_tested.txt": 629,
-    "webtunnel.txt": 431,
+    "webtunnel.txt": 432,
     "webtunnel_ipv6.txt": 154
   },
   "relay_coverage": {
-    "candidates": 4423,
-    "relay_observations": 5310,
-    "relay_success": 1928,
+    "candidates": 4426,
+    "relay_observations": 5312,
+    "relay_success": 1930,
     "unobserved_by_transport": {
       "meek_lite": 88,
       "snowflake": 90,
@@ -2780,7 +2780,7 @@
     ],
     "fronts_with_placeholder_endpoints": 154,
     "generated_by": "webtunnel_v2::front_health_advisory",
-    "lines_examined": 585,
+    "lines_examined": 586,
     "summary": {
       "degraded": 0,
       "healthy": 1,
