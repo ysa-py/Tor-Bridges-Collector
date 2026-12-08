@@ -1,14 +1,27 @@
 {
   "schema": "iran-vantage-summary/1",
-  "generated_at": "2026-12-07T22:58:43Z",
+  "generated_at": "2026-12-08T08:22:19Z",
   "window_hours": 24,
   "claim_ceiling": "tcp-or-https-from-iran-datacenters-only; not a Tor/PT handshake; GitHub runners are not in Iran",
   "counts": {
-    "reachable_from_iran_datacenter": 18,
+    "reachable_from_iran_datacenter": 34,
     "suspected_blocked_from_iran_datacenters": 0,
-    "inconclusive": 2
+    "inconclusive": 4
   },
   "targets": [
+    {
+      "transport": "webtunnel",
+      "method": "tcp",
+      "target": "104.21.10.213:443",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir1.node.check-host.net",
+        "ir2.node.check-host.net",
+        "ir3.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:20:56Z"
+    },
     {
       "transport": "webtunnel",
       "method": "tcp",
@@ -21,6 +34,19 @@
       ],
       "iran_nodes_failed": [],
       "latest_tested_at": "2026-12-07T22:57:20Z"
+    },
+    {
+      "transport": "obfs4",
+      "method": "tcp",
+      "target": "109.206.206.90:48001",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir2.node.check-host.net",
+        "ir3.node.check-host.net",
+        "ir8.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:20:47Z"
     },
     {
       "transport": "vanilla",
@@ -45,6 +71,45 @@
       "latest_tested_at": "2026-12-07T22:56:41Z"
     },
     {
+      "transport": "vanilla",
+      "method": "tcp",
+      "target": "149.56.185.56:9001",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir2.node.check-host.net",
+        "ir3.node.check-host.net",
+        "ir5.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:20:41Z"
+    },
+    {
+      "transport": "vanilla",
+      "method": "tcp",
+      "target": "155.4.6.86:9001",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir2.node.check-host.net",
+        "ir3.node.check-host.net",
+        "ir7.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:20:38Z"
+    },
+    {
+      "transport": "webtunnel",
+      "method": "tcp",
+      "target": "159.118.124.200:443",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir2.node.check-host.net",
+        "ir5.node.check-host.net",
+        "ir6.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:21:08Z"
+    },
+    {
       "transport": "webtunnel",
       "method": "tcp",
       "target": "172.236.226.151:443",
@@ -56,6 +121,19 @@
       ],
       "iran_nodes_failed": [],
       "latest_tested_at": "2026-12-07T22:57:26Z"
+    },
+    {
+      "transport": "vanilla",
+      "method": "tcp",
+      "target": "185.103.110.237:443",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir1.node.check-host.net",
+        "ir2.node.check-host.net",
+        "ir3.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:20:32Z"
     },
     {
       "transport": "vanilla",
@@ -73,6 +151,32 @@
     {
       "transport": "obfs4",
       "method": "tcp",
+      "target": "185.177.207.159:8443",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir3.node.check-host.net",
+        "ir5.node.check-host.net",
+        "ir6.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:20:50Z"
+    },
+    {
+      "transport": "obfs4",
+      "method": "tcp",
+      "target": "185.177.207.192:12192",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir2.node.check-host.net",
+        "ir6.node.check-host.net",
+        "ir7.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:20:53Z"
+    },
+    {
+      "transport": "obfs4",
+      "method": "tcp",
       "target": "185.177.207.197:11197",
       "verdict": "reachable_from_iran_datacenter",
       "iran_nodes_open": [
@@ -82,6 +186,32 @@
       ],
       "iran_nodes_failed": [],
       "latest_tested_at": "2026-12-07T22:56:56Z"
+    },
+    {
+      "transport": "obfs4",
+      "method": "tcp",
+      "target": "185.177.207.245:11245",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir2.node.check-host.net",
+        "ir5.node.check-host.net",
+        "ir6.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:20:44Z"
+    },
+    {
+      "transport": "vanilla",
+      "method": "tcp",
+      "target": "185.220.101.15:9001",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir4.node.check-host.net",
+        "ir5.node.check-host.net",
+        "ir6.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:20:35Z"
     },
     {
       "transport": "webtunnel",
@@ -110,6 +240,19 @@
       "latest_tested_at": "2026-12-07T22:57:02Z"
     },
     {
+      "transport": "webtunnel",
+      "method": "tcp",
+      "target": "64.227.18.43:443",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir3.node.check-host.net",
+        "ir5.node.check-host.net",
+        "ir6.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:21:15Z"
+    },
+    {
       "transport": "vanilla",
       "method": "tcp",
       "target": "65.128.104.210:9001",
@@ -135,6 +278,19 @@
       ],
       "iran_nodes_failed": [],
       "latest_tested_at": "2026-12-07T22:57:05Z"
+    },
+    {
+      "transport": "webtunnel",
+      "method": "tcp",
+      "target": "94.156.144.94:443",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir2.node.check-host.net",
+        "ir3.node.check-host.net",
+        "ir7.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:21:02Z"
     },
     {
       "transport": "webtunnel",
@@ -176,18 +332,43 @@
       "latest_tested_at": "2026-12-07T22:58:43Z"
     },
     {
+      "transport": "meek_lite",
+      "method": "https",
+      "target": "https://ajax.aspnetcdn.com/",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir1.node.check-host.net",
+        "ir3.node.check-host.net"
+      ],
+      "iran_nodes_failed": [
+        "ir2.node.check-host.net"
+      ],
+      "latest_tested_at": "2026-12-08T08:21:56Z"
+    },
+    {
       "transport": "meek-azure",
       "method": "https",
       "target": "https://app.datapacket.com/",
       "verdict": "reachable_from_iran_datacenter",
       "iran_nodes_open": [
         "ir2.node.check-host.net",
-        "ir5.node.check-host.net"
+        "ir3.node.check-host.net",
+        "ir5.node.check-host.net",
+        "ir7.node.check-host.net"
       ],
       "iran_nodes_failed": [
         "ir6.node.check-host.net"
       ],
-      "latest_tested_at": "2026-12-07T22:58:21Z"
+      "latest_tested_at": "2026-12-08T08:22:16Z"
+    },
+    {
+      "transport": "meek-azure",
+      "method": "https",
+      "target": "https://cdn.zk.mk/",
+      "verdict": "inconclusive",
+      "iran_nodes_open": [],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:22:19Z"
     },
     {
       "transport": "webtunnel",
@@ -218,11 +399,60 @@
     {
       "transport": "webtunnel",
       "method": "https",
+      "target": "https://libreaxolotl.xyz/",
+      "verdict": "inconclusive",
+      "iran_nodes_open": [],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:21:13Z"
+    },
+    {
+      "transport": "webtunnel",
+      "method": "https",
+      "target": "https://mail3.theyosh.nl/",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir2.node.check-host.net",
+        "ir3.node.check-host.net",
+        "ir5.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:21:05Z"
+    },
+    {
+      "transport": "webtunnel",
+      "method": "https",
       "target": "https://nothing.localenby.is/",
       "verdict": "inconclusive",
       "iran_nodes_open": [],
       "iran_nodes_failed": [],
       "latest_tested_at": "2026-12-07T22:57:51Z"
+    },
+    {
+      "transport": "webtunnel",
+      "method": "https",
+      "target": "https://soy.institute/",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir2.node.check-host.net",
+        "ir7.node.check-host.net"
+      ],
+      "iran_nodes_failed": [
+        "ir6.node.check-host.net"
+      ],
+      "latest_tested_at": "2026-12-08T08:21:35Z"
+    },
+    {
+      "transport": "webtunnel",
+      "method": "https",
+      "target": "https://tired.social/",
+      "verdict": "reachable_from_iran_datacenter",
+      "iran_nodes_open": [
+        "ir4.node.check-host.net",
+        "ir5.node.check-host.net",
+        "ir6.node.check-host.net"
+      ],
+      "iran_nodes_failed": [],
+      "latest_tested_at": "2026-12-08T08:20:59Z"
     },
     {
       "transport": "webtunnel",
@@ -245,10 +475,13 @@
       "iran_nodes_open": [
         "ir2.node.check-host.net",
         "ir3.node.check-host.net",
+        "ir4.node.check-host.net",
         "ir5.node.check-host.net"
       ],
-      "iran_nodes_failed": [],
-      "latest_tested_at": "2026-12-07T22:57:57Z"
+      "iran_nodes_failed": [
+        "ir6.node.check-host.net"
+      ],
+      "latest_tested_at": "2026-12-08T08:22:13Z"
     },
     {
       "transport": "meek_lite",
