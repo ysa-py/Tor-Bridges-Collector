@@ -481,14 +481,6 @@
       "transport": "snowflake"
     },
     {
-      "ip": "192.0.2.4",
-      "port": 80,
-      "raw": "snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=fastly.jsdelivr.net",
-      "sni": "snowflake-broker.torproject.net.global.prod.fastly.net",
-      "tier": "GREEN",
-      "transport": "snowflake"
-    },
-    {
       "ip": "192.0.2.50",
       "port": 80,
       "raw": "snowflake 192.0.2.50:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ fronts=cdn.sstatic.net,www.cdn77.com ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic",
@@ -673,14 +665,6 @@
       "transport": "webtunnel"
     },
     {
-      "ip": "103.17.154.23",
-      "port": 443,
-      "raw": "webtunnel 103.17.154.23:443 CFE32035C230324A162768754A905CBE41F563FC url=https://cdn-23.triplebit.dev/CrSjColldfpbFObZetMUAriw ver=0.0.2",
-      "sni": "cdn-23.triplebit.dev",
-      "tier": "YELLOW",
-      "transport": "webtunnel"
-    },
-    {
       "ip": "103.17.154.24",
       "port": 443,
       "raw": "webtunnel 103.17.154.24:443 A09B3B0794B87D61F055A35C42FD9C3AE61C8168 url=https://cdn-24.triplebit.dev/ltEw6VdiVdI4PiBeq4fjz4yn ver=0.0.2",
@@ -701,14 +685,6 @@
       "port": 443,
       "raw": "webtunnel 103.75.118.28:443 0526BEBCFD23E42EE2A581271D3C19B7F55BE78D url=https://cyberbuncafe.com/kOEVpfTJG0LKqQ5l4Vb2gOlD ver=0.0.1",
       "sni": "cyberbuncafe.com",
-      "tier": "YELLOW",
-      "transport": "webtunnel"
-    },
-    {
-      "ip": "104.20.26.62",
-      "port": 443,
-      "raw": "webtunnel 104.20.26.62:443 4946C9B8410CF59953455C158F957CAB2055A61D url=https://mstdn.party/fooghee7naChifi0 ver=0.0.2",
-      "sni": "mstdn.party",
       "tier": "YELLOW",
       "transport": "webtunnel"
     },
@@ -1933,14 +1909,6 @@
       "port": 443,
       "raw": "webtunnel 202.61.233.186:443 E1094D987D5116EE9D77124AD1500CF59B41628A url=https://le.nd-ai.de/b0153c441eef06cbdd84d071897459e1789b347758fe282a99b4088daf154a1a ver=0.0.3",
       "sni": "le.nd-ai.de",
-      "tier": "YELLOW",
-      "transport": "webtunnel"
-    },
-    {
-      "ip": "203.88.112.132",
-      "port": 443,
-      "raw": "webtunnel 203.88.112.132:443 CFBDFCA1B857BAADBB302FF446AA1E4ADB6CB410 url=https://us02-lax.beijing.st/ohmygodohmygodamerikawow ver=0.0.3",
-      "sni": "us02-lax.beijing.st",
       "tier": "YELLOW",
       "transport": "webtunnel"
     },
@@ -3217,14 +3185,6 @@
       "transport": "webtunnel"
     },
     {
-      "ip": "93.93.129.174",
-      "port": 443,
-      "raw": "webtunnel 93.93.129.174:443 D01A87AF2B3C6F664AEBD1C45D9EC3D06FBF48C9 url=https://foto.pho.be/qBctgmXaIUAzfXkQphtCQSTI ver=0.0.1",
-      "sni": "foto.pho.be",
-      "tier": "YELLOW",
-      "transport": "webtunnel"
-    },
-    {
       "ip": "94.156.144.94",
       "port": 443,
       "raw": "webtunnel 94.156.144.94:443 2224645DF2C398FCB42F14D1042A4B93A44BCDE8 url=https://mail3.theyosh.nl/0L4veyRivhAewC4XBBgbM70f ver=0.0.4",
@@ -3766,10 +3726,10 @@
     "RED": "obfs4 on non-standard port, vanilla, or bridge with no CDN routing",
     "YELLOW": "WebTunnel via Akamai/Fastly/CloudFront OR obfs4 on port 443"
   },
-  "generated_at": "2026-12-09T02:38:12.921858+00:00",
-  "green_count": 136,
+  "generated_at": "2026-12-09T06:57:43.129912+00:00",
+  "green_count": 135,
   "red_count": 0,
   "scenario": "Complete international internet blackout. Only traffic through Iranian domestic ASNs reachable. GREEN = high confidence reachable, YELLOW = CDN-dependent, RED = blocked.",
-  "total_bridges": 470,
-  "yellow_count": 334
+  "total_bridges": 465,
+  "yellow_count": 330
 }
