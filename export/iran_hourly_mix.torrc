@@ -5,11 +5,11 @@ ClientTransportPlugin obfs4,meek_lite,webtunnel exec /usr/bin/lyrebird
 ClientTransportPlugin snowflake exec /usr/bin/snowflake-client
 # order of preference (best first): snowflake, meek-azure, webtunnel, obfs4, vanilla
 Bridge snowflake 192.0.2.5:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://snowflake-broker.torproject.net/ ampcache=https://cdn.ampproject.org/ front=www.google.com ice=stun:stun.antisip.com:3478,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn
-Bridge snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ front=docs.plesk.com
 Bridge snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net
+Bridge snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ front=docs.plesk.com
 Bridge snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478 utls-imitate=hellorandomizedalpn
 Bridge meek_lite 192.0.2.47:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloFirefox_Auto
-Bridge meek_lite 192.0.2.48:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedNoALPN
+Bridge meek_lite 192.0.2.101:80 url=https://1603026938.rsc.cdn77.org front=cdn.sstatic.net utls=HelloRandomizedALPN
 Bridge webtunnel 104.21.80.200:443 FFBAE1B459A6CB5C6751F9BE72284EAB9E36CD0F url=https://steuern-sind-raub.ch/rohzaaSae8meith4oo ver=0.0.3
 Bridge webtunnel 172.67.144.141:443 CF0FB465964FD80892477909B3F771CDD3198F97 url=https://el-hacker.org/Tj95Vm4ZE4tSCsHcSx3Koyok ver=0.0.4
 Bridge webtunnel 194.34.134.119:443 E3AE862BBB49EA5FACF4FDF09C8F1FE0D6F3CE4B url=https://d.img-cdn.net/mExFXMqeh1PcoDRRyz/ ver=0.0.2
@@ -32,7 +32,7 @@ Bridge obfs4 212.83.43.95:443 BFE712113A72899AD685764B211FACD30FF52C31 cert=ayq0
 Bridge obfs4 50.116.1.184:443 ECF059D44C6BA486EE7AC8ECCFEBC3F142657BF2 cert=tQxvfHsI5D+RKBIzKw0ofwNkZ6lat1GB/mXtmqT95p73KsRqaxfHN4hA129bZcnbC76Wew iat-mode=0
 Bridge obfs4 89.147.108.95:443 4655C6A50194893F5CE83994D382E2B52AF6E1FD cert=PEq2efij43MWJf6BNmNEgPHGoVjoWCLSjMTT/K/QtIhd9Ju0u9jbpJGf9dD54KwNj+PQLA iat-mode=2
 Bridge obfs4 50.116.1.184:443 24445BC40756F8C7F7B0053C604800BBACA84BA4 cert=nZbWxECNOBdAi06f0hnqZKgpL+7uDnjyWqOidrsxyR8jIbweHRBAO75ctwESvhIn0WOp1Q iat-mode=0
-Bridge 64.65.3.59:443 069EEFFF4E1E1B42C9C53C4ABE1D8C1FDE74831C
+Bridge 64.65.3.183:443 04F1D282E89BB79F6A4EFFB033FAB1B0FF8FBC9A
 Bridge 64.65.3.85:443 031A49B10CB8F1F9E972D970F64191C0C9AF18F9
 Bridge 185.220.101.199:443 6E0DF0A5B7F3FFFB45E1AA078D136F5DEBD228AB
 Bridge 185.220.101.195:443 42896CF699A0E9D28B690901925B410EB22D94A6
