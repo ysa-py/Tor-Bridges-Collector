@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-10T11:10:05.135Z",
+  "generatedAt": "2026-12-10T23:57:47.964Z",
   "file": "export/orbot/orbot_iran_antidpi.txt",
   "total": 60,
   "rotationBucket": 5,
   "rotationBuckets": 6,
-  "nextRotation": "2026-12-10T12:00:00.000Z",
-  "poolSize": 7891,
+  "nextRotation": "2026-12-11T00:00:00.000Z",
+  "poolSize": 7894,
   "perTransport": {
     "obfs4": 30,
     "webtunnel": 27,
@@ -13,8 +13,8 @@
   },
   "top": [
     {
-      "line": "obfs4 31.25.239.133:443 AB1F924F90723494D7BFBEEB16B171F1436DD6F3 cert=ev13D685CfUEQXrhpxGqxYDV9u36UAKbRidWEls5G5jAhffVpDGQ4BmBpO2IGDfTxrYzXQ iat-mode=1",
-      "score": 134.1,
+      "line": "obfs4 172.82.64.66:443 D8B86CCA6A0C73C486AD7EC4A9A90C086817804C cert=cP+yBpR35yi/g1rACmr2lb/D2ne0phAaQO4S+YEndl0+uBtZ2cOnuI0NZpQYmfYvJ7DERQ iat-mode=1",
+      "score": 139.4,
       "bucket": 5,
       "why": [
         "obfs4+15",
@@ -24,7 +24,18 @@
       ]
     },
     {
-      "line": "obfs4 172.82.64.66:443 D8B86CCA6A0C73C486AD7EC4A9A90C086817804C cert=cP+yBpR35yi/g1rACmr2lb/D2ne0phAaQO4S+YEndl0+uBtZ2cOnuI0NZpQYmfYvJ7DERQ iat-mode=2",
+      "line": "obfs4 179.214.0.29:443 3AC17E97D18ADF92E9662D00EDE3B8FCCA6A6D80 cert=/WbHxF7lntn60mpieMRQ17YF88WfezgIzU0U+vQ3GMyCQUesVWtRkowZStfTO9cv6FutPw iat-mode=1",
+      "score": 134.9,
+      "bucket": 5,
+      "why": [
+        "obfs4+15",
+        "port443+12",
+        "ipv4+6",
+        "pinned-fingerprint+6"
+      ]
+    },
+    {
+      "line": "obfs4 31.25.239.133:443 AB1F924F90723494D7BFBEEB16B171F1436DD6F3 cert=ev13D685CfUEQXrhpxGqxYDV9u36UAKbRidWEls5G5jAhffVpDGQ4BmBpO2IGDfTxrYzXQ iat-mode=1",
       "score": 133.4,
       "bucket": 5,
       "why": [
@@ -35,19 +46,19 @@
       ]
     },
     {
-      "line": "webtunnel [2001:db8:2ce3:75bd:2da:f69f:d97a:7874]:443 CFB5DD5A5CC4AAB0435C1C5B27D46C0E2AB54C6E url=https://sexgrueselbox.ch/Tha8Iequ4Goo9ku ver=0.0.7",
-      "score": 132.5,
+      "line": "obfs4 8.8.8.8:443 21A01FFF6B0C792C2F9DE507F90C71C5B648D0CF cert=BZ9NI8c6s3cRUWHW6Y5cN3LbinJ15yVzH2bWMYsOL1Y3UvBhuDkpPVprYbmbKE3/eJw+YA iat-mode=1",
+      "score": 132.9,
       "bucket": 5,
       "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
+        "obfs4+15",
         "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
+        "ipv4+6",
+        "pinned-fingerprint+6"
       ]
     },
     {
       "line": "webtunnel [2001:db8:365b:caab:1be4:d672:e78e:c09a]:443 5C4499F49EF591BB28F86DC63E48846F8E610764 url=https://mstdn.party/ou8MiapiZahngai6 ver=0.0.2",
-      "score": 132.5,
+      "score": 131.8,
       "bucket": 5,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
@@ -58,62 +69,51 @@
     },
     {
       "line": "webtunnel [2001:db8:4bf5:5825:626a:b253:3a97:7231]:443 4FA98FE9568D850B675CB828B9E84DE2E2B3B45C url=https://tor.kwe-private.net/E45hEt4K3GQCChZ4B7jfrQ2b ver=0.0.4",
-      "score": 132.5,
+      "score": 131.8,
       "bucket": 5,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
         "pinned-fingerprint+6",
         "https-url+4"
+      ]
+    },
+    {
+      "line": "webtunnel [2001:db8:2ce3:75bd:2da:f69f:d97a:7874]:443 CFB5DD5A5CC4AAB0435C1C5B27D46C0E2AB54C6E url=https://sexgrueselbox.ch/Tha8Iequ4Goo9ku ver=0.0.3",
+      "score": 131.8,
+      "bucket": 5,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "pinned-fingerprint+6",
+        "https-url+4"
+      ]
+    },
+    {
+      "line": "obfs4 109.199.107.20:8443 D55656DEA4AB88F801AC439F1009A39681EE88AC cert=0qHQTBX1Hx32QAdjbHVQiGoB/q72mIJ0Q1uifN3hsJcsMhz+7+/vT2cniDN9njj6xTwBIA iat-mode=1",
+      "score": 131.3,
+      "bucket": 5,
+      "why": [
+        "obfs4+15",
+        "tls-like-port+8",
+        "ipv4+6",
+        "pinned-fingerprint+6"
+      ]
+    },
+    {
+      "line": "obfs4 95.216.205.148:443 7E29ADE109E2C6A189C281A48CA07E5843CE6FF2 cert=uKreq8e6SUR/SycWDnMw3vTSH8xkWzImyWVhBqfdVN03JzFLfoogiQF1aWdxyn6bRvGqZA iat-mode=1",
+      "score": 130.8,
+      "bucket": 5,
+      "why": [
+        "obfs4+15",
+        "port443+12",
+        "ipv4+6",
+        "pinned-fingerprint+6"
       ]
     },
     {
       "line": "webtunnel [2001:db8:2af5:ccd2:12b:120d:762b:9ed4]:443 83E8597A5AEBF1EB36BCEC9C986DC53D6ED2A3B3 url=https://men-touching.men/ibId6XJSQgAhhO9elAKOE1pS ver=0.0.7",
-      "score": 131.5,
-      "bucket": 5,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:f7d3:5976:5f99:663b:3ba1:4e3a]:443 05D0531304F2DB161921D6D03CE38DB1CA2332D6 url=https://pod03.oneclickhost.eu/d0NbsV36v0Q4MDdDTs3ZhCCJ ver=0.0.6",
-      "score": 130.5,
-      "bucket": 5,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:60a9:1d8:6b81:cf57:c637:99ad]:443 1448AB7272019B6BD193FC0C0A6D90882BF0CFB5 url=https://radio.bulger.co.uk/MRVXuFJChNu7VSs8Zf4KhaDD ver=0.0.4",
-      "score": 130.5,
-      "bucket": 5,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:259c:faa6:24a9:cce0:c60f:4642]:443 23958FC105E58061AFD2DECC61D363F28AB36490 url=https://pod02.oneclickhost.eu/lzcHh4sbo8bOTwkc4IwkSxNS ver=0.0.3",
-      "score": 130.5,
-      "bucket": 5,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:f3f8:1a33:dba0:17f6:35ce:24f3]:443 963668851C177DC162895A33F1473E32E1E4BE56 url=https://pod05.oneclickhost.eu/K5Fsvkz3SaWjVPm4i0vn5gIs ver=0.0.3",
-      "score": 130.5,
+      "score": 130.8,
       "bucket": 5,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
