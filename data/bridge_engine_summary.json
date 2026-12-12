@@ -1,6 +1,6 @@
 {
-  "active_fresh_verified_count": 0,
-  "active_state_count": 702,
+  "active_fresh_verified_count": 742,
+  "active_state_count": 742,
   "auth_token_configured": true,
   "backtest_verification": {
     "false_negative_rate": 0.0,
@@ -10,53 +10,96 @@
     "runner_outage_false_quarantines": 0,
     "unhealed_quarantine_escapes": 0
   },
-  "diverse_selected_count": 0,
-  "elapsed_ms": 2869,
+  "diverse_selected_count": 150,
+  "elapsed_ms": 2624537,
   "engine_version": "4.1.0",
   "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",
   "four_hour_reprobe_due_count": 120,
-  "four_hour_sla_demoted_count": 0,
-  "generated_at": "2026-12-11T22:40:52.732400959+00:00",
+  "four_hour_sla_demoted_count": 522,
+  "generated_at": "2026-12-12T01:39:34.810595882+00:00",
   "live_round": {
-    "ran": false,
-    "requested": false
+    "apply": {
+      "blackout_transports": [],
+      "demoted_or_quarantined": 24,
+      "demotions_frozen": false,
+      "failed_real": 436,
+      "fully_verified": 764,
+      "live_tor": 1200,
+      "live_transport_only": 0,
+      "promoted_to_active": 567,
+      "proofs_total": 1200,
+      "released_to_probation": 1,
+      "unavailable": 0
+    },
+    "candidates_selected": 1200,
+    "deadline_hit": false,
+    "final_worker_limit": 12,
+    "ran": true,
+    "requested": true,
+    "selection_reasons": {
+      "ExitGate": 408,
+      "Probation": 41,
+      "StaleActive": 180,
+      "Suspect": 562,
+      "Unknown": 9
+    },
+    "skipped_unsupported_transport": 0,
+    "supported_transports": [
+      "vanilla",
+      "obfs4",
+      "snowflake",
+      "webtunnel"
+    ],
+    "tor_version": "Tor version 0.4.9.11."
   },
   "min_probe_spacing_secs": 1800,
   "ml_model": {
-    "rolling_brier_score": 0.0015810577447498727,
-    "training_steps": 83979,
+    "rolling_brier_score": 0.000792210027901119,
+    "training_steps": 85179,
     "weights_dim": 13
   },
   "output_audit": {
     "errors": 0,
-    "findings": [],
+    "findings": [
+      {
+        "code": "low_confidence",
+        "detail": "webtunnel [2001:db8:4c9a:ffe8:70f8:d5af:a8f1:cf56]:443 DA1ECF055635C1A6ED7F5B5F36296A5E3015CE57 url=https://1axfa6xb.xoomlia.com/6qtxxkjw/ ver=0.0.1",
+        "severity": "warning"
+      }
+    ],
     "ok": true,
-    "per_transport": {},
-    "published_total": 0,
-    "warnings": 0
+    "per_transport": {
+      "meek_lite": 4,
+      "obfs4": 150,
+      "snowflake": 1,
+      "vanilla": 150,
+      "webtunnel": 12
+    },
+    "published_total": 317,
+    "warnings": 1
   },
   "published_counts": {
-    "meek_lite": 0,
-    "obfs4": 0,
-    "snowflake": 0,
-    "vanilla": 0,
-    "webtunnel": 0
+    "meek_lite": 4,
+    "obfs4": 150,
+    "snowflake": 1,
+    "vanilla": 150,
+    "webtunnel": 12
   },
-  "published_total": 0,
+  "published_total": 317,
   "session_cycling_simulation": {
     "active_phase": "CONNECTED",
     "disconnect_reconnect_cycles": 2,
     "successful_failovers": 2
   },
   "state_distribution": {
-    "ACTIVE": 702,
+    "ACTIVE": 742,
     "COOLDOWN_BANNED": 1950,
-    "PROBATION": 46,
-    "QUARANTINE": 1203,
-    "SUSPECT": 1013
+    "PROBATION": 21,
+    "QUARANTINE": 1226,
+    "SUSPECT": 984
   },
-  "tor_runtime_version": "tor: not-installed (pt: not-installed)",
-  "total_tracked_bridges": 4914,
+  "tor_runtime_version": "Tor version 0.4.9.11. (obfs4proxy-0.0.14)",
+  "total_tracked_bridges": 4923,
   "universe_report": {
     "accepted": 4172,
     "duplicates_collapsed": 202,
@@ -72,8 +115,8 @@
   "vantage_reachability": {
     "deceptive_middlebox_detected": 0,
     "eligible_half_open_recovery_candidates": 24,
-    "high_confidence_95_admissible": 673,
-    "runner_or_relay_admissible": 702,
+    "high_confidence_95_admissible": 718,
+    "runner_or_relay_admissible": 742,
     "vantage_honesty_note": "GithubActionsRunner and CloudflareEdgeWorker verify 3-stage Tor/PT protocol integrity and survival from external vantages; IranOoniVantage reflects censored-ISP observations without fabricating unverified in-country claims."
   }
 }
