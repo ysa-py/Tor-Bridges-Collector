@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-12T12:34:00.035Z",
+  "generatedAt": "2026-12-12T12:46:44.703Z",
   "file": "export/orbot/orbot_iran_antidpi.txt",
   "total": 60,
   "rotationBucket": 0,
   "rotationBuckets": 6,
   "nextRotation": "2026-12-12T13:00:00.000Z",
-  "poolSize": 7857,
+  "poolSize": 7847,
   "perTransport": {
     "obfs4": 30,
     "webtunnel": 27,
@@ -13,12 +13,56 @@
   },
   "top": [
     {
+      "line": "obfs4 172.178.90.66:443 F55C4471F07FE4B355CAF074D8FBC3D51AF56B0E cert=HN/GTMQMZZh74k7D7K378sEGFO5Fev4YbdIMw0P3gHxN71HlCpPa15U7EJfquhE1o/s5Vg iat-mode=1",
+      "score": 137,
+      "bucket": 0,
+      "why": [
+        "obfs4+15",
+        "port443+12",
+        "ipv4+6",
+        "pinned-fingerprint+6"
+      ]
+    },
+    {
       "line": "obfs4 185.170.112.113:443 A785C024E88D1286E0976B3433F56F5F0FE0193F cert=PAolDrjSw5wzgm0n5jGNFvhljx8sHa5JTsPJQMa/U5wXH6+2ckdzdCRJiyD7fBMwaVw7EA iat-mode=1",
       "score": 134.5,
       "bucket": 0,
       "why": [
         "obfs4+15",
         "port443+12",
+        "ipv4+6",
+        "pinned-fingerprint+6"
+      ]
+    },
+    {
+      "line": "obfs4 199.85.8.46:8443 C4DD503C05801DC1F89ACE9DA03DB01F35F708B7 cert=jDaXH1iIA6z9kGEBmioL2FIPwz6pm6NSS4n8KxUGZIavx9/n2ScSXpFUre9kZ1FV8wj9YQ iat-mode=1",
+      "score": 133.9,
+      "bucket": 0,
+      "why": [
+        "obfs4+15",
+        "tls-like-port+8",
+        "ipv4+6",
+        "pinned-fingerprint+6"
+      ]
+    },
+    {
+      "line": "obfs4 8.8.8.8:443 781B777F784110333D918F7AC659F6783CBF0028 cert=/J80lCBg+1qVnwaQkYnoi6SemUU52pzTqnFQCG58hej2dQf2E5xoY2TuUQ4AR9z7V6Qv6A iat-mode=1",
+      "score": 133,
+      "bucket": 0,
+      "why": [
+        "obfs4+15",
+        "port443+12",
+        "ipv4+6",
+        "pinned-fingerprint+6"
+      ]
+    },
+    {
+      "line": "obfs4 67.215.249.229:8443 A73E0F042BA5CF0A7B6E72C898E96EE7ED8933DD cert=zGdxblO/0xDWjZrOVK09Vyk32wB5FP5g60AvCH7//qyLFCfV4tTbuZBG91yTCjJWZZKRAg iat-mode=1",
+      "score": 132.9,
+      "bucket": 0,
+      "why": [
+        "obfs4+15",
+        "tls-like-port+8",
         "ipv4+6",
         "pinned-fingerprint+6"
       ]
@@ -36,7 +80,7 @@
     },
     {
       "line": "webtunnel [2001:db8:135d:123e:527a:c63b:5eb0:b322]:443 68674E54A17AEB1C9ADE878BBBB46C6975DD3105 url=https://vika7.space/83c1327ea78e32b5d151e872ca123f7858aec2e1 ver=0.0.4",
-      "score": 130.6,
+      "score": 131.3,
       "bucket": 0,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
@@ -47,73 +91,29 @@
     },
     {
       "line": "webtunnel [2001:db8:f87:9991:eb2c:ee55:9794:8632]:443 1A60FE3FAE97BD5FAE8E8F2E9B94AA697D9467F8 url=https://oldradio.info/9bd85e2a09a7eb00e0d2a542d436fd632143df9e ver=0.0.3",
-      "score": 130.6,
+      "score": 131.3,
       "bucket": 0,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
         "pinned-fingerprint+6",
         "https-url+4"
+      ]
+    },
+    {
+      "line": "obfs4 95.217.155.55:443 24433A6DD122A87D4EB6BAE0EBA72A2CF99E87D0 cert=Cmc1B8WklwtszMs4uBhUOTxuc85p7HDZYfdfto87jmQ11ffHLeoqWQsIS2ZuOiw0px4bOw iat-mode=1",
+      "score": 130.6,
+      "bucket": 0,
+      "why": [
+        "obfs4+15",
+        "port443+12",
+        "ipv4+6",
+        "pinned-fingerprint+6"
       ]
     },
     {
       "line": "webtunnel [2001:db8:35c8:629c:c5f9:9167:6272:2e92]:443 9D542D1BCF5994FF21ED379AA68DD691F305E03C url=https://webtunnel.offblast.org/oaxifL26HqflyooEBmgvNgmt ver=0.0.3",
-      "score": 129.6,
-      "bucket": 0,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:2ae3:679a:856c:c72a:2746:1a1b]:443 8943BF53C9561C75A7302ED59575EF71E2B26562 url=https://allium.heelsn.eu/X1uzc7J4omPPBbqkJMDgBtXP ver=0.0.6",
-      "score": 128.6,
-      "bucket": 0,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:77cb:5ce6:9995:7466:7ffa:b3f8]:443 770EA6412C8D3997ABFFF7173A3E53F1D3660167 url=https://shallotfarm.org/jcHgyp7m90iQr9QaVSprq1wP ver=0.0.3",
-      "score": 128.6,
-      "bucket": 0,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:75a1:8038:7326:46ce:b078:370b]:443 2C9FF2DE2E07A722BCF233E607947241887FF295 url=https://app03.oneclickhost.eu/rTl1ijNSNKZzskFsMjNMRI0p ver=0.0.6",
-      "score": 128.6,
-      "bucket": 0,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:4fe2:49d2:2b7d:8576:5ede:e177]:443 C9AB6F207432161589F1B994F44FFE28FBF211E2 url=https://www.jarlaxle.de/wzZhcKoNURYF5JUssKhC25Cg ver=0.0.7",
-      "score": 128.6,
-      "bucket": 0,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:5d90:6cd2:fcac:ea1c:67b2:bee0]:443 D85733AB26E770DC4AB2ED44A0559504550D0925 url=https://qbxa1hay.xoomlia.com/k0tf6syz/ ver=0.0.3",
-      "score": 128.6,
+      "score": 130.3,
       "bucket": 0,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
