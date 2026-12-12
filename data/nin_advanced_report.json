@@ -2993,6 +2993,18 @@
       "transport": "webtunnel"
     },
     {
+      "bridge_line": "webtunnel [2001:db8:4645:92e8:da76:d82f:3746:2320]:443 3FBF86ADCC8D39D30B3BE340FB0D87F64E64E7EE url=https://syndick.goon.li/thismustallbefakenews ver=0.0.5",
+      "host": "syndick.goon.li",
+      "nin_flags": [
+        "webtunnel_cdn_fronted",
+        "nin_port_open"
+      ],
+      "nin_score": 0.65,
+      "port": 443,
+      "tcp_reachable": false,
+      "transport": "webtunnel"
+    },
+    {
       "bridge_line": "webtunnel [2001:db8:46ab:57e5:6bef:5cff:308:e7f2]:443 F1E12F288D154AB17EB3BC0B58DF212E01EE8422 url=https://download.ruhnama.net/G76Io0Gy7CcPcEyylkyZ0w2V ver=0.0.3",
       "host": "download.ruhnama.net",
       "nin_flags": [
@@ -8966,6 +8978,18 @@
       "transport": "vanilla"
     },
     {
+      "bridge_line": "Bridge 155.138.220.194:443 088EFA18F0EB2E734DDCEC40D2FB30B6DC080500",
+      "host": "155.138.220.194",
+      "nin_flags": [
+        "nin_port_open",
+        "tcp_alive"
+      ],
+      "nin_score": 0.3,
+      "port": 443,
+      "tcp_reachable": true,
+      "transport": "vanilla"
+    },
+    {
       "bridge_line": "Bridge 159.195.43.7:443 06E4E6ABA5C4726E7E9AAB9C295E13F57DE0BAD2",
       "host": "159.195.43.7",
       "nin_flags": [
@@ -9148,6 +9172,18 @@
     {
       "bridge_line": "Bridge 179.237.103.103:443 0530443B234BECD95A0610D4F6221601949C5019",
       "host": "179.237.103.103",
+      "nin_flags": [
+        "nin_port_open",
+        "tcp_alive"
+      ],
+      "nin_score": 0.3,
+      "port": 443,
+      "tcp_reachable": true,
+      "transport": "vanilla"
+    },
+    {
+      "bridge_line": "Bridge 184.105.48.40:443 322E49A24F7DF9B15DD73205FCB84C8E5ACF02AB",
+      "host": "184.105.48.40",
       "nin_flags": [
         "nin_port_open",
         "tcp_alive"
@@ -13216,6 +13252,18 @@
     {
       "bridge_line": "obfs4 195.52.55.174:80 7CAADEC09A95C5CB84E65B7F0D201E87103AF80F cert=l6SOEMHloGNHksDsYNvZJqkm9nCunJoSZ+jyvoH9ZheCmha4l+ymweCIdE9cuMyuWnYzVg iat-mode=0",
       "host": "195.52.55.174",
+      "nin_flags": [
+        "obfs4_tcp_only",
+        "nin_port_open"
+      ],
+      "nin_score": 0.25,
+      "port": 80,
+      "tcp_reachable": false,
+      "transport": "obfs4"
+    },
+    {
+      "bridge_line": "obfs4 195.52.55.249:80 7CAADEC09A95C5CB84E65B7F0D201E87103AF80F cert=l6SOEMHloGNHksDsYNvZJqkm9nCunJoSZ+jyvoH9ZheCmha4l+ymweCIdE9cuMyuWnYzVg iat-mode=0",
+      "host": "195.52.55.249",
       "nin_flags": [
         "obfs4_tcp_only",
         "nin_port_open"
@@ -17369,30 +17417,8 @@
       "transport": "vanilla"
     },
     {
-      "bridge_line": "Bridge 155.138.220.194:443 088EFA18F0EB2E734DDCEC40D2FB30B6DC080500",
-      "host": "155.138.220.194",
-      "nin_flags": [
-        "nin_port_open"
-      ],
-      "nin_score": 0.2,
-      "port": 443,
-      "tcp_reachable": false,
-      "transport": "vanilla"
-    },
-    {
       "bridge_line": "Bridge 163.5.159.131:443 6413E1717E2EFDFDF24E92FCB89ED24FE5E2CDB2",
       "host": "163.5.159.131",
-      "nin_flags": [
-        "nin_port_open"
-      ],
-      "nin_score": 0.2,
-      "port": 443,
-      "tcp_reachable": false,
-      "transport": "vanilla"
-    },
-    {
-      "bridge_line": "Bridge 184.105.48.40:443 322E49A24F7DF9B15DD73205FCB84C8E5ACF02AB",
-      "host": "184.105.48.40",
       "nin_flags": [
         "nin_port_open"
       ],
@@ -19360,6 +19386,17 @@
       "transport": "vanilla"
     },
     {
+      "bridge_line": "Bridge 104.223.27.144:9001 0190DC04153F3326EF9FCA9A3C3D66931DBEA8D6",
+      "host": "104.223.27.144",
+      "nin_flags": [
+        "tcp_alive"
+      ],
+      "nin_score": 0.15,
+      "port": 9001,
+      "tcp_reachable": true,
+      "transport": "vanilla"
+    },
+    {
       "bridge_line": "Bridge 104.244.75.238:22684 3DF77E92AF70F850699DEE8BC84899D1F3ECC34E",
       "host": "104.244.75.238",
       "nin_flags": [
@@ -19510,6 +19547,17 @@
       ],
       "nin_score": 0.15,
       "port": 52724,
+      "tcp_reachable": true,
+      "transport": "vanilla"
+    },
+    {
+      "bridge_line": "Bridge 109.204.188.148:9001 013851842A68998130EC3C714E8D78E7E2872FA2",
+      "host": "109.204.188.148",
+      "nin_flags": [
+        "tcp_alive"
+      ],
+      "nin_score": 0.15,
+      "port": 9001,
       "tcp_reachable": true,
       "transport": "vanilla"
     },
@@ -19697,17 +19745,6 @@
       ],
       "nin_score": 0.15,
       "port": 9959,
-      "tcp_reachable": true,
-      "transport": "vanilla"
-    },
-    {
-      "bridge_line": "Bridge 129.159.11.234:9001 024F99847114AAD953BD557815A6825ACA46887B",
-      "host": "129.159.11.234",
-      "nin_flags": [
-        "tcp_alive"
-      ],
-      "nin_score": 0.15,
-      "port": 9001,
       "tcp_reachable": true,
       "transport": "vanilla"
     },
@@ -20625,17 +20662,6 @@
       "transport": "vanilla"
     },
     {
-      "bridge_line": "Bridge 179.61.251.203:23451 DECC64D11DC92B5B132C58528A0A160FDA30CB4B",
-      "host": "179.61.251.203",
-      "nin_flags": [
-        "tcp_alive"
-      ],
-      "nin_score": 0.15,
-      "port": 23451,
-      "tcp_reachable": true,
-      "transport": "vanilla"
-    },
-    {
       "bridge_line": "Bridge 185.100.86.128:9001 9B31F1F1C1554F9FFB3455911F82E818EF7C7883",
       "host": "185.100.86.128",
       "nin_flags": [
@@ -20665,17 +20691,6 @@
       ],
       "nin_score": 0.15,
       "port": 7001,
-      "tcp_reachable": true,
-      "transport": "vanilla"
-    },
-    {
-      "bridge_line": "Bridge 185.117.73.71:20721 E315A7F8A5E2C1B4819D09D79C5A627D65C182AB",
-      "host": "185.117.73.71",
-      "nin_flags": [
-        "tcp_alive"
-      ],
-      "nin_score": 0.15,
-      "port": 20721,
       "tcp_reachable": true,
       "transport": "vanilla"
     },
@@ -21743,28 +21758,6 @@
       ],
       "nin_score": 0.15,
       "port": 21704,
-      "tcp_reachable": true,
-      "transport": "vanilla"
-    },
-    {
-      "bridge_line": "Bridge 220.134.160.116:20789 FF581715F26227BDBEB72FD77C2CE08666943CB4",
-      "host": "220.134.160.116",
-      "nin_flags": [
-        "tcp_alive"
-      ],
-      "nin_score": 0.15,
-      "port": 20789,
-      "tcp_reachable": true,
-      "transport": "vanilla"
-    },
-    {
-      "bridge_line": "Bridge 23.137.253.91:9001 331E4A6F82F30403F709FC937E06D0930A136616",
-      "host": "23.137.253.91",
-      "nin_flags": [
-        "tcp_alive"
-      ],
-      "nin_score": 0.15,
-      "port": 9001,
       "tcp_reachable": true,
       "transport": "vanilla"
     },
@@ -26356,6 +26349,17 @@
       "transport": "obfs4"
     },
     {
+      "bridge_line": "obfs4 195.206.105.22:52769 7DD74B4331CF69C0CEFE60121F51553E5B484CE2 cert=jXRlwa2ODBOy6TShCG4kYUa3tgMIHE9miZ1u8Dvv0or1ROPpQJohK8C6meQdtj6I1WM4UA iat-mode=0",
+      "host": "195.206.105.22",
+      "nin_flags": [
+        "obfs4_tcp_only"
+      ],
+      "nin_score": 0.1,
+      "port": 52769,
+      "tcp_reachable": false,
+      "transport": "obfs4"
+    },
+    {
       "bridge_line": "obfs4 195.219.166.58:5222 55F1484A014C38077D92B3BF73A818D034637557 cert=e6+hKz/w+jORxFCfuTVcIwviA5e12kdDXN4f4H0LmpgSegNPxlGXHaoXtto0Z/iclCsXfQ iat-mode=0",
       "host": "195.219.166.58",
       "nin_flags": [
@@ -30312,6 +30316,17 @@
       ],
       "nin_score": 0.1,
       "port": 9003,
+      "tcp_reachable": false,
+      "transport": "obfs4"
+    },
+    {
+      "bridge_line": "obfs4 79.160.225.13:5534 75A8D2F0964A4E3EB4C367CCD9194A30D7FB0D69 cert=qDdQNRfIRyjhNtE6fprEpCPFM5SXG5iCflaeuhxuqnqZJTfQW8vk+Z4ZfW9aUQmRlic6Yw iat-mode=0",
+      "host": "79.160.225.13",
+      "nin_flags": [
+        "obfs4_tcp_only"
+      ],
+      "nin_score": 0.1,
+      "port": 5534,
       "tcp_reachable": false,
       "transport": "obfs4"
     },
@@ -39897,6 +39912,17 @@
       "transport": "obfs4"
     },
     {
+      "bridge_line": "obfs4 [2a07:a081:0:116d:75e1:d332:b7c7:8ca8]:8443 8406AAD272684FAC6C1ED55045A7459772A6E9C9 cert=LYDv1ZvCwdCSafsjgFMrRQyhVPZ+62veuCzip9WnUVnQZ4RIghl85fTUUOpRdShnqJZ0Xg iat-mode=0",
+      "host": "",
+      "nin_flags": [
+        "obfs4_tcp_only"
+      ],
+      "nin_score": 0.1,
+      "port": 0,
+      "tcp_reachable": false,
+      "transport": "obfs4"
+    },
+    {
       "bridge_line": "obfs4 [2a07:abc4::89:234:183:246]:444 8163033F61761E17241CCB378CA706B122B3B9D4 cert=5ddxbtXGMd04eczFlKMubrxz6SbaETP4nMUDKiXOYFYqN8nTIyy3AbwoRpAX5OM4WbglEQ iat-mode=0",
       "host": "",
       "nin_flags": [
@@ -41302,15 +41328,6 @@
       "transport": "vanilla"
     },
     {
-      "bridge_line": "Bridge 104.223.27.144:9001 0190DC04153F3326EF9FCA9A3C3D66931DBEA8D6",
-      "host": "104.223.27.144",
-      "nin_flags": [],
-      "nin_score": 0.05,
-      "port": 9001,
-      "tcp_reachable": false,
-      "transport": "vanilla"
-    },
-    {
       "bridge_line": "Bridge 107.174.241.145:1338 6BE8E628413FBBE3B26BBFB9261D4D0267FABA9F",
       "host": "107.174.241.145",
       "nin_flags": [],
@@ -41397,6 +41414,15 @@
       "nin_flags": [],
       "nin_score": 0.05,
       "port": 9051,
+      "tcp_reachable": false,
+      "transport": "vanilla"
+    },
+    {
+      "bridge_line": "Bridge 129.159.11.234:9001 024F99847114AAD953BD557815A6825ACA46887B",
+      "host": "129.159.11.234",
+      "nin_flags": [],
+      "nin_score": 0.05,
+      "port": 9001,
       "tcp_reachable": false,
       "transport": "vanilla"
     },
@@ -41878,6 +41904,15 @@
       "transport": "vanilla"
     },
     {
+      "bridge_line": "Bridge 179.61.251.203:23451 DECC64D11DC92B5B132C58528A0A160FDA30CB4B",
+      "host": "179.61.251.203",
+      "nin_flags": [],
+      "nin_score": 0.05,
+      "port": 23451,
+      "tcp_reachable": false,
+      "transport": "vanilla"
+    },
+    {
       "bridge_line": "Bridge 18.116.247.121:9001 221544285A6401268EB5B7414004B824BDE3DCC8",
       "host": "18.116.247.121",
       "nin_flags": [],
@@ -41901,6 +41936,15 @@
       "nin_flags": [],
       "nin_score": 0.05,
       "port": 19001,
+      "tcp_reachable": false,
+      "transport": "vanilla"
+    },
+    {
+      "bridge_line": "Bridge 185.117.73.71:20721 E315A7F8A5E2C1B4819D09D79C5A627D65C182AB",
+      "host": "185.117.73.71",
+      "nin_flags": [],
+      "nin_score": 0.05,
+      "port": 20721,
       "tcp_reachable": false,
       "transport": "vanilla"
     },
@@ -42618,6 +42662,24 @@
     {
       "bridge_line": "Bridge 217.87.69.146:9001 08FE27F74EC48B4D7667EBFAF654E5151B9924F1",
       "host": "217.87.69.146",
+      "nin_flags": [],
+      "nin_score": 0.05,
+      "port": 9001,
+      "tcp_reachable": false,
+      "transport": "vanilla"
+    },
+    {
+      "bridge_line": "Bridge 220.134.160.116:20789 FF581715F26227BDBEB72FD77C2CE08666943CB4",
+      "host": "220.134.160.116",
+      "nin_flags": [],
+      "nin_score": 0.05,
+      "port": 20789,
+      "tcp_reachable": false,
+      "transport": "vanilla"
+    },
+    {
+      "bridge_line": "Bridge 23.137.253.91:9001 331E4A6F82F30403F709FC937E06D0930A136616",
+      "host": "23.137.253.91",
       "nin_flags": [],
       "nin_score": 0.05,
       "port": 9001,
@@ -47963,11 +48025,11 @@
     }
   ],
   "nin_probe_metadata": {
-    "candidates_input": 4364,
+    "candidates_input": 4370,
     "candidates_probed": 659,
-    "candidates_scored": 4364,
+    "candidates_scored": 4370,
     "probe_budget_exhausted": true,
     "probe_budget_secs": 600,
-    "probe_elapsed_secs": 628.404
+    "probe_elapsed_secs": 624.067
   }
 }
