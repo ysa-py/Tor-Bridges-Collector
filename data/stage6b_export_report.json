@@ -1,23 +1,24 @@
 {
   "engine": "torshield-rust-pipeline-v1",
-  "generated_at": "2026-12-14T02:34:01.507915461+00:00",
+  "generated_at": "2026-12-14T08:58:18.386633931+00:00",
   "input": "bridge/iran_results.json",
   "stages": [
     {
       "detail": {
         "evidence": {
           "results": {
-            "tcp_reachable_s1": 1731,
-            "tested_working": 329,
-            "untested (probe error)": 1187,
-            "untested (rate-limited)": 264,
-            "untested (tcp timeout)": 843
+            "tcp_reachable_s1": 1742,
+            "tested_failing": 51,
+            "tested_working": 333,
+            "untested (probe error)": 1116,
+            "untested (rate-limited)": 261,
+            "untested (tcp timeout)": 849
           },
-          "stamped": 4354,
+          "stamped": 4352,
           "tiers": {
-            "tier_0_attempt": 1965,
-            "tier_1_tcp": 2060,
-            "tier_2_pt_handshake": 329
+            "tier_0_attempt": 1950,
+            "tier_1_tcp": 2069,
+            "tier_2_pt_handshake": 333
           }
         },
         "files": {
@@ -30,23 +31,23 @@
           "iran_likely_working_webtunnel.txt": 0,
           "tested_global_obfs4.txt": 0,
           "tested_global_vanilla.txt": 0,
-          "tested_global_webtunnel.txt": 215
+          "tested_global_webtunnel.txt": 219
         },
         "relay_evidence": {
-          "bridges_matched": 4354,
-          "relay_observations": 4557,
+          "bridges_matched": 4352,
+          "relay_observations": 4555,
           "s2plus_connected": 115,
-          "verification_upgrades": 4354
+          "verification_upgrades": 3851
         },
         "webtunnel_probe": {
-          "probed": 495,
-          "ws_101": 215,
-          "ws_fail": 280
+          "probed": 497,
+          "ws_101": 219,
+          "ws_fail": 278
         }
       },
       "required": true,
       "stage": "results",
-      "started_at": "2026-12-14T02:33:17.353030930+00:00",
+      "started_at": "2026-12-14T08:57:16.836997331+00:00",
       "status": "ok"
     }
   ],
