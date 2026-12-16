@@ -1,6 +1,6 @@
 {
   "engine": "torshield-rust-pipeline-v1",
-  "generated_at": "2026-12-16T02:21:48.345725031+00:00",
+  "generated_at": "2026-12-16T07:36:49.012378720+00:00",
   "input": "bridge/iran_results.json",
   "stages": [
     {
@@ -8,18 +8,17 @@
         "evidence": {
           "results": {
             "tcp_reachable_s1": 1774,
-            "tested_failing": 200,
-            "tested_working": 216,
-            "untested (probe error)": 897,
-            "untested (rate-limited)": 379,
-            "untested (tcp timeout)": 879
+            "tested_failing": 15,
+            "tested_working": 329,
+            "untested (probe error)": 1160,
+            "untested (rate-limited)": 269,
+            "untested (tcp timeout)": 797
           },
-          "stamped": 4345,
+          "stamped": 4344,
           "tiers": {
-            "tier_0_attempt": 1911,
-            "tier_1_tcp": 2104,
-            "tier_2_pt_handshake": 216,
-            "untested": 114
+            "tier_0_attempt": 1908,
+            "tier_1_tcp": 2107,
+            "tier_2_pt_handshake": 329
           }
         },
         "files": {
@@ -32,23 +31,23 @@
           "iran_likely_working_webtunnel.txt": 0,
           "tested_global_obfs4.txt": 0,
           "tested_global_vanilla.txt": 0,
-          "tested_global_webtunnel.txt": 216
+          "tested_global_webtunnel.txt": 215
         },
         "relay_evidence": {
-          "bridges_matched": 4345,
-          "relay_observations": 4548,
-          "s2plus_connected": 1,
-          "verification_upgrades": 1415
+          "bridges_matched": 4344,
+          "relay_observations": 4547,
+          "s2plus_connected": 115,
+          "verification_upgrades": 4169
         },
         "webtunnel_probe": {
           "probed": 496,
-          "ws_101": 216,
-          "ws_fail": 280
+          "ws_101": 215,
+          "ws_fail": 281
         }
       },
       "required": true,
       "stage": "results",
-      "started_at": "2026-12-16T02:20:46.834246093+00:00",
+      "started_at": "2026-12-16T07:35:48.532627573+00:00",
       "status": "ok"
     }
   ],
