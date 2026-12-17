@@ -1,23 +1,24 @@
 {
   "engine": "torshield-rust-pipeline-v1",
-  "generated_at": "2026-12-16T22:32:49.997036181+00:00",
+  "generated_at": "2026-12-17T00:50:37.464163896+00:00",
   "input": "bridge/iran_results.json",
   "stages": [
     {
       "detail": {
         "evidence": {
           "results": {
-            "tcp_reachable_s1": 1761,
-            "tested_working": 330,
-            "untested (probe error)": 1172,
-            "untested (rate-limited)": 268,
-            "untested (tcp timeout)": 813
+            "tcp_reachable_s1": 1769,
+            "tested_failing": 21,
+            "tested_working": 335,
+            "untested (probe error)": 1147,
+            "untested (rate-limited)": 263,
+            "untested (tcp timeout)": 805
           },
-          "stamped": 4344,
+          "stamped": 4340,
           "tiers": {
-            "tier_0_attempt": 1922,
-            "tier_1_tcp": 2092,
-            "tier_2_pt_handshake": 330
+            "tier_0_attempt": 1909,
+            "tier_1_tcp": 2096,
+            "tier_2_pt_handshake": 335
           }
         },
         "files": {
@@ -30,23 +31,23 @@
           "iran_likely_working_webtunnel.txt": 0,
           "tested_global_obfs4.txt": 0,
           "tested_global_vanilla.txt": 0,
-          "tested_global_webtunnel.txt": 216
+          "tested_global_webtunnel.txt": 221
         },
         "relay_evidence": {
-          "bridges_matched": 4344,
-          "relay_observations": 4547,
+          "bridges_matched": 4340,
+          "relay_observations": 4549,
           "s2plus_connected": 115,
-          "verification_upgrades": 4344
+          "verification_upgrades": 4115
         },
         "webtunnel_probe": {
-          "probed": 496,
-          "ws_101": 216,
-          "ws_fail": 280
+          "probed": 495,
+          "ws_101": 221,
+          "ws_fail": 274
         }
       },
       "required": true,
       "stage": "results",
-      "started_at": "2026-12-16T22:32:06.942276314+00:00",
+      "started_at": "2026-12-17T00:49:36.021032988+00:00",
       "status": "ok"
     }
   ],
