@@ -8,7 +8,7 @@
       "stage": "sources_fetched_lines"
     },
     {
-      "count": 4369,
+      "count": 4370,
       "note": "deduplicated bridge_history.json records (the whole candidate pool)",
       "stage": "candidates_in_history"
     },
@@ -18,22 +18,22 @@
       "stage": "testing_candidates"
     },
     {
-      "count": 4972,
+      "count": 4973,
       "note": "probe-relay observations returned by the Cloudflare Worker",
       "stage": "relay_attempted"
     },
     {
-      "count": 1906,
+      "count": 1904,
       "note": "relay observations with success=true",
       "stage": "relay_success"
     },
     {
-      "count": 4363,
+      "count": 4364,
       "note": "iran_tester bridges array (runner-side TCP/ASN/OONI analysis)",
       "stage": "tcp_tested"
     },
     {
-      "count": 1993,
+      "count": 1991,
       "note": "iran_tester tcp_reachable=true (the publication evidence tier)",
       "stage": "tcp_reachable"
     },
@@ -43,7 +43,7 @@
       "stage": "published_advisory_working"
     }
   ],
-  "generated_at": "2026-12-19T01:32:58.820363325+00:00",
+  "generated_at": "2026-12-19T03:40:39.404675624+00:00",
   "live_collection": true,
   "module": "pipeline_funnel_advisory",
   "non_routable_census": {
@@ -81,31 +81,31 @@
   },
   "published_counts": {
     "iran_likely_working_all.txt": 1901,
-    "iran_likely_working_obfs4.txt": 964,
+    "iran_likely_working_obfs4.txt": 963,
     "iran_likely_working_snowflake.txt": 9,
-    "iran_likely_working_vanilla.txt": 595,
-    "iran_likely_working_webtunnel.txt": 333,
-    "obfs4.txt": 1622,
-    "obfs4_tested.txt": 964,
-    "tested_global_obfs4.txt": 964,
-    "tested_global_vanilla.txt": 595,
-    "tested_global_webtunnel.txt": 333,
+    "iran_likely_working_vanilla.txt": 594,
+    "iran_likely_working_webtunnel.txt": 335,
+    "obfs4.txt": 1623,
+    "obfs4_tested.txt": 963,
+    "tested_global_obfs4.txt": 963,
+    "tested_global_vanilla.txt": 594,
+    "tested_global_webtunnel.txt": 335,
     "vanilla.txt": 1083,
-    "vanilla_tested.txt": 595,
+    "vanilla_tested.txt": 594,
     "webtunnel.txt": 251,
-    "webtunnel_ipv6.txt": 169
+    "webtunnel_ipv6.txt": 168
   },
   "relay_coverage": {
     "candidates": 4262,
-    "relay_observations": 4972,
-    "relay_success": 1906,
+    "relay_observations": 4973,
+    "relay_success": 1904,
     "unobserved_by_transport": {
       "meek_lite": 87,
       "snowflake": 90,
-      "webtunnel": 420
+      "webtunnel": 419
     },
-    "unobserved_candidates": 597,
-    "unobserved_non_routable": 346,
+    "unobserved_candidates": 596,
+    "unobserved_non_routable": 345,
     "unobserved_other": 251
   },
   "relay_retry_plan": {
@@ -126,7 +126,7 @@
     ],
     "recommendation": "re-run Stage 4 for the unobserved set (non-routable endpoints can be excluded to save budget)",
     "stage": "probe-relay",
-    "unobserved_candidates": 597
+    "unobserved_candidates": 596
   },
   "sources": {
     "sources": [
@@ -595,7 +595,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": true,
+        "endpoint_is_placeholder": false,
         "front": "bw.jackyes.ovh",
         "observations": 1,
         "successes": 0
@@ -2087,13 +2087,6 @@
       {
         "classification": "unreachable_from_relay",
         "endpoint_is_placeholder": false,
-        "front": "shoes.tworiverssoftware.com",
-        "observations": 1,
-        "successes": 0
-      },
-      {
-        "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
         "front": "signaling.privacy-vbox.de",
         "observations": 1,
         "successes": 0
@@ -2764,15 +2757,15 @@
         "successes": 0
       }
     ],
-    "fronts_with_placeholder_endpoints": 169,
+    "fronts_with_placeholder_endpoints": 168,
     "generated_by": "webtunnel_v2::front_health_advisory",
-    "lines_examined": 420,
+    "lines_examined": 419,
     "summary": {
       "degraded": 0,
       "healthy": 1,
       "no_evidence": 1,
-      "unreachable_from_relay": 364
+      "unreachable_from_relay": 363
     },
-    "unique_fronts": 366
+    "unique_fronts": 365
   }
 }
