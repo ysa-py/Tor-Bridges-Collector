@@ -13,7 +13,7 @@
       "stage": "candidates_in_history"
     },
     {
-      "count": 4272,
+      "count": 4274,
       "note": "bridge_list_for_testing.json entries handed to the probe stages",
       "stage": "testing_candidates"
     },
@@ -23,7 +23,7 @@
       "stage": "relay_attempted"
     },
     {
-      "count": 1908,
+      "count": 1909,
       "note": "relay observations with success=true",
       "stage": "relay_success"
     },
@@ -33,17 +33,17 @@
       "stage": "tcp_tested"
     },
     {
-      "count": 1991,
+      "count": 1962,
       "note": "iran_tester tcp_reachable=true (the publication evidence tier)",
       "stage": "tcp_reachable"
     },
     {
-      "count": 1890,
+      "count": 1898,
       "note": "bridge/iran_likely_working_all.txt lines (advisory working set)",
       "stage": "published_advisory_working"
     }
   ],
-  "generated_at": "2026-12-19T09:33:59.546863783+00:00",
+  "generated_at": "2026-12-19T14:14:30.434528517+00:00",
   "live_collection": true,
   "module": "pipeline_funnel_advisory",
   "non_routable_census": {
@@ -80,33 +80,33 @@
     "live_gate": "bridge_publication.rs candidates_from_history: probe.tcp_reachable || probe.transport_capable, else history tcp_reachable || probe_successes > 0 || test_pass"
   },
   "published_counts": {
-    "iran_likely_working_all.txt": 1890,
-    "iran_likely_working_obfs4.txt": 965,
+    "iran_likely_working_all.txt": 1898,
+    "iran_likely_working_obfs4.txt": 969,
     "iran_likely_working_snowflake.txt": 9,
-    "iran_likely_working_vanilla.txt": 594,
-    "iran_likely_working_webtunnel.txt": 322,
+    "iran_likely_working_vanilla.txt": 596,
+    "iran_likely_working_webtunnel.txt": 324,
     "obfs4.txt": 1625,
-    "obfs4_tested.txt": 965,
-    "tested_global_obfs4.txt": 965,
-    "tested_global_vanilla.txt": 594,
-    "tested_global_webtunnel.txt": 322,
+    "obfs4_tested.txt": 969,
+    "tested_global_obfs4.txt": 969,
+    "tested_global_vanilla.txt": 596,
+    "tested_global_webtunnel.txt": 324,
     "vanilla.txt": 1083,
-    "vanilla_tested.txt": 594,
-    "webtunnel.txt": 251,
-    "webtunnel_ipv6.txt": 174
+    "vanilla_tested.txt": 596,
+    "webtunnel.txt": 247,
+    "webtunnel_ipv6.txt": 180
   },
   "relay_coverage": {
-    "candidates": 4272,
+    "candidates": 4274,
     "relay_observations": 4978,
-    "relay_success": 1908,
+    "relay_success": 1909,
     "unobserved_by_transport": {
       "meek_lite": 87,
       "snowflake": 90,
       "webtunnel": 425
     },
     "unobserved_candidates": 602,
-    "unobserved_non_routable": 351,
-    "unobserved_other": 251
+    "unobserved_non_routable": 357,
+    "unobserved_other": 245
   },
   "relay_retry_plan": {
     "advisory_only": true,
@@ -462,7 +462,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
+        "endpoint_is_placeholder": true,
         "front": "bg.808.re",
         "observations": 1,
         "successes": 0
@@ -504,6 +504,13 @@
       },
       {
         "classification": "unreachable_from_relay",
+        "endpoint_is_placeholder": true,
+        "front": "bridge-es.jmrp.io",
+        "observations": 1,
+        "successes": 0
+      },
+      {
+        "classification": "unreachable_from_relay",
         "endpoint_is_placeholder": false,
         "front": "bridge.64-83-2-102.sslip.io",
         "observations": 1,
@@ -532,7 +539,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": true,
+        "endpoint_is_placeholder": false,
         "front": "bridge.looff.net",
         "observations": 1,
         "successes": 0
@@ -756,7 +763,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
+        "endpoint_is_placeholder": true,
         "front": "cdn.grapejam.de",
         "observations": 1,
         "successes": 0
@@ -1302,7 +1309,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
+        "endpoint_is_placeholder": true,
         "front": "hhynz.maledict.me",
         "observations": 1,
         "successes": 0
@@ -1708,7 +1715,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
+        "endpoint_is_placeholder": true,
         "front": "nl.808.re",
         "observations": 1,
         "successes": 0
@@ -1732,13 +1739,6 @@
         "endpoint_is_placeholder": false,
         "front": "notalot.org",
         "observations": 3,
-        "successes": 0
-      },
-      {
-        "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
-        "front": "nothing.localenby.is",
-        "observations": 1,
         "successes": 0
       },
       {
@@ -1841,14 +1841,14 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
+        "endpoint_is_placeholder": true,
         "front": "pl.808.re",
         "observations": 1,
         "successes": 0
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
+        "endpoint_is_placeholder": true,
         "front": "pl2.808.re",
         "observations": 1,
         "successes": 0
@@ -2283,6 +2283,13 @@
       {
         "classification": "unreachable_from_relay",
         "endpoint_is_placeholder": false,
+        "front": "tor.jmrp.io",
+        "observations": 1,
+        "successes": 0
+      },
+      {
+        "classification": "unreachable_from_relay",
+        "endpoint_is_placeholder": false,
         "front": "tor.kwe-private.net",
         "observations": 1,
         "successes": 0
@@ -2438,13 +2445,6 @@
         "classification": "unreachable_from_relay",
         "endpoint_is_placeholder": true,
         "front": "walabywoo.com",
-        "observations": 1,
-        "successes": 0
-      },
-      {
-        "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
-        "front": "web.localenby.is",
         "observations": 1,
         "successes": 0
       },
@@ -2771,7 +2771,7 @@
         "successes": 0
       }
     ],
-    "fronts_with_placeholder_endpoints": 174,
+    "fronts_with_placeholder_endpoints": 180,
     "generated_by": "webtunnel_v2::front_health_advisory",
     "lines_examined": 425,
     "summary": {
