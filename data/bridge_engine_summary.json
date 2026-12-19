@@ -1,6 +1,6 @@
 {
-  "active_fresh_verified_count": 693,
-  "active_state_count": 693,
+  "active_fresh_verified_count": 1271,
+  "active_state_count": 1271,
   "auth_token_configured": true,
   "backtest_verification": {
     "false_negative_rate": 0.0,
@@ -11,72 +11,87 @@
     "unhealed_quarantine_escapes": 0
   },
   "diverse_selected_count": 150,
-  "elapsed_ms": 2309,
+  "elapsed_ms": 2095051,
   "engine_version": "4.1.0",
   "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",
   "four_hour_reprobe_due_count": 120,
   "four_hour_sla_demoted_count": 0,
-  "generated_at": "2026-12-19T20:45:10.459222861+00:00",
+  "generated_at": "2026-12-19T23:10:59.939425665+00:00",
   "live_round": {
-    "ran": false,
-    "requested": false
+    "apply": {
+      "blackout_transports": [],
+      "demoted_or_quarantined": 36,
+      "demotions_frozen": false,
+      "failed_real": 416,
+      "fully_verified": 784,
+      "live_tor": 1200,
+      "live_transport_only": 0,
+      "promoted_to_active": 579,
+      "proofs_total": 1200,
+      "released_to_probation": 17,
+      "unavailable": 0
+    },
+    "candidates_selected": 1200,
+    "deadline_hit": false,
+    "final_worker_limit": 12,
+    "ran": true,
+    "requested": true,
+    "selection_reasons": {
+      "ExitGate": 422,
+      "Probation": 1,
+      "StaleActive": 180,
+      "Suspect": 597
+    },
+    "skipped_unsupported_transport": 0,
+    "supported_transports": [
+      "vanilla",
+      "obfs4",
+      "snowflake",
+      "webtunnel"
+    ],
+    "tor_version": "Tor version 0.4.9.11."
   },
   "min_probe_spacing_secs": 1800,
   "ml_model": {
-    "rolling_brier_score": 0.00035873701264859965,
-    "training_steps": 99579,
+    "rolling_brier_score": 0.004541596049780712,
+    "training_steps": 100779,
     "weights_dim": 13
   },
   "output_audit": {
     "errors": 0,
-    "findings": [
-      {
-        "code": "low_confidence",
-        "detail": "obfs4 86.253.43.34:9003 0D550D0AC9EFF5EB72069FF679520634EC84E915 cert=tvDjR14jmuxneeLajEBU3VOyJARxo2wm/lrCeu/Ddj2HKQOT93SkdaIG6mW2P33YuJnEeg iat-mode=0",
-        "severity": "warning"
-      },
-      {
-        "code": "low_confidence",
-        "detail": "obfs4 80.96.59.152:9130 40F8CDF97CECD4B261025F0DEC1B76FF9A4FB233 cert=11iRwRdGVaGLh3pCdC4ePs40/sdQtUAYtGjdV+yCyRyviftASA+GrSxPNGwI3J9FdMgWUQ iat-mode=0",
-        "severity": "warning"
-      },
-      {
-        "code": "low_confidence",
-        "detail": "webtunnel [2001:db8:4c9a:ffe8:70f8:d5af:a8f1:cf56]:443 DA1ECF055635C1A6ED7F5B5F36296A5E3015CE57 url=https://1axfa6xb.xoomlia.com/6qtxxkjw/ ver=0.0.1",
-        "severity": "warning"
-      }
-    ],
+    "findings": [],
     "ok": true,
     "per_transport": {
       "meek_lite": 4,
       "obfs4": 150,
+      "snowflake": 2,
       "vanilla": 150,
-      "webtunnel": 19
+      "webtunnel": 150
     },
-    "published_total": 323,
-    "warnings": 3
+    "published_total": 456,
+    "warnings": 0
   },
   "published_counts": {
     "meek_lite": 4,
     "obfs4": 150,
-    "snowflake": 0,
+    "snowflake": 2,
     "vanilla": 150,
-    "webtunnel": 19
+    "webtunnel": 150
   },
-  "published_total": 323,
+  "published_total": 456,
   "session_cycling_simulation": {
     "active_phase": "CONNECTED",
     "disconnect_reconnect_cycles": 2,
     "successful_failovers": 2
   },
   "state_distribution": {
-    "ACTIVE": 693,
-    "COOLDOWN_BANNED": 2823,
-    "PROBATION": 8,
-    "QUARANTINE": 430,
-    "SUSPECT": 1070
+    "ACTIVE": 1271,
+    "COOLDOWN_BANNED": 2847,
+    "PROBATION": 25,
+    "QUARANTINE": 397,
+    "SUSPECT": 484
   },
-  "tor_runtime_version": "tor: not-installed (pt: not-installed)",
+  "tor_runtime_version": "Tor version 0.4.9.11. (obfs4proxy-0.0.14)",
   "total_tracked_bridges": 5024,
   "universe_report": {
     "accepted": 4174,
@@ -93,8 +108,8 @@
   "vantage_reachability": {
     "deceptive_middlebox_detected": 0,
     "eligible_half_open_recovery_candidates": 24,
-    "high_confidence_95_admissible": 675,
-    "runner_or_relay_admissible": 693,
+    "high_confidence_95_admissible": 1236,
+    "runner_or_relay_admissible": 1271,
     "vantage_honesty_note": "GithubActionsRunner and CloudflareEdgeWorker verify 3-stage Tor/PT protocol integrity and survival from external vantages; IranOoniVantage reflects censored-ISP observations without fabricating unverified in-country claims."
   }
 }
