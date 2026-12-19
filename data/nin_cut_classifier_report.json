@@ -1273,6 +1273,14 @@
       "transport": "webtunnel"
     },
     {
+      "ip": "2001:db8:360f:d8b6:b255:598a:5a93:e2af",
+      "port": 443,
+      "raw": "webtunnel [2001:db8:360f:d8b6:b255:598a:5a93:e2af]:443 2593F3AB4DE1BC8E8F5DB5474794CE48C76B8B5F url=https://triplebit.nexus/b942c84d7d127928141d1fae ver=0.0.7",
+      "sni": "triplebit.nexus",
+      "tier": "YELLOW",
+      "transport": "webtunnel"
+    },
+    {
       "ip": "2001:db8:365b:caab:1be4:d672:e78e:c09a",
       "port": 443,
       "raw": "webtunnel [2001:db8:365b:caab:1be4:d672:e78e:c09a]:443 5C4499F49EF591BB28F86DC63E48846F8E610764 url=https://mstdn.party/ou8MiapiZahngai6 ver=0.0.2",
@@ -4806,10 +4814,10 @@
     "RED": "obfs4 on non-standard port, vanilla, or bridge with no CDN routing",
     "YELLOW": "WebTunnel via Akamai/Fastly/CloudFront OR obfs4 on port 443"
   },
-  "generated_at": "2026-12-19T07:02:45.280566+00:00",
+  "generated_at": "2026-12-19T09:20:34.633357+00:00",
   "green_count": 101,
   "red_count": 0,
   "scenario": "Complete international internet blackout. Only traffic through Iranian domestic ASNs reachable. GREEN = high confidence reachable, YELLOW = CDN-dependent, RED = blocked.",
-  "total_bridges": 600,
-  "yellow_count": 499
+  "total_bridges": 601,
+  "yellow_count": 500
 }

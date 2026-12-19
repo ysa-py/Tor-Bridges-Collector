@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T07:02:34.795749+00:00",
+  "generated_at": "2026-12-19T09:21:18.670373+00:00",
   "results": [
     {
       "bridge_line": "Bridge meek_lite 192.0.2.105:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedALPN",
@@ -7011,6 +7011,29 @@
     },
     {
       "bridge_line": "webtunnel [2001:db8:3606:d9c5:1fa:bff3:1d62:7465]:443 900844EDD4FCFA9F7CE18C391A777F12FBFE1C1E url=https://wt5.wtqwert.top/asdfasdf1234wt5 ver=0.0.4",
+      "bypass_tier": "STEALTH",
+      "evasion_flags": [
+        "webtunnel_non_cdn_sni",
+        "siam_safe_port"
+      ],
+      "iran_siam_score": 0.8718,
+      "layer_scores": {
+        "L1_packet_length": 1.0,
+        "L2_iat_timing": 0.95,
+        "L3_flow_features": 0.96,
+        "L4_ja3_tls": 0.75,
+        "L5_cert_sni": 0.9,
+        "L6_alpn_anomaly": 0.96,
+        "L7_temporal": 0.95,
+        "L8_as_graph": 0.55
+      },
+      "layers_bypassed": 7,
+      "port": 443,
+      "recommendation": "✅ خوب — از اکثر لایه‌های SIAM عبور می‌کند | Good: bypasses most SIAM layers",
+      "transport": "webtunnel"
+    },
+    {
+      "bridge_line": "webtunnel [2001:db8:360f:d8b6:b255:598a:5a93:e2af]:443 2593F3AB4DE1BC8E8F5DB5474794CE48C76B8B5F url=https://triplebit.nexus/b942c84d7d127928141d1fae ver=0.0.7",
       "bypass_tier": "STEALTH",
       "evasion_flags": [
         "webtunnel_non_cdn_sni",
@@ -34974,6 +34997,29 @@
       "transport": "obfs4"
     },
     {
+      "bridge_line": "obfs4 192.3.118.179:9130 0439E23C2B16F029E086489D645BE961EE44BE6C cert=messwr0ncEg6UbChr/l/Ha4YmmuQ/HNyhBUpe2qSJqv9hTZbUcluXWt/fp3FH+AiM7pudw iat-mode=0",
+      "bypass_tier": "COVERT",
+      "evasion_flags": [
+        "obfs4_no_sni",
+        "obfs4_iat_mode_0_detectable"
+      ],
+      "iran_siam_score": 0.6305,
+      "layer_scores": {
+        "L1_packet_length": 0.75,
+        "L2_iat_timing": 0.55,
+        "L3_flow_features": 0.68,
+        "L4_ja3_tls": 0.75,
+        "L5_cert_sni": 0.6,
+        "L6_alpn_anomaly": 0.65,
+        "L7_temporal": 0.5,
+        "L8_as_graph": 0.55
+      },
+      "layers_bypassed": 2,
+      "port": 9130,
+      "recommendation": "⚠️ obfs4 IAT-0 — پیکربندی iat-mode=2 برای عملکرد بهتر | Add iat-mode=2 for better evasion",
+      "transport": "obfs4"
+    },
+    {
       "bridge_line": "obfs4 192.81.133.9:9443 A0D93CD8FBBED2DCD11F9003306A54B73E91BE72 cert=tD1qPGZtdtBaP/MCkyECofkCI6DaJ1uCsg4ASlKnhBSl/Qk9TmHzghV0hujm8qAxxHLrbQ iat-mode=0",
       "bypass_tier": "COVERT",
       "evasion_flags": [
@@ -60113,6 +60159,29 @@
       "transport": "obfs4"
     },
     {
+      "bridge_line": "obfs4 [2a02:8106:a:b500:2ef0:5dff:fe3b:8c]:8123 E9412A0B19EB519042377976F3C33AA02BA1765D cert=/vqlU9kppJRzt3VOI7nLolRMB+rqMVG/BqRakTqe+8/adfwWzhOGrWhv7kSlfgomym55LA iat-mode=0",
+      "bypass_tier": "COVERT",
+      "evasion_flags": [
+        "obfs4_no_sni",
+        "obfs4_iat_mode_0_detectable"
+      ],
+      "iran_siam_score": 0.6305,
+      "layer_scores": {
+        "L1_packet_length": 0.75,
+        "L2_iat_timing": 0.55,
+        "L3_flow_features": 0.68,
+        "L4_ja3_tls": 0.75,
+        "L5_cert_sni": 0.6,
+        "L6_alpn_anomaly": 0.65,
+        "L7_temporal": 0.5,
+        "L8_as_graph": 0.55
+      },
+      "layers_bypassed": 2,
+      "port": null,
+      "recommendation": "⚠️ obfs4 IAT-0 — پیکربندی iat-mode=2 برای عملکرد بهتر | Add iat-mode=2 for better evasion",
+      "transport": "obfs4"
+    },
+    {
       "bridge_line": "obfs4 [2a02:810d:8911:f300:1e69:7aff:fe6f:7045]:8080 2BA6DC89D09BFFA68947EF5719BFA1DC8E410FF3 cert=wILsetGQVClg0xNK5KWeKYCZJU48I9L+XiS4UVPfi3UQzU14lXuUhnuNiaeMzs2Z3yNfZw iat-mode=0",
       "bypass_tier": "COVERT",
       "evasion_flags": [
@@ -70168,6 +70237,30 @@
     },
     {
       "bridge_line": "obfs4 92.50.99.139:443 85462165126B7393A5D44A9D0B8FFD771DA40E23 cert=xv85884Jo27vHauGWyX8Fh0cnVpfH4inYLkRcsyFkygnl6aJRcDZKp4QDvWQig6jgLzfJg iat-mode=0",
+      "bypass_tier": "COVERT",
+      "evasion_flags": [
+        "obfs4_no_sni",
+        "siam_safe_port",
+        "obfs4_iat_mode_0_detectable"
+      ],
+      "iran_siam_score": 0.6235,
+      "layer_scores": {
+        "L1_packet_length": 0.75,
+        "L2_iat_timing": 0.55,
+        "L3_flow_features": 0.68,
+        "L4_ja3_tls": 0.75,
+        "L5_cert_sni": 0.65,
+        "L6_alpn_anomaly": 0.45,
+        "L7_temporal": 0.5,
+        "L8_as_graph": 0.55
+      },
+      "layers_bypassed": 2,
+      "port": 443,
+      "recommendation": "⚠️ obfs4 IAT-0 — پیکربندی iat-mode=2 برای عملکرد بهتر | Add iat-mode=2 for better evasion",
+      "transport": "obfs4"
+    },
+    {
+      "bridge_line": "obfs4 93.104.171.252:443 31E4223736C8AF4AA343C2C3BF83CEBA3E6A9CA5 cert=Cuf2Twe1GsKhv2ZyGg+sUXRtQnSZZHapLtq8RWyQKbQ/G8cWVRZCrvPpD8dKXiqFsT1tHQ iat-mode=0",
       "bypass_tier": "COVERT",
       "evasion_flags": [
         "obfs4_no_sni",
@@ -90783,6 +90876,26 @@
       "transport": "vanilla"
     },
     {
+      "bridge_line": "Bridge [2a0c:5a82:900c:ad04:be24:11ff:fecc:621c]:8080 06A9826D82330E0D129E9EBB05936F908D698B76",
+      "bypass_tier": "DETECTED",
+      "evasion_flags": [],
+      "iran_siam_score": 0.2171,
+      "layer_scores": {
+        "L1_packet_length": 0.02,
+        "L2_iat_timing": 0.05,
+        "L3_flow_features": 0.04,
+        "L4_ja3_tls": 0.75,
+        "L5_cert_sni": 0.05,
+        "L6_alpn_anomaly": 0.03,
+        "L7_temporal": 0.02,
+        "L8_as_graph": 0.55
+      },
+      "layers_bypassed": 1,
+      "port": null,
+      "recommendation": "🚫 بلاک می‌شود — سیستم SIAM کاملاً تشخیص می‌دهد | Will be blocked by SIAM system",
+      "transport": "vanilla"
+    },
+    {
       "bridge_line": "Bridge [2a0c:5a82:908c:204:be24:11ff:fecc:621c]:8080 06A9826D82330E0D129E9EBB05936F908D698B76",
       "bypass_tier": "DETECTED",
       "evasion_flags": [],
@@ -94629,6 +94742,28 @@
       "transport": "vanilla"
     },
     {
+      "bridge_line": "Bridge 45.74.50.182:9001 00221BC81C79B7EB88F0FE9F3DDF776D1CDE589B",
+      "bypass_tier": "DETECTED",
+      "evasion_flags": [
+        "ngfw_blocked_port"
+      ],
+      "iran_siam_score": 0.2057,
+      "layer_scores": {
+        "L1_packet_length": 0.02,
+        "L2_iat_timing": 0.05,
+        "L3_flow_features": 0.04,
+        "L4_ja3_tls": 0.75,
+        "L5_cert_sni": 0.0,
+        "L6_alpn_anomaly": 0.0,
+        "L7_temporal": 0.02,
+        "L8_as_graph": 0.55
+      },
+      "layers_bypassed": 1,
+      "port": 9001,
+      "recommendation": "🚫 بلاک می‌شود — سیستم SIAM کاملاً تشخیص می‌دهد | Will be blocked by SIAM system",
+      "transport": "vanilla"
+    },
+    {
       "bridge_line": "Bridge 45.74.60.121:9001 00221BC81C79B7EB88F0FE9F3DDF776D1CDE589B",
       "bypass_tier": "DETECTED",
       "evasion_flags": [
@@ -98392,16 +98527,16 @@
     }
   ],
   "tier_summary": {
-    "COVERT": 2185,
-    "DETECTED": 1311,
+    "COVERT": 2188,
+    "DETECTED": 1313,
     "PHANTOM": 117,
-    "STEALTH": 750
+    "STEALTH": 751
   },
-  "total_scored": 4363,
+  "total_scored": 4369,
   "transport_summary": {
-    "obfs4": 2342,
+    "obfs4": 2345,
     "snowflake": 96,
-    "vanilla": 1311,
-    "webtunnel": 614
+    "vanilla": 1313,
+    "webtunnel": 615
   }
 }
