@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-20T14:25:58.939Z",
+  "generatedAt": "2026-12-20T14:32:54.073Z",
   "file": "export/orbot/orbot_iran_antidpi.txt",
   "total": 60,
   "rotationBucket": 2,
   "rotationBuckets": 6,
   "nextRotation": "2026-12-20T15:00:00.000Z",
-  "poolSize": 7872,
+  "poolSize": 7891,
   "perTransport": {
     "obfs4": 30,
     "webtunnel": 27,
@@ -13,8 +13,8 @@
   },
   "top": [
     {
-      "line": "obfs4 8.8.8.8:443 0353110423BB9B89582CC0B9F9056A3F58F74772 cert=aNkBXONEQh1XIVOQpWf9aAtcq5yPXEWq2IJIpNxbR0CXuD5vgEMRDsxXn8SeOivIHU06Fw iat-mode=1",
-      "score": 132.5,
+      "line": "obfs4 144.21.36.128:443 D329FC9B80D73D6B249FCAF00E600399D4F37333 cert=636jw/vhB4uJaCjP8oGeuRLa3s77CYzPTxyE+SX3vevpEJbzt2Mu+saHqvEPJ1E8usWqQQ iat-mode=1",
+      "score": 138.5,
       "bucket": 2,
       "why": [
         "obfs4+15",
@@ -24,19 +24,30 @@
       ]
     },
     {
-      "line": "webtunnel 172.64.80.1:443 1A60FE3FAE97BD5FAE8E8F2E9B94AA697D9467F8 url=https://oldradio.info/9bd85e2a09a7eb00e0d2a542d436fd632143df9e ver=0.0.3",
-      "score": 131.9,
+      "line": "obfs4 185.165.184.227:443 EF53C05CCA4A9A5720C61A7E3469B8989290B988 cert=UB42kBJv+kyrw2/vVYDhrELysQQLWkgpv1jMdMc1Zf52lYonXk+eUgKB60KDaRs2pMfuQg iat-mode=1",
+      "score": 133.5,
       "bucket": 2,
       "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
+        "obfs4+15",
         "port443+12",
         "ipv4+6",
-        "cdn-shielded+10"
+        "pinned-fingerprint+6"
+      ]
+    },
+    {
+      "line": "obfs4 8.8.8.8:443 0353110423BB9B89582CC0B9F9056A3F58F74772 cert=aNkBXONEQh1XIVOQpWf9aAtcq5yPXEWq2IJIpNxbR0CXuD5vgEMRDsxXn8SeOivIHU06Fw iat-mode=1",
+      "score": 133,
+      "bucket": 2,
+      "why": [
+        "obfs4+15",
+        "port443+12",
+        "ipv4+6",
+        "pinned-fingerprint+6"
       ]
     },
     {
       "line": "webtunnel [2001:db8:c9b:bc88:3d6e:1c94:c0e9:b3f9]:443 908AAD3122B6D46E6CD7CE4BE03A6F9491EF4204 url=https://lowkeykick.site/199ea8c3e6efa36c7e56a280838830757b806540 ver=0.0.3",
-      "score": 130.8,
+      "score": 132.6,
       "bucket": 2,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
@@ -47,7 +58,7 @@
     },
     {
       "line": "webtunnel [2001:db8:e304:b158:ed49:cdd9:613c:862e]:443 082B13E0A1E5D8D2585B6C84914B1810B7E884EC url=https://bootstrap.gosuda.org/s33gf0iiidqo9lacdqzbjgy6 ver=0.0.7",
-      "score": 130.8,
+      "score": 132.6,
       "bucket": 2,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
@@ -58,7 +69,18 @@
     },
     {
       "line": "webtunnel [2001:db8:b91b:9b4c:8003:9671:eee:7f0a]:443 B80A80398FDE7F94C6C72F9429D8EA128663B780 url=https://ams1.cryptomeanscryptography.club/x50fjFEcivPj42GQKfOOnyw3 ver=0.0.5",
-      "score": 129.8,
+      "score": 131.6,
+      "bucket": 2,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "pinned-fingerprint+6",
+        "https-url+4"
+      ]
+    },
+    {
+      "line": "webtunnel [2001:db8:5556:4116:7011:c61d:f5bb:fc42]:443 8705A462A7F3AB0EB4548B4A2AD8EEEB1A202C2C url=https://capera.tel/H9AExWAVK0rWaHRuXZ8LZCb6 ver=0.0.3",
+      "score": 131.6,
       "bucket": 2,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
@@ -69,7 +91,7 @@
     },
     {
       "line": "webtunnel [2001:db8:1171:a490:ea16:fbba:e327:8c48]:443 1508F567C54ECF5373CE2EF3BF02C62EEA1B320E url=https://tor.jmrp.eu/7Zkw18j2NWGK9X7PiiPUQRJB ver=0.0.7",
-      "score": 131.1,
+      "score": 131.6,
       "bucket": 2,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
@@ -79,8 +101,8 @@
       ]
     },
     {
-      "line": "webtunnel [2001:db8:5e5b:6b4b:2bf3:6087:e7c5:b7f7]:443 3154681979E1CB737DB4A2D540C63F1B92B03995 url=https://tor1.woodie.dev/BXJGRHc8o82e4XheHZ2FCbeA ver=0.0.4",
-      "score": 130.1,
+      "line": "webtunnel [2001:db8:78c0:7736:3c2c:420f:5b90:24a1]:443 6376573513627076B864E0D46F8F56250B72CE00 url=https://cats.kittyandcorgi.org/Q1xxtYW0JKZgNDbRfwQTpG4M ver=0.0.6",
+      "score": 130.6,
       "bucket": 2,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
@@ -90,19 +112,8 @@
       ]
     },
     {
-      "line": "webtunnel [2001:db8:6281:baa0:afc0:9579:b303:59a7]:443 377CF6FCBFD2E57D0775EA6F2E8D3EF0D8CDD02F url=https://cryptomeanscryptography.club/TfDS3X50Rf3dR5x3Q3vLS25o ver=0.0.3",
-      "score": 130.1,
-      "bucket": 2,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:aeb9:7a97:6e50:b4b3:d886:388b]:443 FCAD64CFACC6E45CF92087436D039BF9EC8B4C75 url=https://bridge.baby/BxAgfOKz0jrrDCfHgLTyQ3d0 ver=0.0.7",
-      "score": 130.1,
+      "line": "webtunnel [2001:db8:5e5b:6b4b:2bf3:6087:e7c5:b7f7]:443 3154681979E1CB737DB4A2D540C63F1B92B03995 url=https://tor1.woodie.dev/BXJGRHc8o82e4XheHZ2FCbeA ver=0.0.3",
+      "score": 130.6,
       "bucket": 2,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
