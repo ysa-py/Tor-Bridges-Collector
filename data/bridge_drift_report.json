@@ -1,6 +1,6 @@
 {
   "advisory_only": true,
-  "generated_at": "2026-12-19T23:06:56.830555888+00:00",
+  "generated_at": "2026-12-20T00:12:03.276397299+00:00",
   "stale_positives": [
     {
       "days_since_last_probe": 0,
@@ -300,16 +300,6 @@
       "probe_failures": 211,
       "probe_successes": 7,
       "raw": "193.189.100.196:443 7C56BA2175839470ACAAB72E045DD6820764B733",
-      "transport": "vanilla"
-    },
-    {
-      "days_since_last_probe": 0,
-      "health_score": 0.05,
-      "last_probe": "2026-12-19T20:41:13.294901+00:00",
-      "lifetime_success_ratio": 0.03211009174311927,
-      "probe_failures": 211,
-      "probe_successes": 7,
-      "raw": "193.189.100.202:443 036EFD2E61DEA3D2FEE59861BA4245E4DE864112",
       "transport": "vanilla"
     },
     {
@@ -3667,8 +3657,8 @@
     "counts": {
       "fronted_unreachable": 44,
       "healthy": 2274,
-      "no_history": 1698,
-      "stale_positive": 366
+      "no_history": 1696,
+      "stale_positive": 365
     },
     "median_drift_evidence_by_class": {
       "fronted_unreachable": 0.05,
@@ -3677,6 +3667,6 @@
       "stale_positive": 0.05
     },
     "note": "drift evidence = collector EWMA health_score (0.8*old + 0.2*outcome, src/tor_collector/storage.rs::record_probe) with lifetime success-ratio fallback; stale_positive = historical successes + currently unreachable + non-fronted transport",
-    "total_records": 4382
+    "total_records": 4379
   }
 }
