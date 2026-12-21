@@ -4,10 +4,10 @@ UseBridges 1
 ClientTransportPlugin obfs4,meek_lite,webtunnel exec /usr/bin/lyrebird
 ClientTransportPlugin snowflake exec /usr/bin/snowflake-client
 # order of preference (best first): snowflake, meek-azure, webtunnel, obfs4, vanilla
-Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478 utls-imitate=hellorandomizedalpn
+Bridge snowflake 192.0.2.33:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic
 Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ front=docs.plesk.com
 Bridge snowflake 192.0.2.3:1 2B280B23E1107BB62ABFC40DDCC816EB173884A7 fingerprint=2B280B23E1107BB62ABFC40DDCC816EB173884A7 url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478,stun:stun.sonetel.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.voys.nl:3478 utls-imitate=hellorandomizedalpn
-Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net
+Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478,stun:stun.sonetel.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.voys.nl:3478 utls-imitate=hellorandomizedalpn
 Bridge meek_lite 192.0.2.48:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedNoALPN
 Bridge meek_lite 192.0.2.45:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedALPN
 Bridge webtunnel [2001:db8:3910:2a6:7a4f:a25:4901:b3e2]:443 BB92AD7BF9814EB63D2143A5A65F1B7F53130F93 url=https://deardrloveagain.com/ebgdSno6z1lIiFWdaNPRmLxR ver=0.0.7
@@ -20,8 +20,8 @@ Bridge webtunnel [2001:db8:788f:1759:9c66:2375:55eb:a161]:443 2949BD7E8393D42D4F
 Bridge webtunnel [2001:db8:70c9:a964:1b3:8e6:ee92:10ac]:443 1FCD447F0A4989180AA712BD232DA154A9D36AAD url=https://tor.6bit.ch/gdM1wm0fInibPokBkUcDPFPL ver=0.0.2
 Bridge webtunnel [2001:db8:96a0:6b96:633:3273:a1d9:f817]:443 46236662AFAC0016C5032C7B3C3C9718EE9C3A9A url=https://btr-static-assets.com/omoic2qckv6gey91xbdd0jmyk8b730ku ver=0.0.7
 Bridge webtunnel [2001:db8:405e:c9f9:57ec:8497:e92f:d85e]:443 AB1ABF33C4CBF293FE2D192D996E46C93D0A8272 url=https://cloud.tidepeers.org/zmwnpGlALiLLI00fbjwsPkJp ver=0.0.7
+Bridge webtunnel [2001:db8:1957:d273:5912:5ff1:1736:59f]:443 2C1196812A276216C0F3C8322F93FD426A712480 url=https://tor.ragster.xyz/webtunnel/4wzt7AxgQuSOBg_C_uvCJChqNN51BVbb6tZI91PYEjQ ver=0.0.7
 Bridge webtunnel [2001:db8:135d:123e:527a:c63b:5eb0:b322]:443 68674E54A17AEB1C9ADE878BBBB46C6975DD3105 url=https://vika7.space/83c1327ea78e32b5d151e872ca123f7858aec2e1 ver=0.0.4
-Bridge webtunnel [2001:db8:46e0:4642:59bd:d891:945d:4290]:443 073738C7ED547406FA3A639388F1E4C58B97E975 url=https://tuxcdn1.b-cdn.net/aey4Hooth5xo ver=0.0.7
 Bridge obfs4 185.177.207.7:51289 CA619878A07B38F70B48F3D9BA985A4C39895376 cert=p9L6+25s8bnfkye1ZxFeAE4mAGY7DH4Gaj7dxngIIzP9BtqrHHwZXdjMK0RVIQ34C7aqZw iat-mode=2
 Bridge obfs4 159.65.195.127:443 540F6DFD567CF049310DFF096437DB96D1AEA5AD cert=nOvCZnCFfV0P9qSg72hn1Xzut06UA4TyliZaA67DOry9lJshtxW/bEmEu6nCCwNe6n28Ng iat-mode=2
 Bridge obfs4 51.195.117.252:443 427FF2AD5691D95B7A0D6590B49D178F7DB19983 cert=eSeF9KyQotLbGuiSL731h5UyLy/i8o6kfVn3rMxwpP4f4EXwr/o0JkII5kQTbIPzCJEYBw iat-mode=1
