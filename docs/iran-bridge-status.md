@@ -1,6 +1,6 @@
 # 🚨 TorShield-IR — Iran Bridge Status Report
 
-**Generated:** `2026-12-21 00:10 UTC`<br>
+**Generated:** `2026-12-21 02:48 UTC`<br>
 **Pipeline:** Python scraper → Go iran_tester → Rust bridge-probe → OONI correlator
 
 ---
@@ -9,11 +9,11 @@
 
 | Metric | Value |
 | :--- | :--- |
-| Total bridges analysed | `4378` |
+| Total bridges analysed | `4383` |
 | Composite score > 0.5 | `0` (0%) |
 | OONI clean (Iran) | `0` |
 | OONI anomaly/blocked | `0` |
-| OONI no data | `4378` |
+| OONI no data | `4383` |
 | Quality gate (≥ 30 %) | `FAIL 🚨` |
 
 ---
