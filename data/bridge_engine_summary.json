@@ -1,5 +1,5 @@
 {
-  "active_fresh_verified_count": 0,
+  "active_fresh_verified_count": 710,
   "active_state_count": 710,
   "auth_token_configured": true,
   "backtest_verification": {
@@ -10,13 +10,13 @@
     "runner_outage_false_quarantines": 0,
     "unhealed_quarantine_escapes": 0
   },
-  "diverse_selected_count": 0,
-  "elapsed_ms": 2575,
+  "diverse_selected_count": 150,
+  "elapsed_ms": 2057,
   "engine_version": "4.1.0",
   "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",
   "four_hour_reprobe_due_count": 120,
   "four_hour_sla_demoted_count": 0,
-  "generated_at": "2026-12-22T10:12:33.044626065+00:00",
+  "generated_at": "2026-12-22T04:03:18.815294355+00:00",
   "live_round": {
     "ran": false,
     "requested": false
@@ -29,20 +29,36 @@
   },
   "output_audit": {
     "errors": 0,
-    "findings": [],
+    "findings": [
+      {
+        "code": "low_confidence",
+        "detail": "webtunnel [2001:db8:99cc:9df:a1e8:59b5:9967:6456]:443 3F6FD4574A9F991E4D21B5EE7719DAE3E3B4004E url=https://bridge.looff.net/C7hlOTk8Rs61alM8aDbwDOqD ver=0.0.4",
+        "severity": "warning"
+      },
+      {
+        "code": "low_confidence",
+        "detail": "webtunnel [2001:db8:4c9a:ffe8:70f8:d5af:a8f1:cf56]:443 DA1ECF055635C1A6ED7F5B5F36296A5E3015CE57 url=https://1axfa6xb.xoomlia.com/6qtxxkjw/ ver=0.0.1",
+        "severity": "warning"
+      }
+    ],
     "ok": true,
-    "per_transport": {},
-    "published_total": 0,
-    "warnings": 0
+    "per_transport": {
+      "meek_lite": 4,
+      "obfs4": 150,
+      "vanilla": 150,
+      "webtunnel": 27
+    },
+    "published_total": 331,
+    "warnings": 2
   },
   "published_counts": {
-    "meek_lite": 0,
-    "obfs4": 0,
+    "meek_lite": 4,
+    "obfs4": 150,
     "snowflake": 0,
-    "vanilla": 0,
-    "webtunnel": 0
+    "vanilla": 150,
+    "webtunnel": 27
   },
-  "published_total": 0,
+  "published_total": 331,
   "session_cycling_simulation": {
     "active_phase": "CONNECTED",
     "disconnect_reconnect_cycles": 2,
@@ -58,16 +74,16 @@
   "tor_runtime_version": "tor: not-installed (pt: not-installed)",
   "total_tracked_bridges": 5042,
   "universe_report": {
-    "accepted": 4191,
+    "accepted": 4188,
     "duplicates_collapsed": 205,
     "healed_known_damage": 16,
-    "history_records": 4399,
+    "history_records": 4396,
     "rejected_by_reason": {
       "url_bad": 3
     },
     "rejected_total": 3
   },
-  "universe_size": 4191,
+  "universe_size": 4188,
   "vantage_note": "runner (datacenter) reachability only; not evidence of reachability from censored ISPs",
   "vantage_reachability": {
     "deceptive_middlebox_detected": 0,
