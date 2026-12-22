@@ -2257,7 +2257,7 @@
     "probe_type": "tor-handshake",
     "rtt_ms": 8.0,
     "source": "handshake-probe",
-    "stage": "S2",
+    "stage": "S3",
     "status": "connected",
     "vantage": {
       "region": null,
@@ -3413,7 +3413,7 @@
     "rtt_ms": 0.0,
     "source": "handshake-probe",
     "stage": "S0",
-    "status": "inconclusive",
+    "status": "error",
     "vantage": {
       "region": null,
       "type": "github_actions_runner"
@@ -3488,51 +3488,6 @@
     "rtt_ms": 366.0,
     "source": "handshake-probe",
     "stage": "S3",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "connection reset during read",
-    "error_class": "obfs4:connection_reset",
-    "line": "obfs4 130.255.77.28:443 10107F30780EEDCAD43DB411F3A631CA66E513F3 cert=RDdOac/79oH6qY5PrBklcQUUaQecpMiJGv3S2ZFOVIYqPkyoHlZJB0nr4S70B+Md7y+sng iat-mode=0",
-    "observed_at": "2026-12-22T17:48:38.974801Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "error",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "HTTP 400 from meek",
-    "error_class": "meek:http_error",
-    "line": "meek_lite 192.0.2.107:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloFirefox_Auto",
-    "observed_at": "2026-12-22T17:48:38.994409Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "error",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
-    "error_class": null,
-    "line": "webtunnel 87.106.107.204:443 A6A5AF5E8410EB76647925F66AB2B5810A2C3791 url=https://wolkewolkewolke.zip/xrCyxOQH6HOe952fVtzKMGDN ver=0.0.4",
-    "observed_at": "2026-12-22T17:48:39.013010Z",
-    "probe_type": "websocket-101",
-    "rtt_ms": 514.0,
-    "source": "handshake-probe",
-    "stage": "S2",
     "status": "connected",
     "vantage": {
       "region": null,
