@@ -1,18 +1,30 @@
 {
-  "direct_tor_end": null,
-  "direct_tor_start": null,
+  "direct_tor_end": {
+    "bootstrap_ms": 39449.710503,
+    "bootstrapped": false,
+    "detail": "bootstrap=50% rounds_ok=0/0 last_error=",
+    "request_ok": false,
+    "tor_version": "Tor version 0.4.9.11."
+  },
+  "direct_tor_start": {
+    "bootstrap_ms": 6533.945766999999,
+    "bootstrapped": true,
+    "detail": "bootstrap=100% rounds_ok=3/3 last_error=",
+    "request_ok": true,
+    "tor_version": "Tor version 0.4.9.11."
+  },
   "final": {
-    "checked_at": "2026-12-21T23:13:11.380173433+00:00",
+    "checked_at": "2026-12-22T02:14:17.632356131+00:00",
     "known_bad_targets_lied": 0,
     "known_bad_targets_tested": 3,
     "known_good_targets_passed": 2,
     "known_good_targets_tested": 2,
-    "quarantine_demotions_frozen": false,
-    "reason": "canary_controls_nominal",
-    "runner_network_healthy": true
+    "quarantine_demotions_frozen": true,
+    "reason": "bracketed_canary_failed(start='canary_controls_nominal', end='direct_tor_control_failed: bootstrap=50% rounds_ok=0/0 last_error=')",
+    "runner_network_healthy": false
   },
   "start": {
-    "checked_at": "2026-12-21T23:13:11.380173433+00:00",
+    "checked_at": "2026-12-22T02:14:17.632356131+00:00",
     "known_bad_targets_lied": 0,
     "known_bad_targets_tested": 3,
     "known_good_targets_passed": 2,
