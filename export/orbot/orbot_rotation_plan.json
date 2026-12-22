@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-22T10:01:46.657Z",
+  "generatedAt": "2026-12-22T10:12:02.035Z",
   "file": "export/orbot/orbot_iran_antidpi.txt",
   "total": 60,
   "rotationBucket": 4,
   "rotationBuckets": 6,
   "nextRotation": "2026-12-22T11:00:00.000Z",
-  "poolSize": 7876,
+  "poolSize": 7872,
   "perTransport": {
     "obfs4": 30,
     "webtunnel": 27,
@@ -15,7 +15,7 @@
   "top": [
     {
       "line": "obfs4 142.189.114.119:443 0DBB397ADC4F8A16C09331EC337197531899ED74 cert=/fGABEVsy165oq5yrI5LNYz198uisjQUeQ9/ecrGbmi+Y/eSB865w1GtT9Md2wKvROHHIQ iat-mode=1",
-      "score": 137.3,
+      "score": 138.3,
       "bucket": 4,
       "why": [
         "obfs4+15",
@@ -26,7 +26,7 @@
     },
     {
       "line": "obfs4 82.223.216.83:443 3F241ED9439D2E92B48B1730BEEED129F1F6E3F3 cert=iwDp/u6mCxaEZp6PW4cVySuscKlpboyJkLl4sxqhjQBLHtTrmrUPpusGdijw7Lq9657CEQ iat-mode=1",
-      "score": 136.8,
+      "score": 137.8,
       "bucket": 4,
       "why": [
         "obfs4+15",
@@ -37,40 +37,18 @@
     },
     {
       "line": "obfs4 8.8.8.8:443 FD48D34D15994641157213D40D5728C1CB31DFC7 cert=sAfrShAsZXxVstotE+Y0dhC3sVsSi77NzTzsrCzA+yr0ZGPCu7zgcVLAb8G7Uda0iLTJmQ iat-mode=1",
-      "score": 132.3,
+      "score": 133.3,
       "bucket": 4,
       "why": [
         "obfs4+15",
         "port443+12",
-        "ipv4+6",
-        "pinned-fingerprint+6"
-      ]
-    },
-    {
-      "line": "webtunnel 104.26.12.124:443 63BC6E53914453BF8C4355082EC907E72E68B7C4 url=https://anoni.net/sgs/lol ver=0.0.3",
-      "score": 131.7,
-      "bucket": 4,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "ipv4+6",
-        "cdn-shielded+10"
-      ]
-    },
-    {
-      "line": "obfs4 138.201.135.248:8443 B936843580813CCE420C4FC545638FC26531DB7B cert=Zk9OeKkdAEtMCy+kL4joLl6UEURZLpHLnzcuf4IuFCy8Hh/Lzb/GME4F0Bvg4xRdY+MMMw iat-mode=1",
-      "score": 131.5,
-      "bucket": 4,
-      "why": [
-        "obfs4+15",
-        "tls-like-port+8",
         "ipv4+6",
         "pinned-fingerprint+6"
       ]
     },
     {
       "line": "webtunnel [2001:db8:14c2:fde6:d1a:a0b:1594:b5d4]:443 9B39F8EFD845D1A89E223F08B887F94F63B7C486 url=https://bridge.64-83-2-102.sslip.io:8443/p/2f8c1d ver=0.0.7",
-      "score": 130.3,
+      "score": 132.9,
       "bucket": 4,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
@@ -80,8 +58,30 @@
       ]
     },
     {
+      "line": "webtunnel 104.26.12.124:443 63BC6E53914453BF8C4355082EC907E72E68B7C4 url=https://anoni.net/sgs/lol ver=0.0.3",
+      "score": 132.6,
+      "bucket": 4,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "ipv4+6",
+        "cdn-shielded+10"
+      ]
+    },
+    {
       "line": "webtunnel [2001:db8:a379:1522:ea89:9c9d:59c8:1d5a]:443 B55A418B4F30181ED304EB2698EE58D283BEE5BF url=https://mirror.sanin.dev/f6VK8vgUKiq3HX6FHdbQpUaa ver=0.0.5",
-      "score": 129.3,
+      "score": 131.9,
+      "bucket": 4,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "pinned-fingerprint+6",
+        "https-url+4"
+      ]
+    },
+    {
+      "line": "webtunnel [2001:db8:eb48:18d1:b5ac:62d0:da55:f164]:443 B9B09EDFAEA3824D6258DB017002899F368C9943 url=https://pablo.iki.fi/H5cdG6c0tO7sDwZgAfBixLZB ver=0.0.6",
+      "score": 130.9,
       "bucket": 4,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
@@ -92,18 +92,7 @@
     },
     {
       "line": "webtunnel [2001:db8:a6c3:bdeb:9876:908f:cbf9:548b]:443 1F5056811B0E123CAD39AD0259F14F2880CA33F0 url=https://freesoftware.cloud/8675309 ver=0.0.4",
-      "score": 128.3,
-      "bucket": 4,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:eb48:18d1:b5ac:62d0:da55:f164]:443 B9B09EDFAEA3824D6258DB017002899F368C9943 url=https://pablo.iki.fi/H5cdG6c0tO7sDwZgAfBixLZB ver=0.0.7",
-      "score": 128.3,
+      "score": 130.9,
       "bucket": 4,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
@@ -114,7 +103,18 @@
     },
     {
       "line": "webtunnel [2001:db8:e026:e32:d3ef:1ddf:4a96:4386]:443 25E15F4A7E69AAF062B8353C4C37DD35D5417837 url=https://app04.oneclickhost.eu/dLHKfx5cEep0SWfJCLQqIBGF ver=0.0.7",
-      "score": 128.3,
+      "score": 130.9,
+      "bucket": 4,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "pinned-fingerprint+6",
+        "https-url+4"
+      ]
+    },
+    {
+      "line": "webtunnel [2001:db8:d7ea:c3e5:5925:60db:6014:415d]:443 018F51ADE643F3AA000EFBE0EC6D38BC904D11BB url=https://l1nch.site/KileSCXUpA6SwALbbLzEcBft ver=0.0.1",
+      "score": 130.9,
       "bucket": 4,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
