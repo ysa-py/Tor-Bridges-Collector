@@ -4,24 +4,24 @@ UseBridges 1
 ClientTransportPlugin obfs4,meek_lite,webtunnel exec /usr/bin/lyrebird
 ClientTransportPlugin snowflake exec /usr/bin/snowflake-client
 # order of preference (best first): snowflake, meek-azure, webtunnel, obfs4, vanilla
-Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=app.datapacket.com,cdn.kde.org,www.phpmyadmin.net ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn
-Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=app.datapacket.com,www.datapacket.com ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.nextcloud.com:3478,stun:stun.bethesda.net:3478,stun:stun.nextcloud.com:443 utls-imitate=hellorandomizedalpn
 Bridge snowflake 192.0.2.6:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://snowflake-broker.torproject.net/ ampcache=https://cdn.ampproject.org/ front=www.google.com ice=stun:stun.antisip.com:3478,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn
+Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=app.datapacket.com,cdn.kde.org,www.phpmyadmin.net ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn
+Bridge snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478,stun:stun.sonetel.net:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.voys.nl:3478 utls-imitate=hellorandomizedalpn
 Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net
-Bridge meek_lite 192.0.2.101:80 url=https://1603026938.rsc.cdn77.org front=cdn.sstatic.net utls=HelloRandomizedALPN
-Bridge meek_lite 192.0.2.90:80 url=https://1603026938.rsc.cdn77.org front=www.cdn77.com utls=HelloChrome_Auto
-Bridge webtunnel [2001:db8:5449:b803:4a10:2231:6891:9f89]:443 37B20E4FF48DC2BB746FBB5887770448600FCDA6 url=https://cdn.labparvum.com/KG7hPiPgnf0fe2VXV8ib17Ti ver=0.0.7
-Bridge webtunnel [2001:db8:555e:9c74:9b1e:e8d4:c28a:e599]:443 16C0A8CE3016FDE82B74FBADD5A9A169EC63DBDF url=https://votedesign.com.de/vHJSR0qRdiXesekmxrdiNxJ8u ver=0.0.5
-Bridge webtunnel [2001:db8:a379:1522:ea89:9c9d:59c8:1d5a]:443 B55A418B4F30181ED304EB2698EE58D283BEE5BF url=https://mirror.sanin.dev/f6VK8vgUKiq3HX6FHdbQpUaa ver=0.0.4
-Bridge webtunnel [2001:db8:35e8:8072:8884:57c1:d6e5:9b69]:443 F7ADBB186B7162DBDBF5FD2C9D84B1222B8BB533 url=https://jefferson.guzmer.org/NKrVpv3SBltc3q15mUzyRK33 ver=0.0.5
+Bridge meek_lite 192.0.2.92:80 url=https://1603026938.rsc.cdn77.org front=www.cdn77.com utls=HelloRandomizedNoALPN
+Bridge meek_lite 192.0.2.89:80 url=https://1603026938.rsc.cdn77.org front=www.cdn77.com utls=HelloRandomizedALPN
+Bridge webtunnel [2001:db8:3910:2a6:7a4f:a25:4901:b3e2]:443 BB92AD7BF9814EB63D2143A5A65F1B7F53130F93 url=https://deardrloveagain.com/ebgdSno6z1lIiFWdaNPRmLxR ver=0.0.7
+Bridge webtunnel [2001:db8:bc04:dcd9:32f5:eeb6:c275:4a87]:443 331633C9159C77524AB35BA9B91E2353C845EB1E url=https://piccadillywebtunnel.duckdns.org/JzwR0TZjIFr270esjw6mZFET ver=0.0.5
 Bridge webtunnel [2001:db8:14b5:ea88:f564:fd68:d681:738c]:443 5886F0FE2B82A317398B036E18DB91B57B5AF815 url=https://catun.privacy-vbox.de/DX5UBIxQy9QGmJBwVdaxE6GV ver=0.0.2
-Bridge webtunnel [2001:db8:be25:9dc:3fe4:9762:447d:5dff]:443 817A99135D9851CB6A6D8F4E01662FDC1C0DEC0E url=https://minecraft.inkthorne.com/jiQjVDLE8fuxqz1889jgk5gM ver=0.0.7
-Bridge webtunnel [2001:db8:312a:3c9f:39b5:9b13:233d:a576]:443 F56C6CC6A0ACDC21A91B39A6553C0DD0B68A2884 url=https://relay.manupawick.men/uzUQruuMWxEDwyn5SS8q7HVd ver=0.0.3
-Bridge webtunnel [2001:db8:788f:1759:9c66:2375:55eb:a161]:443 2949BD7E8393D42D4FE54E64A076F534707B8D81 url=https://cloud.guerrill.art/x80MBIOjwhmelJIGPvP9IbT7 ver=0.0.5
-Bridge webtunnel [2001:db8::1]:443 8838024498816A039FCBBAB14E6F40A0843051FA url=https://example.org/path ver=0.0.1
+Bridge webtunnel [2001:db8:b0a:7f44:1b7a:c4f2:b83e:e090]:443 6A76174186487EF8FDA8CA4A1FE63749A2D14D8C url=https://abbott.anistratov.net/lRuO3HlMzkAWFQsBvQWzeaTL ver=0.0.7
+Bridge webtunnel [2001:db8:5449:b803:4a10:2231:6891:9f89]:443 37B20E4FF48DC2BB746FBB5887770448600FCDA6 url=https://cdn.labparvum.com/KG7hPiPgnf0fe2VXV8ib17Ti ver=0.0.7
+Bridge webtunnel [2001:db8:14c2:fde6:d1a:a0b:1594:b5d4]:443 9B39F8EFD845D1A89E223F08B887F94F63B7C486 url=https://bridge.64-83-2-102.sslip.io:8443/p/2f8c1d ver=0.0.7
 Bridge webtunnel [2001:db8:8240:9b9e:dded:9861:96cb:f4e4]:443 23CD183CD814DB0463D7B953C0A9067CCA9F8E6C url=https://cloudnexus.space/Chahn9yo2aexeitaef8V ver=0.0.1
-Bridge webtunnel [2001:db8:65d8:cb32:d89:173c:98aa:174c]:443 5011BB2F5D4C8F19EC28D65E69A31F29FBF2327D url=https://furry.sundorf.me/smartphone-listing-desc ver=0.0.5
+Bridge webtunnel [2001:db8:be25:9dc:3fe4:9762:447d:5dff]:443 817A99135D9851CB6A6D8F4E01662FDC1C0DEC0E url=https://minecraft.inkthorne.com/jiQjVDLE8fuxqz1889jgk5gM ver=0.0.7
+Bridge webtunnel [2001:db8:37cd:a338:9f04:83cf:bf62:bee7]:443 AB22CEFAD98340A7D8E586423BA56CF75CFD3DE9 url=https://visual.home.kg/js ver=0.0.7
+Bridge webtunnel [2001:db8:788f:1759:9c66:2375:55eb:a161]:443 2949BD7E8393D42D4FE54E64A076F534707B8D81 url=https://cloud.guerrill.art/x80MBIOjwhmelJIGPvP9IbT7 ver=0.0.5
 Bridge webtunnel [2001:db8:8c54:69cc:b47a:76c4:250f:cca6]:443 3711EEA644FA454C87626F7A1386E5773C6E2DE7 url=https://roman.giertychkancelaria.pl/8b9a065c78b1fcb72c6f340dd5cc26db ver=0.0.5
+Bridge webtunnel [2001:db8:2ce3:75bd:2da:f69f:d97a:7874]:443 CFB5DD5A5CC4AAB0435C1C5B27D46C0E2AB54C6E url=https://sexgrueselbox.ch/Tha8Iequ4Goo9ku ver=0.0.7
 Bridge obfs4 212.83.43.74:443 39562501228A4D5E27FCA4C0C81A01EE23AE3EE4 cert=PBwr+S8JTVZo6MPdHnkTwXJPILWADLqfMGoVvhZClMq/Urndyd42BwX9YFJHZnBB3H0XCw iat-mode=1
 Bridge obfs4 185.177.207.196:12196 D8C98EB288BCA8718F9BFCF4752D5BB708EC1C85 cert=eoJNw0o+LmlkiY3KGgjhR68anFmM9kmEv2U1zJ37+PVXQQ9gqzvIDScBVE8agmgfjGtAEQ iat-mode=1
 Bridge obfs4 185.177.207.16:47261 555D0F54EC634EC4C2E49D4D921B4DAE9A1AAE36 cert=p9L6+25s8bnfkye1ZxFeAE4mAGY7DH4Gaj7dxngIIzP9BtqrHHwZXdjMK0RVIQ34C7aqZw iat-mode=2
