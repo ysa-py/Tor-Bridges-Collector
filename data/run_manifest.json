@@ -1,81 +1,489 @@
 {
-  "generated_at": "2026-12-22T11:13:16Z",
   "degraded": false,
   "degraded_reasons": [],
-  "restored_last_known_good": [],
   "files": {
-    "bridge_history.json": {"bytes": 3068139, "lines": 65895, "sha256": "eca24b9e26640a0ab96ca496659ca929e29a29083531367ad9644a4c962efe70"},
-    "bridge_list_for_testing.json": {"bytes": 639333, "lines": 4621, "sha256": "90214cdf53155670fa8cc4fae0d32b526a60467fa7e00b4213407fd606ee53f9"},
-    "bridge_scores.json": {"bytes": 889442, "lines": 18478, "sha256": "0357d222c5d827ed37b86cc65ab9e5d98c2b3c30aeb789d46587631e3ac6f491"},
-    "iran_blocked.txt": {"bytes": 197150, "lines": 1479, "sha256": "e9524f8d965533bd83feecfadcc72e6a0723c3bacc1a6b9387498ffa1f4ee9aa"},
-    "iran_blocked_ipv4_ipv6_all.txt": {"bytes": 197150, "lines": 1479, "sha256": "e9524f8d965533bd83feecfadcc72e6a0723c3bacc1a6b9387498ffa1f4ee9aa"},
-    "iran_likely_working_all.txt": {"bytes": 319568, "lines": 2368, "sha256": "835fd7fc3d04f6a3cb08d7edd653cd1f929ffe317c0b8d86b3443e76ee8898bb"},
-    "iran_likely_working_ipv4_ipv6_all.txt": {"bytes": 319568, "lines": 2368, "sha256": "835fd7fc3d04f6a3cb08d7edd653cd1f929ffe317c0b8d86b3443e76ee8898bb"},
-    "iran_likely_working_nin.txt": {"bytes": 59131, "lines": 326, "sha256": "4526b09be04b5d714fa8a94ae4132413761681b8f37c0963a9ec4629c81889b4"},
-    "iran_likely_working_obfs4.txt": {"bytes": 155801, "lines": 1017, "sha256": "420e6d77b8b6b9d2fea259bfd74fa23bb13fc7b9f61625fa6ab139f3097d9c2a"},
-    "iran_likely_working_snowflake.txt": {"bytes": 27147, "lines": 76, "sha256": "7f3eb69f5487a8590c9b82fe36317b6793f525f8ece4708bd9f498cd170874f0"},
-    "iran_likely_working_vanilla.txt": {"bytes": 37314, "lines": 624, "sha256": "72c11b5d934b713eba491bc970e16034331cba445ae44caec45365198c1d03c6"},
-    "iran_likely_working_webtunnel.txt": {"bytes": 34603, "lines": 260, "sha256": "21d3a73d9c94547a077ee04b9a5dbe85c700b712cd9623264e9e0cb5e1eaf565"},
-    "iran_results.json": {"bytes": 15315937, "lines": 442231, "sha256": "0888351a584bdadb8a4961d46d0c1a236ae8b72cadcb0b39952e1d9a346faec3"},
-    "meek-azure.txt": {"bytes": 6534, "lines": 60, "sha256": "889f4d186709ae9b70440bfcf989161df07509312b7b5c093f95a4340a7d492a"},
-    "meek-azure_72h.txt": {"bytes": 6534, "lines": 60, "sha256": "edce540cd2c66e5d78b77913218518d8c0999c599771da83a3f80a6c54342c62"},
-    "meek-azure_all.txt": {"bytes": 9693, "lines": 88, "sha256": "55e644b0b30361bedf9e1fdccd71569b319ce8b1f28e005315c8f61f5c31d822"},
-    "meek-azure_tested.txt": {"bytes": 6534, "lines": 60, "sha256": "e30a16b2012e77700568b1845b3960d80ee10768ee73fb7b1586da5f1d2d8eeb"},
-    "meek_lite.txt": {"bytes": 6534, "lines": 60, "sha256": "8dff0a5d24e761013b0de9da0a3f1a1f86d62f3b7bdd73f6684deddeefc6ab07"},
-    "meek_lite_72h.txt": {"bytes": 6534, "lines": 60, "sha256": "52906f5c6a8df709cd0a883b413b97ad657b11bf2789fcbf96af038e866b9f2d"},
-    "meek_lite_72h_ipv4.txt": {"bytes": 6534, "lines": 60, "sha256": "9d58814b4b453f31170a3daac39a41b6746c85b4b4702fc834968eafb5e9795e"},
-    "meek_lite_72h_ipv6.txt": {"bytes": 7066, "lines": 64, "sha256": "dfb146367c2e2e2714d3d94a078953b175d7a713824bed4504f2556e0ea0b90a"},
-    "meek_lite_ipv4.txt": {"bytes": 6534, "lines": 60, "sha256": "ab385f0722f26713601fb8b5aa8b12e431ce6279ee9528eaaa79ee83a3cd83e1"},
-    "meek_lite_ipv4_ipv6_all.txt": {"bytes": 9693, "lines": 88, "sha256": "89baf4aed7d3b70f62f957e3d02f4ca51304d9be131500dbc741ba77deef28b1"},
-    "meek_lite_ipv6.txt": {"bytes": 7066, "lines": 64, "sha256": "16acb48de8a817204a77384e71758f5229d2cf9ffcdeffb0f55d6bc86621e53e"},
-    "meek_lite_ipv6_tested.txt": {"bytes": 7066, "lines": 64, "sha256": "461dab4114a57d1ac0aa4d52b46746e02aef20fdce3ac827c1db2d6982870231"},
-    "meek_lite_tested.txt": {"bytes": 6534, "lines": 60, "sha256": "7dff8c0caac92f6c208bc0702e4e012a3653b36c75f921a2ec47628f6e083c9e"},
-    "obfs4.txt": {"bytes": 1250412, "lines": 8161, "sha256": "9d6a73b277bad5a067e2f82e00897fadb41aafa2d8b41fc41ce44538232ffb0a"},
-    "obfs4_72h.txt": {"bytes": 211435, "lines": 1381, "sha256": "4b68a8f76f99834d0c8107ced3a842d017ac9c32b08051c3e18258583644a2c8"},
-    "obfs4_72h_ipv4.txt": {"bytes": 211435, "lines": 1381, "sha256": "86b3ba2c3e4068b4f2c69e39bea3d491088f2c8c163dc05ef61660cd7929a788"},
-    "obfs4_72h_ipv6.txt": {"bytes": 122766, "lines": 720, "sha256": "590adfc92886ae63a5edaa3e319929c1ec98ea5bb604551c8c550d73242c9b09"},
-    "obfs4_ipv4_ipv6_all.txt": {"bytes": 1373178, "lines": 8881, "sha256": "4f87a8154e342e0d4fbd207a22515ac6ea3050bdf86fbaeca34616c0a32cfa8e"},
-    "obfs4_ipv4_tested.txt": {"bytes": 155801, "lines": 1017, "sha256": "105bf84ad5e5740eb2180a79fe7527288d4ec878058bbfc50212f5ac12e11c0b"},
-    "obfs4_ipv6.txt": {"bytes": 122766, "lines": 720, "sha256": "29c5658ac2f6a0ff850e73692feab608c3f2796cf26ec1461d5ae44e33efa5ac"},
-    "obfs4_ipv6_72h.txt": {"bytes": 122766, "lines": 720, "sha256": "590adfc92886ae63a5edaa3e319929c1ec98ea5bb604551c8c550d73242c9b09"},
-    "obfs4_ipv6_tested.txt": {"bytes": 13607, "lines": 80, "sha256": "d819fa3d6022081b240b7c6dfae32775925f89363d394f8ec16b60bb755bf75c"},
-    "obfs4_tested.txt": {"bytes": 155801, "lines": 1017, "sha256": "fb179f6c39e417c1568ecf38073ba6984ba3556921dc4b67b63f3313f3b05c0c"},
-    "snowflak_ipv4_ipv6_all.txt": {"bytes": 36815, "lines": 102, "sha256": "71d6caf1f80011b69a3f016809f6c3a295c440a9447b1d5e6df5226e4d3faaab"},
-    "snowflake.txt": {"bytes": 27147, "lines": 76, "sha256": "4496f1290725ec47139690862d74434168990d484f3d001dcda06d352affe236"},
-    "snowflake_72h.txt": {"bytes": 24289, "lines": 69, "sha256": "df92099754a69c7a2c42587decacf108a66753734d09c911ff549ff36bc8714b"},
-    "snowflake_72h_ipv4.txt": {"bytes": 24289, "lines": 69, "sha256": "97e51a87bd575b4a582a652fde37a167f7dd406cec30fffd006d523ad7d14014"},
-    "snowflake_72h_ipv6.txt": {"bytes": 27236, "lines": 78, "sha256": "a9fafafb670c06eebdc6b6b7b69863bc787dc62b91e0275b8b54b44564a0023f"},
-    "snowflake_ipv4_ipv6_all.txt": {"bytes": 36815, "lines": 102, "sha256": "71d6caf1f80011b69a3f016809f6c3a295c440a9447b1d5e6df5226e4d3faaab"},
-    "snowflake_ipv6.txt": {"bytes": 28968, "lines": 82, "sha256": "fbe119715f5aa71e3fe15a417c3be0f904433833a363a17442f3e1ede65b2f73"},
-    "snowflake_ipv6_tested": {"bytes": 28968, "lines": 82, "sha256": "8383df399a51aa1bb57a0a7cd6dd5e6c5fb0e3370ecab8a5be093c57e6d47e54"},
-    "snowflake_ipv6_tested.txt": {"bytes": 28968, "lines": 82, "sha256": "8383df399a51aa1bb57a0a7cd6dd5e6c5fb0e3370ecab8a5be093c57e6d47e54"},
-    "snowflake_tested.txt": {"bytes": 27147, "lines": 76, "sha256": "e793d4fd9cc56ef1e766010dbfb08591807bb25cac009550e3686f2b90eb3ca2"},
-    "tested_global_obfs4.txt": {"bytes": 155801, "lines": 1017, "sha256": "c5015a8e92f81dd3f952e888521476172de7af850072dff0073bb12c5f99387c"},
-    "tested_global_vanilla.txt": {"bytes": 37314, "lines": 624, "sha256": "58847b3c725744e04e8d321c48f0cdcd6d11eee6202e659121e763739134a42d"},
-    "tested_global_webtunnel.txt": {"bytes": 34603, "lines": 260, "sha256": "21d3a73d9c94547a077ee04b9a5dbe85c700b712cd9623264e9e0cb5e1eaf565"},
-    "vanilla.txt": {"bytes": 170978, "lines": 2853, "sha256": "9f3e2cf0f54f37b63b710b260808b91efe7307716febc9dc6286dc531c9caf10"},
-    "vanilla_72h.txt": {"bytes": 59811, "lines": 997, "sha256": "d0f1de33cb752cd8261e03362227c1ec42a988bee9e91ce00a1f5fea24fe817b"},
-    "vanilla_72h_ipv6.txt": {"bytes": 15055, "lines": 208, "sha256": "9a22163e4edc1aaacb61bf6c57bb136bbdf315bacfd9447745efba852cac238f"},
-    "vanilla_ipv4.txt": {"bytes": 65004, "lines": 1084, "sha256": "df1e664ebc30cc7fe3d3d33b9afb0bca372f107a5afd4913a3ff18a245849011"},
-    "vanilla_ipv4_72h.txt": {"bytes": 59811, "lines": 997, "sha256": "313554cbcf37799b70a1b022cff2dc84f6000390becc25f3b87fa9c132530d61"},
-    "vanilla_ipv4_ipv6_all.txt": {"bytes": 187672, "lines": 3083, "sha256": "9c956cd19f405996a6a9fb77636e23813ac0285f3940a808ef62cdca483f3c4a"},
-    "vanilla_ipv4_tested.txt": {"bytes": 37314, "lines": 624, "sha256": "1bb385839417c36cce066106d1196ab59b5900e2883bb31a17d204ff91a7bbbb"},
-    "vanilla_ipv6.txt": {"bytes": 16694, "lines": 230, "sha256": "a6ad2f41113d06415248251c44b54726cc06a14a017635f98ab1e95561758faf"},
-    "vanilla_ipv6_72h.txt": {"bytes": 15055, "lines": 208, "sha256": "9a22163e4edc1aaacb61bf6c57bb136bbdf315bacfd9447745efba852cac238f"},
-    "vanilla_ipv6_tested.txt": {"bytes": 764, "lines": 10, "sha256": "92f7e62e1a5895d944d5cf71635a57d42bf7ee8e93741d70aacc1386f3634b81"},
-    "vanilla_tested.txt": {"bytes": 37314, "lines": 624, "sha256": "2dfb4f3ef185143e40fabe6ccd02366b3811fa1b851fa6d5f45306d5ba3825b3"},
-    "webtunnel.txt": {"bytes": 33120, "lines": 248, "sha256": "7fa24a8122b3e4942b581c58a50a5e45122112a5588d18634140002825eca47b"},
-    "webtunnel_72h.txt": {"bytes": 24247, "lines": 183, "sha256": "fcaab0272da83be3236dbf7702498f0acdb9e627916072d42a50c4de3d5b9c12"},
-    "webtunnel_72h_ipv4.txt": {"bytes": 24247, "lines": 183, "sha256": "fcaab0272da83be3236dbf7702498f0acdb9e627916072d42a50c4de3d5b9c12"},
-    "webtunnel_72h_ipv6.txt": {"bytes": 52883, "lines": 331, "sha256": "91e55db4df2cf7a30932f9aafadec98c251113a730e7d723903a5114f6b47d28"},
-    "webtunnel_ipv4.txt": {"bytes": 32974, "lines": 247, "sha256": "9855d84bc28508f196906ebae87895fd53d216dc26b8bb524a13a21cbf3cf014"},
-    "webtunnel_ipv4_ipv6_all.txt": {"bytes": 117840, "lines": 767, "sha256": "b25e8a73c140b750248ed049ebc8b73d1bfe1cf79e3769dcefc1101ea4e9f97f"},
-    "webtunnel_ipv4_tested.txt": {"bytes": 32974, "lines": 247, "sha256": "9855d84bc28508f196906ebae87895fd53d216dc26b8bb524a13a21cbf3cf014"},
-    "webtunnel_ipv6.txt": {"bytes": 94813, "lines": 597, "sha256": "5a54832149a24a6699c0f364b9c2ab5faf71cabc8fda29d799172c6dca078a23"},
-    "webtunnel_ipv6_72h.txt": {"bytes": 52883, "lines": 331, "sha256": "91e55db4df2cf7a30932f9aafadec98c251113a730e7d723903a5114f6b47d28"},
-    "webtunnel_ipv6_tested.txt": {"bytes": 53791, "lines": 338, "sha256": "5ab3d8e7fedf88a0949242ffb5a3d6d39f8223532a0d289c1253d00d1b1185be"},
-    "webtunnel_tested.txt": {"bytes": 32974, "lines": 247, "sha256": "9855d84bc28508f196906ebae87895fd53d216dc26b8bb524a13a21cbf3cf014"},
-    "telegram_manifest.json": {"bytes": 29395, "lines": 688, "sha256": "53c011a126f15ea826af4b057b0b614b9479c5bb11c47293a3c463fa8d5b40a1"},
-    "tor_bridges.zip": {"bytes": 5167170, "lines": 18348, "sha256": "8900f8bcfc7449ab36d0dfcbe4ff515767dd26a95f22be47437088c06a1e5b27"}
-  }
+    "bridge_history.json": {
+      "bytes": 3068658,
+      "count": 0,
+      "lines": 0,
+      "sha256": "65012714e562ccb5dc0165c90b00d92ab984e8edf707fea0771cfe7dd2cc6a86"
+    },
+    "bridge_list_for_testing.json": {
+      "bytes": 639400,
+      "count": 0,
+      "lines": 0,
+      "sha256": "4a7b6065cfd4bac72f50a39cd9d816afce65ad9318e771630a6c517fba8207e8"
+    },
+    "bridge_scores.json": {
+      "bytes": 889565,
+      "count": 0,
+      "lines": 0,
+      "sha256": "856e856f238ed1c0a41ff44c06c8c188c3c31fa2fdf20dface68b71c7cc0c8bb"
+    },
+    "iran_blocked.txt": {
+      "bytes": 197150,
+      "count": 1479,
+      "lines": 1479,
+      "sha256": "e9524f8d965533bd83feecfadcc72e6a0723c3bacc1a6b9387498ffa1f4ee9aa"
+    },
+    "iran_blocked_ipv4_ipv6_all.txt": {
+      "bytes": 197150,
+      "count": 1479,
+      "lines": 1479,
+      "sha256": "e9524f8d965533bd83feecfadcc72e6a0723c3bacc1a6b9387498ffa1f4ee9aa"
+    },
+    "iran_likely_working_all.txt": {
+      "bytes": 319630,
+      "count": 2369,
+      "lines": 2369,
+      "sha256": "fc902e8912a230a4926e4d1caafc6fb811565183c80fa8350abdde9ea4e6cf8e"
+    },
+    "iran_likely_working_ipv4_ipv6_all.txt": {
+      "bytes": 319630,
+      "count": 2369,
+      "lines": 2369,
+      "sha256": "fc902e8912a230a4926e4d1caafc6fb811565183c80fa8350abdde9ea4e6cf8e"
+    },
+    "iran_likely_working_nin.txt": {
+      "bytes": 59131,
+      "count": 326,
+      "lines": 326,
+      "sha256": "6d47ea21acde6bffb1427cd975eb3ae9e0ee6b7fae0f07ac2814469c70a9fae6"
+    },
+    "iran_likely_working_obfs4.txt": {
+      "bytes": 155801,
+      "count": 1017,
+      "lines": 1017,
+      "sha256": "bdefd92190c9b6070672130332383ad5e676ff7b8a298df448b4411311c52ed9"
+    },
+    "iran_likely_working_snowflake.txt": {
+      "bytes": 27147,
+      "count": 76,
+      "lines": 76,
+      "sha256": "d05b248b5dde02f0f00a549cc7777b9002e64e0850abb822ae3f4a4c65cc30a8"
+    },
+    "iran_likely_working_vanilla.txt": {
+      "bytes": 37376,
+      "count": 625,
+      "lines": 625,
+      "sha256": "5a27a5a4b76af70334f487fd29478ac16ea77353ad04a0ea9d8890f232ea8a5e"
+    },
+    "iran_likely_working_webtunnel.txt": {
+      "bytes": 34603,
+      "count": 260,
+      "lines": 260,
+      "sha256": "21d3a73d9c94547a077ee04b9a5dbe85c700b712cd9623264e9e0cb5e1eaf565"
+    },
+    "iran_results.json": {
+      "bytes": 15316828,
+      "count": 0,
+      "lines": 0,
+      "sha256": "41554a03e8a3f9bb00a82ceeab6892671e813f7c3b732e9f341fa33c34a8aaeb"
+    },
+    "meek-azure.txt": {
+      "bytes": 6534,
+      "count": 60,
+      "lines": 60,
+      "sha256": "22cd87ffd1e58267f040873e3a7f97ab302ec7a8f2779a2fb4369c1f846c5940"
+    },
+    "meek-azure_72h.txt": {
+      "bytes": 6534,
+      "count": 60,
+      "lines": 60,
+      "sha256": "d2131258736843b86424c801f42855b450b46e2753f5ac3ca46d7deee95a5e58"
+    },
+    "meek-azure_all.txt": {
+      "bytes": 9693,
+      "count": 88,
+      "lines": 88,
+      "sha256": "1b588aae562cc56e899b7287956d16579fc950309d6befbfc8f8c8592251106a"
+    },
+    "meek-azure_tested.txt": {
+      "bytes": 6534,
+      "count": 60,
+      "lines": 60,
+      "sha256": "b081df813e96aaffd7ef5236992810780ac6ee8b4c26118f2817d7c6bc3ab1e4"
+    },
+    "meek_lite.txt": {
+      "bytes": 6534,
+      "count": 60,
+      "lines": 60,
+      "sha256": "7c6108539c8d0dfe68fe08591f0ba234f90289fe2e90378c2dba7e18988e2558"
+    },
+    "meek_lite_72h.txt": {
+      "bytes": 6534,
+      "count": 60,
+      "lines": 60,
+      "sha256": "bae99c4442c001c18978994e331353205c01c11958a796d9ae0c9f19d60a47ff"
+    },
+    "meek_lite_72h_ipv4.txt": {
+      "bytes": 6534,
+      "count": 60,
+      "lines": 60,
+      "sha256": "5b8fe66a8d8f6d429b0bc2c54ad2c34e1ff648fb5c190f6f7fe5dddffabd3614"
+    },
+    "meek_lite_72h_ipv6.txt": {
+      "bytes": 7066,
+      "count": 64,
+      "lines": 64,
+      "sha256": "d37d1a06ee28644c9add67341894455c0df08bf7584ae3922a919d9e9d47e774"
+    },
+    "meek_lite_ipv4.txt": {
+      "bytes": 6534,
+      "count": 60,
+      "lines": 60,
+      "sha256": "26f589ba849d6b17df46e9befc2d78ef3636ad7d1352abcbebb209a8b65d100f"
+    },
+    "meek_lite_ipv4_ipv6_all.txt": {
+      "bytes": 9693,
+      "count": 88,
+      "lines": 88,
+      "sha256": "ae577f2839fbdafae2a21319c0a89c10eb8803fdfbac6db50814fa48276ff756"
+    },
+    "meek_lite_ipv6.txt": {
+      "bytes": 7066,
+      "count": 64,
+      "lines": 64,
+      "sha256": "03fa2083d50d34365237c78d8d5de6cac752d2ff5bab9939922ece26a99fa94e"
+    },
+    "meek_lite_ipv6_tested.txt": {
+      "bytes": 7066,
+      "count": 64,
+      "lines": 64,
+      "sha256": "bbd4cd84173d857c042b978567c0330e6c24b4fa5038772f7edac7f8bef67a80"
+    },
+    "meek_lite_tested.txt": {
+      "bytes": 6534,
+      "count": 60,
+      "lines": 60,
+      "sha256": "12489de53016669ee535c76abfb23b9ebb65c03028cc639630f237cf9966cf19"
+    },
+    "obfs4.txt": {
+      "bytes": 1250412,
+      "count": 8161,
+      "lines": 8161,
+      "sha256": "311b57297c1f85fba51e01b54d36a0e8319e233623cc1db3d4ab16f13ebb87f1"
+    },
+    "obfs4_72h.txt": {
+      "bytes": 211435,
+      "count": 1381,
+      "lines": 1381,
+      "sha256": "ffb442a6caf1f248142f9b52005a5f2c4829cf182bab065d495e2763f50d6c0c"
+    },
+    "obfs4_72h_ipv4.txt": {
+      "bytes": 211435,
+      "count": 1381,
+      "lines": 1381,
+      "sha256": "67d85b69e6e955b5355b1d06f8b22eaf5f9a8873710381b00616822821692118"
+    },
+    "obfs4_72h_ipv6.txt": {
+      "bytes": 122766,
+      "count": 720,
+      "lines": 720,
+      "sha256": "a0a3f14c60288c1b3ff600ca47614f769815834041fcb0e2ae52448bf28a6d2b"
+    },
+    "obfs4_ipv4_ipv6_all.txt": {
+      "bytes": 1373178,
+      "count": 8881,
+      "lines": 8881,
+      "sha256": "521b433fcd90120c1837e42f4d7663ba791506d349e6c89427e83674aedc450d"
+    },
+    "obfs4_ipv4_tested.txt": {
+      "bytes": 155801,
+      "count": 1017,
+      "lines": 1017,
+      "sha256": "8746b724d69e0920babd131991056cd076013204ab9b53be9319df01e3db1864"
+    },
+    "obfs4_ipv6.txt": {
+      "bytes": 122766,
+      "count": 720,
+      "lines": 720,
+      "sha256": "0a71766bc0ac8f9f847fed11e5b3e5a8803230c548caad1c879f6f0ba0849ff4"
+    },
+    "obfs4_ipv6_72h.txt": {
+      "bytes": 122766,
+      "count": 720,
+      "lines": 720,
+      "sha256": "a0a3f14c60288c1b3ff600ca47614f769815834041fcb0e2ae52448bf28a6d2b"
+    },
+    "obfs4_ipv6_tested.txt": {
+      "bytes": 13607,
+      "count": 80,
+      "lines": 80,
+      "sha256": "d819fa3d6022081b240b7c6dfae32775925f89363d394f8ec16b60bb755bf75c"
+    },
+    "obfs4_tested.txt": {
+      "bytes": 155801,
+      "count": 1017,
+      "lines": 1017,
+      "sha256": "f67345f01a4095621b3a7b1e611ef6433e02798766295e90cc82772fcd528435"
+    },
+    "snowflak_ipv4_ipv6_all.txt": {
+      "bytes": 36815,
+      "count": 102,
+      "lines": 102,
+      "sha256": "d95412a1204a652b73ba72621c7d754a60a2d7a623a38f519f4e8900caeb72a5"
+    },
+    "snowflake.txt": {
+      "bytes": 27147,
+      "count": 76,
+      "lines": 76,
+      "sha256": "5ffad8e537e0c44efcadef92ffa816d08f9e48197b0dde6cd466a0e18f25c575"
+    },
+    "snowflake_72h.txt": {
+      "bytes": 24289,
+      "count": 69,
+      "lines": 69,
+      "sha256": "abdc6f904d1ee685f0b41da810ed1f5b2733934ea08eb1802144adc47db537e7"
+    },
+    "snowflake_72h_ipv4.txt": {
+      "bytes": 24289,
+      "count": 69,
+      "lines": 69,
+      "sha256": "fa7f8b95297f63a7db4e64c623726b6e15dd4b695cd28448b86dfd1773ab6ef4"
+    },
+    "snowflake_72h_ipv6.txt": {
+      "bytes": 27236,
+      "count": 78,
+      "lines": 78,
+      "sha256": "47fcbcafc24bb08d241fd500406b0614753ab35665ab80c55f5bae72cf2206e4"
+    },
+    "snowflake_ipv4_ipv6_all.txt": {
+      "bytes": 36815,
+      "count": 102,
+      "lines": 102,
+      "sha256": "d95412a1204a652b73ba72621c7d754a60a2d7a623a38f519f4e8900caeb72a5"
+    },
+    "snowflake_ipv6.txt": {
+      "bytes": 28968,
+      "count": 82,
+      "lines": 82,
+      "sha256": "4d2fc943923a99895725c01f465fd7419dd58cfd352ae51cadaf959206d24525"
+    },
+    "snowflake_ipv6_tested": {
+      "bytes": 28968,
+      "count": 82,
+      "lines": 82,
+      "sha256": "2613f986a34dbef509205ce51e507acda7cdd0ddbd7618b44a9fffb556e7b850"
+    },
+    "snowflake_ipv6_tested.txt": {
+      "bytes": 28968,
+      "count": 82,
+      "lines": 82,
+      "sha256": "2613f986a34dbef509205ce51e507acda7cdd0ddbd7618b44a9fffb556e7b850"
+    },
+    "snowflake_tested.txt": {
+      "bytes": 27147,
+      "count": 76,
+      "lines": 76,
+      "sha256": "64e78dbf14d48b7a4be2efa05eb504665b87d47347419218d3f0e948fed6deca"
+    },
+    "telegram_manifest.json": {
+      "bytes": 29395,
+      "count": 0,
+      "lines": 0,
+      "sha256": "fa593ac35b69496581e6af69f5b742597bdea2180c913f56481ea2afd4885baa"
+    },
+    "tested_global_obfs4.txt": {
+      "bytes": 155801,
+      "count": 1017,
+      "lines": 1017,
+      "sha256": "c3973b0906c09e99c9987f699d6fd9ab3ae93d80e024d1a70ddcd40167ca8c99"
+    },
+    "tested_global_vanilla.txt": {
+      "bytes": 37376,
+      "count": 625,
+      "lines": 625,
+      "sha256": "c7ed2f5a9ad06cf67a349a97b0167e0712a129a7099934ffdc74ee7e17d76b0c"
+    },
+    "tested_global_webtunnel.txt": {
+      "bytes": 34603,
+      "count": 260,
+      "lines": 260,
+      "sha256": "21d3a73d9c94547a077ee04b9a5dbe85c700b712cd9623264e9e0cb5e1eaf565"
+    },
+    "tor_bridges.zip": {
+      "bytes": 5167903,
+      "count": 0,
+      "lines": 0,
+      "sha256": "536dab8b5b969f5ecfc761a0758e1ca94c90ae4224f5c2d9940b6e4aacd2972c"
+    },
+    "vanilla.txt": {
+      "bytes": 171040,
+      "count": 2854,
+      "lines": 2854,
+      "sha256": "7536e78288760e4492a78f7a4af59cea2fc60693289011051acd38e747991dc4"
+    },
+    "vanilla_72h.txt": {
+      "bytes": 59873,
+      "count": 998,
+      "lines": 998,
+      "sha256": "b7e9906491c6f8c022bbcb169d0844ecac9081cdbfd5c6b814633f6fe4d1ffcf"
+    },
+    "vanilla_72h_ipv6.txt": {
+      "bytes": 15055,
+      "count": 208,
+      "lines": 208,
+      "sha256": "c7275947695551255b05c5472867159a6386078f5fcddf49f09303a9c1be0d0a"
+    },
+    "vanilla_ipv4.txt": {
+      "bytes": 65066,
+      "count": 1085,
+      "lines": 1085,
+      "sha256": "98e6f9845daeb1c09c0fb81eeb54baf4b89d0610042ecec77dff7d8b8d0d8ae5"
+    },
+    "vanilla_ipv4_72h.txt": {
+      "bytes": 59873,
+      "count": 998,
+      "lines": 998,
+      "sha256": "c1ede3a5fac601fcf9b4fa6f726e1e076395c1631cb9235098c61dc952616be6"
+    },
+    "vanilla_ipv4_ipv6_all.txt": {
+      "bytes": 187734,
+      "count": 3084,
+      "lines": 3084,
+      "sha256": "8d1c5bf0c2ddc520112cde7f07bed67fb95f78f45975b649c50ab44eda610340"
+    },
+    "vanilla_ipv4_tested.txt": {
+      "bytes": 37376,
+      "count": 625,
+      "lines": 625,
+      "sha256": "66e0f22befa1ca7db6e3b2c5c0b90368c42d5caec67182714bb38d2968dd1dda"
+    },
+    "vanilla_ipv6.txt": {
+      "bytes": 16694,
+      "count": 230,
+      "lines": 230,
+      "sha256": "cb14e3212756e51dbfd837b74dbaba578defde3a9e729d01f75fbf0b6327b29a"
+    },
+    "vanilla_ipv6_72h.txt": {
+      "bytes": 15055,
+      "count": 208,
+      "lines": 208,
+      "sha256": "c7275947695551255b05c5472867159a6386078f5fcddf49f09303a9c1be0d0a"
+    },
+    "vanilla_ipv6_tested.txt": {
+      "bytes": 764,
+      "count": 10,
+      "lines": 10,
+      "sha256": "92f7e62e1a5895d944d5cf71635a57d42bf7ee8e93741d70aacc1386f3634b81"
+    },
+    "vanilla_tested.txt": {
+      "bytes": 37376,
+      "count": 625,
+      "lines": 625,
+      "sha256": "d6899a98d79937977a69f4860adbfadc78e56805c7737293a4f4ac4aec5fbb4f"
+    },
+    "verified_all.txt": {
+      "bytes": 36929,
+      "count": 331,
+      "lines": 331,
+      "sha256": "291674fbf25e3391c72378d279e37509664a6c62b2b0fa690770ec9cf0894bc4"
+    },
+    "verified_bridges.json": {
+      "bytes": 2059789,
+      "count": 0,
+      "lines": 0,
+      "sha256": "dea64f4b9694f17ec3afdebfb8c03c2f2201fd9e40df224200919574cfb3ba38"
+    },
+    "verified_meek_lite.txt": {
+      "bytes": 5051,
+      "count": 39,
+      "lines": 39,
+      "sha256": "344de7c81cc77a3be510e3979e1b86337768b9004b77df15dd06bcf60634f3c7"
+    },
+    "verified_obfs4.txt": {
+      "bytes": 23034,
+      "count": 150,
+      "lines": 150,
+      "sha256": "9af2e0241db28f6fa0d16c312164aa60215eb6a1363b85bac11c39fd6706a453"
+    },
+    "verified_snowflake.txt": {
+      "bytes": 5151,
+      "count": 39,
+      "lines": 39,
+      "sha256": "a0853e7feac1c2c70c68902b0edc7701fc08ea5d8fe7cdf465fc2257eefddc72"
+    },
+    "verified_vanilla.txt": {
+      "bytes": 8994,
+      "count": 150,
+      "lines": 150,
+      "sha256": "650a5a7bfe33cd32f1ea2a0e9430755b9cc760d8489b2cff1d9d982de54c161b"
+    },
+    "verified_webtunnel.txt": {
+      "bytes": 5987,
+      "count": 39,
+      "lines": 39,
+      "sha256": "d56148933e41c2e0a1f002023d729fa286b9b28ac7ab75a553787c59972d5a2c"
+    },
+    "webtunnel.txt": {
+      "bytes": 33120,
+      "count": 248,
+      "lines": 248,
+      "sha256": "7fa24a8122b3e4942b581c58a50a5e45122112a5588d18634140002825eca47b"
+    },
+    "webtunnel_72h.txt": {
+      "bytes": 24247,
+      "count": 183,
+      "lines": 183,
+      "sha256": "fcaab0272da83be3236dbf7702498f0acdb9e627916072d42a50c4de3d5b9c12"
+    },
+    "webtunnel_72h_ipv4.txt": {
+      "bytes": 24247,
+      "count": 183,
+      "lines": 183,
+      "sha256": "fcaab0272da83be3236dbf7702498f0acdb9e627916072d42a50c4de3d5b9c12"
+    },
+    "webtunnel_72h_ipv6.txt": {
+      "bytes": 52883,
+      "count": 331,
+      "lines": 331,
+      "sha256": "a68f7c38c641e295da6a56ab2269082bb63701324ffef6eb613e460bd45e08f5"
+    },
+    "webtunnel_ipv4.txt": {
+      "bytes": 32974,
+      "count": 247,
+      "lines": 247,
+      "sha256": "9855d84bc28508f196906ebae87895fd53d216dc26b8bb524a13a21cbf3cf014"
+    },
+    "webtunnel_ipv4_ipv6_all.txt": {
+      "bytes": 117840,
+      "count": 767,
+      "lines": 767,
+      "sha256": "5e32a30fed4e4115fca5b4b1fddefb7c561484e27d66386f6e24def9fdab6aa9"
+    },
+    "webtunnel_ipv4_tested.txt": {
+      "bytes": 32974,
+      "count": 247,
+      "lines": 247,
+      "sha256": "9855d84bc28508f196906ebae87895fd53d216dc26b8bb524a13a21cbf3cf014"
+    },
+    "webtunnel_ipv6.txt": {
+      "bytes": 94813,
+      "count": 597,
+      "lines": 597,
+      "sha256": "7676cbc8e9edafd840ce7dc1c45cbe12bc77961bfc0f40c9441427d7e5d6db0c"
+    },
+    "webtunnel_ipv6_72h.txt": {
+      "bytes": 52883,
+      "count": 331,
+      "lines": 331,
+      "sha256": "a68f7c38c641e295da6a56ab2269082bb63701324ffef6eb613e460bd45e08f5"
+    },
+    "webtunnel_ipv6_tested.txt": {
+      "bytes": 53791,
+      "count": 338,
+      "lines": 338,
+      "sha256": "230c95d21ee61a89144564b223fe5a7b7cb5c0d698ae57eddd2fc5891f9fb2a0"
+    },
+    "webtunnel_tested.txt": {
+      "bytes": 32974,
+      "count": 247,
+      "lines": 247,
+      "sha256": "9855d84bc28508f196906ebae87895fd53d216dc26b8bb524a13a21cbf3cf014"
+    }
+  },
+  "generated_at": "2026-12-22T11:23:53.402045+00:00",
+  "required_files": 80,
+  "restored_last_known_good": []
 }
