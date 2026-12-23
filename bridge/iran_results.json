@@ -7974,18 +7974,19 @@
       "line": "Bridge 121.110.203.115:443 663CA956519E58543823153A3303C46737395903",
       "ooni_checked": true,
       "port": 443,
-      "tcp_reachable": true,
+      "tcp_reachable": false,
       "test_result": "untested (rate-limited)",
       "test_tier": "untested",
       "tested_at": "2026-12-23T04:16:22.472644279+00:00",
       "transport": "vanilla",
       "verification": {
-        "detail": "I/O error during tls: received fatal alert: UnrecognisedName",
-        "error_class": "vanilla:io_error",
+        "detail": "connection reached the endpoint but its protocol signature was not verified",
+        "error_class": "protocol_response_unverified",
+        "http_status": null,
         "observations": [
           {
-            "detail": "TCP connection established",
-            "error_class": null,
+            "detail": "connection reached the endpoint but its protocol signature was not verified",
+            "error_class": "protocol_response_unverified",
             "http_status": null,
             "observations": [
               {
@@ -7993,25 +7994,25 @@
                 "error_class": "connection_refused",
                 "observed_at": "2026-12-23T04:00:13.685219652Z",
                 "probe_type": "tcp",
-                "rtt_ms": 78.887,
+                "rtt_ms": null,
                 "source": "iran_results",
-                "stage": "S1",
-                "status": "connected",
+                "stage": "S0",
+                "status": "refused",
                 "vantage": {
                   "region": null,
                   "type": "github_actions_runner"
                 }
               },
               {
-                "detail": "TCP connection established",
-                "error_class": null,
+                "detail": "connection reached the endpoint but its protocol signature was not verified",
+                "error_class": "protocol_response_unverified",
                 "http_status": null,
                 "observed_at": "2026-12-23T04:03:59.400Z",
                 "probe_type": "tcp",
                 "rtt_ms": 189,
                 "source": "probe-relay",
                 "stage": "S1",
-                "status": "connected",
+                "status": "inconclusive",
                 "vantage": {
                   "colo": "LAX",
                   "type": "cloudflare_worker"
@@ -8023,35 +8024,21 @@
             "rtt_ms": 189,
             "source": "probe-relay",
             "stage": "S1",
-            "status": "connected",
+            "status": "inconclusive",
             "vantage": {
               "colo": "LAX",
               "type": "cloudflare_worker"
             }
           },
           {
-            "detail": "TCP connection established",
-            "error_class": null,
+            "detail": "connection reached the endpoint but its protocol signature was not verified",
+            "error_class": "protocol_response_unverified",
             "http_status": null,
             "observed_at": "2026-12-23T04:03:59.400Z",
             "probe_type": "tcp",
             "rtt_ms": 189,
             "source": "probe-relay",
             "stage": "S1",
-            "status": "connected",
-            "vantage": {
-              "colo": "IAD",
-              "type": "cloudflare_worker"
-            }
-          },
-          {
-            "detail": "I/O error during tls: received fatal alert: UnrecognisedName",
-            "error_class": "vanilla:io_error",
-            "observed_at": "2026-12-23T03:25:53.918429Z",
-            "probe_type": "none",
-            "rtt_ms": 0.0,
-            "source": "handshake-probe",
-            "stage": "S0",
             "status": "inconclusive",
             "vantage": {
               "colo": "LAX",
@@ -10757,8 +10744,9 @@
       "tested_at": "2026-12-23T04:16:22.472644279+00:00",
       "transport": "vanilla",
       "verification": {
-        "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
+        "detail": "TCP connection established",
         "error_class": null,
+        "http_status": null,
         "observations": [
           {
             "detail": "TCP connection established",
@@ -10819,20 +10807,6 @@
             "vantage": {
               "colo": "LAX",
               "type": "cloudflare_worker"
-            }
-          },
-          {
-            "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
-            "error_class": null,
-            "observed_at": "2026-12-23T03:25:55.074262Z",
-            "probe_type": "tor-handshake",
-            "rtt_ms": 454.0,
-            "source": "handshake-probe",
-            "stage": "S3",
-            "status": "connected",
-            "vantage": {
-              "region": null,
-              "type": "github_actions_runner"
             }
           }
         ],
@@ -11398,8 +11372,9 @@
       "tested_at": "2026-12-23T04:16:22.472644279+00:00",
       "transport": "vanilla",
       "verification": {
-        "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
+        "detail": "TCP connection established",
         "error_class": null,
+        "http_status": null,
         "observations": [
           {
             "detail": "TCP connection established",
@@ -11426,7 +11401,7 @@
                 "http_status": null,
                 "observed_at": "2026-12-23T04:03:59.356Z",
                 "probe_type": "tcp",
-                "rtt_ms": 93,
+                "rtt_ms": 156,
                 "source": "probe-relay",
                 "stage": "S1",
                 "status": "connected",
@@ -11438,7 +11413,7 @@
             ],
             "observed_at": "2026-12-23T04:03:59.356Z",
             "probe_type": "tcp",
-            "rtt_ms": 93,
+            "rtt_ms": 156,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -11453,27 +11428,13 @@
             "http_status": null,
             "observed_at": "2026-12-23T04:03:59.356Z",
             "probe_type": "tcp",
-            "rtt_ms": 93,
+            "rtt_ms": 156,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
             "vantage": {
               "colo": "LAX",
               "type": "cloudflare_worker"
-            }
-          },
-          {
-            "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
-            "error_class": null,
-            "observed_at": "2026-12-23T03:25:56.430854Z",
-            "probe_type": "tor-handshake",
-            "rtt_ms": 337.0,
-            "source": "handshake-probe",
-            "stage": "S3",
-            "status": "connected",
-            "vantage": {
-              "region": null,
-              "type": "github_actions_runner"
             }
           }
         ],
@@ -11515,8 +11476,9 @@
       "tested_at": "2026-12-23T04:16:22.472644279+00:00",
       "transport": "vanilla",
       "verification": {
-        "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
+        "detail": "TCP connection established",
         "error_class": null,
+        "http_status": null,
         "observations": [
           {
             "detail": "TCP connection established",
@@ -11577,20 +11539,6 @@
             "vantage": {
               "colo": "LAX",
               "type": "cloudflare_worker"
-            }
-          },
-          {
-            "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
-            "error_class": null,
-            "observed_at": "2026-12-23T03:25:56.445977Z",
-            "probe_type": "tor-handshake",
-            "rtt_ms": 354.0,
-            "source": "handshake-probe",
-            "stage": "S3",
-            "status": "connected",
-            "vantage": {
-              "region": null,
-              "type": "github_actions_runner"
             }
           }
         ],
@@ -13100,7 +13048,7 @@
       "host": "141.147.54.226",
       "iran_assessment": {
         "checked": true,
-        "queried_at": "2026-12-22T18:22:39.39276816Z",
+        "queried_at": "2026-12-22T23:31:16.816813555Z",
         "source": "ooni_measurements_api",
         "status": "iran_unknown",
         "vantage": {
@@ -13109,113 +13057,7 @@
         }
       },
       "iran_status": "iran_unknown",
-      "line": "Bridge 165.22.240.208:6702 254A5B1978409ED1D80B68751EF483A3E7E33058",
-      "ooni_checked": true,
-      "port": 6702,
-      "tcp_reachable": false,
-      "test_result": "tested_failing",
-      "test_tier": "untested",
-      "tested_at": "2026-12-23T03:07:46.924772105+00:00",
-      "transport": "vanilla",
-      "verification": {
-        "detail": "TCP connection was refused",
-        "error_class": "connection_refused",
-        "observations": [
-          {
-            "detail": "TCP connection was refused",
-            "error_class": "connection_refused",
-            "observations": [
-              {
-                "detail": "TCP connection was refused",
-                "error_class": "connection_refused",
-                "observed_at": "2026-12-23T02:51:29.39230603Z",
-                "probe_type": "tcp",
-                "rtt_ms": null,
-                "source": "iran_results",
-                "stage": "S0",
-                "status": "refused",
-                "vantage": {
-                  "region": null,
-                  "type": "github_actions_runner"
-                }
-              },
-              {
-                "detail": "probe failed before a positive connection stage was recorded",
-                "error_class": "probe_error",
-                "http_status": null,
-                "observed_at": "2026-12-23T02:55:34.297Z",
-                "probe_type": "tcp",
-                "rtt_ms": 241,
-                "source": "probe-relay",
-                "stage": "S0",
-                "status": "error",
-                "vantage": {
-                  "colo": "IAD",
-                  "type": "cloudflare_worker"
-                }
-              }
-            ],
-            "observed_at": "2026-12-23T02:51:29.39230603Z",
-            "probe_type": "tcp",
-            "rtt_ms": null,
-            "source": "iran_results",
-            "stage": "S0",
-            "status": "refused",
-            "vantage": {
-              "region": null,
-              "type": "github_actions_runner"
-            }
-          },
-          {
-            "detail": "probe failed before a positive connection stage was recorded",
-            "error_class": "probe_error",
-            "http_status": null,
-            "observed_at": "2026-12-23T02:55:34.297Z",
-            "probe_type": "tcp",
-            "rtt_ms": 241,
-            "source": "probe-relay",
-            "stage": "S0",
-            "status": "error",
-            "vantage": {
-              "colo": "IAD",
-              "type": "cloudflare_worker"
-            }
-          }
-        ],
-        "observed_at": "2026-12-23T02:51:29.39230603Z",
-        "probe_type": "tcp",
-        "rtt_ms": null,
-        "source": "iran_results",
-        "stage": "S0",
-        "status": "refused",
-        "vantage": {
-          "region": null,
-          "type": "github_actions_runner"
-        }
-      }
-    },
-    {
-      "asn": "AS55720",
-      "asn_country": "MY",
-      "asn_org": "AS55720 Gigabit Hosting Sdn Bhd",
-      "composite_score": 0.6896,
-      "flags": [
-        "iran_dpi_high_risk",
-        "iran_port_high_risk"
-      ],
-      "host": "123.253.34.26",
-      "iran_assessment": {
-        "checked": true,
-        "queried_at": "2026-12-22T18:22:39.399149065Z",
-        "source": "ooni_measurements_api",
-        "status": "iran_unknown",
-        "vantage": {
-          "country": "IR",
-          "type": "ooni_probe"
-        }
-      },
-      "iran_status": "iran_unknown",
-      "line": "Bridge 123.253.34.26:9001 9F3534DDA4865C0A88F3EF84BB5F1E6C35854379",
+      "line": "Bridge 141.147.54.226:9001 02A59412DE589A009369BCBF81E56F0D64B3B464",
       "ooni_checked": true,
       "port": 9001,
       "tcp_reachable": true,
@@ -13981,7 +13823,7 @@
                 "http_status": null,
                 "observed_at": "2026-12-23T04:04:04.713Z",
                 "probe_type": "tcp",
-                "rtt_ms": 1259,
+                "rtt_ms": 167,
                 "source": "probe-relay",
                 "stage": "S1",
                 "status": "connected",
@@ -13993,7 +13835,7 @@
             ],
             "observed_at": "2026-12-23T04:04:04.713Z",
             "probe_type": "tcp",
-            "rtt_ms": 1259,
+            "rtt_ms": 167,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -14008,7 +13850,7 @@
             "http_status": null,
             "observed_at": "2026-12-23T04:04:04.713Z",
             "probe_type": "tcp",
-            "rtt_ms": 1259,
+            "rtt_ms": 167,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -14020,7 +13862,7 @@
         ],
         "observed_at": "2026-12-23T04:04:04.713Z",
         "probe_type": "tcp",
-        "rtt_ms": 1259,
+        "rtt_ms": 167,
         "source": "probe-relay",
         "stage": "S1",
         "status": "connected",
@@ -16927,7 +16769,7 @@
             ],
             "observed_at": "2026-12-23T04:04:26.402Z",
             "probe_type": "tcp",
-            "rtt_ms": 103,
+            "rtt_ms": 180,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -16954,7 +16796,7 @@
         ],
         "observed_at": "2026-12-23T04:04:26.402Z",
         "probe_type": "tcp",
-        "rtt_ms": 103,
+        "rtt_ms": 180,
         "source": "probe-relay",
         "stage": "S1",
         "status": "connected",
@@ -19622,7 +19464,7 @@
                 "error_class": "connection_refused",
                 "observed_at": "2026-12-23T04:00:13.709303739Z",
                 "probe_type": "tcp",
-                "rtt_ms": 92.023,
+                "rtt_ms": null,
                 "source": "iran_results",
                 "stage": "S0",
                 "status": "refused",
@@ -28926,15 +28768,15 @@
                 }
               },
               {
-                "detail": "TCP connection established",
-                "error_class": null,
+                "detail": "TCP connection timed out",
+                "error_class": "tcp_connect_timeout",
                 "http_status": null,
                 "observed_at": "2026-12-23T04:04:36.682Z",
                 "probe_type": "tcp",
-                "rtt_ms": 103,
+                "rtt_ms": 5000,
                 "source": "probe-relay",
-                "stage": "S1",
-                "status": "connected",
+                "stage": "S0",
+                "status": "timeout",
                 "vantage": {
                   "colo": "LAX",
                   "type": "cloudflare_worker"
@@ -28953,15 +28795,15 @@
             }
           },
           {
-            "detail": "TCP connection established",
-            "error_class": null,
+            "detail": "TCP connection timed out",
+            "error_class": "tcp_connect_timeout",
             "http_status": null,
             "observed_at": "2026-12-23T04:04:36.682Z",
             "probe_type": "tcp",
-            "rtt_ms": 103,
+            "rtt_ms": 5000,
             "source": "probe-relay",
-            "stage": "S1",
-            "status": "connected",
+            "stage": "S0",
+            "status": "timeout",
             "vantage": {
               "colo": "LAX",
               "type": "cloudflare_worker"
@@ -51744,7 +51586,7 @@
       "host": "64.65.2.43",
       "iran_assessment": {
         "checked": true,
-        "queried_at": "2026-12-22T18:22:49.814549947Z",
+        "queried_at": "2026-12-22T23:31:32.613385878Z",
         "source": "ooni_measurements_api",
         "status": "iran_unknown",
         "vantage": {
@@ -51753,9 +51595,9 @@
         }
       },
       "iran_status": "iran_unknown",
-      "line": "Bridge 37.120.190.6:1993 CBA653B8678CF7BEF7C2C1BCDCA0807CD449A8AB",
+      "line": "Bridge 64.65.2.43:443 0842C38D6CDA0C9DA41032A43A4F30BF5264E13B",
       "ooni_checked": true,
-      "port": 1993,
+      "port": 443,
       "tcp_reachable": true,
       "test_result": "tcp_reachable_s1",
       "test_tier": "untested",
@@ -51950,7 +51792,7 @@
       "host": "64.65.2.52",
       "iran_assessment": {
         "checked": true,
-        "queried_at": "2026-12-22T18:22:48.579651812Z",
+        "queried_at": "2026-12-22T23:31:32.618479633Z",
         "source": "ooni_measurements_api",
         "status": "iran_unknown",
         "vantage": {
@@ -51959,7 +51801,7 @@
         }
       },
       "iran_status": "iran_unknown",
-      "line": "Bridge 31.220.5.79:443 5F2064CAD903B53C3FF279F954A5ED53FAED08B2",
+      "line": "Bridge 64.65.2.52:443 0844B7152D17D88FD995FE333E1030906D2A5800",
       "ooni_checked": true,
       "port": 443,
       "tcp_reachable": true,
@@ -52578,7 +52420,7 @@
       "host": "64.65.2.99",
       "iran_assessment": {
         "checked": true,
-        "queried_at": "2026-12-22T18:22:50.17992841Z",
+        "queried_at": "2026-12-22T23:31:32.621122489Z",
         "source": "ooni_measurements_api",
         "status": "iran_unknown",
         "vantage": {
@@ -52587,7 +52429,7 @@
         }
       },
       "iran_status": "iran_unknown",
-      "line": "Bridge 37.143.129.92:80 8D4BD2F865181A3215C86C05BEBE6FEDC9B55793",
+      "line": "Bridge 64.65.2.99:443 06AF6584EE7A3F5858A34B3693275B803F0CFBC3",
       "ooni_checked": true,
       "port": 443,
       "tcp_reachable": true,
@@ -52682,7 +52524,7 @@
       "host": "64.65.3.183",
       "iran_assessment": {
         "checked": true,
-        "queried_at": "2026-12-22T23:31:32.700790933Z",
+        "queried_at": "2026-12-22T23:31:32.628755065Z",
         "source": "ooni_measurements_api",
         "status": "iran_unknown",
         "vantage": {
@@ -52691,7 +52533,7 @@
         }
       },
       "iran_status": "iran_unknown",
-      "line": "Bridge 64.65.62.145:443 0040E1791755D340BA8109F4C1849666582CF56C",
+      "line": "Bridge 64.65.3.183:443 04F1D282E89BB79F6A4EFFB033FAB1B0FF8FBC9A",
       "ooni_checked": true,
       "port": 443,
       "tcp_reachable": true,
@@ -52786,7 +52628,7 @@
       "host": "64.65.3.184",
       "iran_assessment": {
         "checked": true,
-        "queried_at": "2026-12-22T18:23:12.69442216Z",
+        "queried_at": "2026-12-22T23:31:32.636543824Z",
         "source": "ooni_measurements_api",
         "status": "iran_unknown",
         "vantage": {
@@ -52795,9 +52637,9 @@
         }
       },
       "iran_status": "iran_unknown",
-      "line": "Bridge 51.195.90.24:9001 4D5FE5401910610B729DC0E224FBDB6D340BFA56",
+      "line": "Bridge 64.65.3.184:443 016E28951F13DE3A82018224B4D0D83F3F741435",
       "ooni_checked": true,
-      "port": 9001,
+      "port": 443,
       "tcp_reachable": true,
       "test_result": "tcp_reachable_s1",
       "test_tier": "untested",
@@ -54897,7 +54739,7 @@
       "iran_status": "iran_unknown",
       "line": "Bridge 51.91.78.120:9001 61FEBC541C11550FCA9B7EA62E981F0C76867BD3",
       "ooni_checked": true,
-      "port": 8443,
+      "port": 9001,
       "tcp_reachable": true,
       "test_result": "tcp_reachable_s1",
       "test_tier": "untested",
@@ -56894,7 +56736,7 @@
       "host": "68.111.152.156",
       "iran_assessment": {
         "checked": true,
-        "queried_at": "2026-12-22T23:31:32.663434251Z",
+        "queried_at": "2026-12-22T23:31:33.454630966Z",
         "source": "ooni_measurements_api",
         "status": "iran_unknown",
         "vantage": {
@@ -56903,9 +56745,9 @@
         }
       },
       "iran_status": "iran_unknown",
-      "line": "Bridge 64.65.3.94:443 0928494DC7121EEB47A5F2AAF3E63F4A13EADF4D",
+      "line": "Bridge 68.111.152.156:9001 06ED2BF9E14782CD18636811919C43885DC08E73",
       "ooni_checked": true,
-      "port": 443,
+      "port": 9001,
       "tcp_reachable": true,
       "test_result": "tcp_reachable_s1",
       "test_tier": "untested",
@@ -57461,7 +57303,7 @@
                 "http_status": null,
                 "observed_at": "2026-12-23T04:05:16.555Z",
                 "probe_type": "tcp",
-                "rtt_ms": 26,
+                "rtt_ms": 81,
                 "source": "probe-relay",
                 "stage": "S1",
                 "status": "connected",
@@ -57473,7 +57315,7 @@
             ],
             "observed_at": "2026-12-23T04:05:16.555Z",
             "probe_type": "tcp",
-            "rtt_ms": 26,
+            "rtt_ms": 81,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -57488,7 +57330,7 @@
             "http_status": null,
             "observed_at": "2026-12-23T04:05:16.555Z",
             "probe_type": "tcp",
-            "rtt_ms": 26,
+            "rtt_ms": 81,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -57500,7 +57342,7 @@
         ],
         "observed_at": "2026-12-23T04:05:16.555Z",
         "probe_type": "tcp",
-        "rtt_ms": 26,
+        "rtt_ms": 81,
         "source": "probe-relay",
         "stage": "S1",
         "status": "connected",
@@ -58283,17 +58125,19 @@
       "ooni_checked": true,
       "port": 9175,
       "tcp_reachable": false,
-      "test_result": "tested_failing",
+      "test_result": "untested (probe error)",
       "test_tier": "untested",
       "tested_at": "2026-12-23T04:16:22.472644279+00:00",
       "transport": "vanilla",
       "verification": {
-        "detail": "TCP connection was refused",
-        "error_class": "connection_refused",
+        "detail": "probe failed before a positive connection stage was recorded",
+        "error_class": "probe_error",
+        "http_status": null,
         "observations": [
           {
-            "detail": "TCP connection was refused",
-            "error_class": "connection_refused",
+            "detail": "probe failed before a positive connection stage was recorded",
+            "error_class": "probe_error",
+            "http_status": null,
             "observations": [
               {
                 "detail": "TCP connection was refused",
@@ -58330,7 +58174,7 @@
             "rtt_ms": 71,
             "source": "probe-relay",
             "stage": "S0",
-            "status": "refused",
+            "status": "error",
             "vantage": {
               "colo": "LAX",
               "type": "cloudflare_worker"
@@ -58357,7 +58201,7 @@
         "rtt_ms": 71,
         "source": "probe-relay",
         "stage": "S0",
-        "status": "refused",
+        "status": "error",
         "vantage": {
           "colo": "LAX",
           "type": "cloudflare_worker"
@@ -59740,7 +59584,7 @@
       "host": "76.228.104.143",
       "iran_assessment": {
         "checked": true,
-        "queried_at": "2026-12-22T23:31:32.678340379Z",
+        "queried_at": "2026-12-22T23:31:35.789953213Z",
         "source": "ooni_measurements_api",
         "status": "iran_unknown",
         "vantage": {
@@ -59749,9 +59593,9 @@
         }
       },
       "iran_status": "iran_unknown",
-      "line": "Bridge 59.167.172.26:9001 0F4982A195FCD8B0133A4DDFF53B5C4F25DBE52F",
+      "line": "Bridge 76.228.104.143:9333 AF2CA04E5F0DB92EC5322564A4FBAE3E6BB71C99",
       "ooni_checked": true,
-      "port": 9001,
+      "port": 9333,
       "tcp_reachable": true,
       "test_result": "tcp_reachable_s1",
       "test_tier": "untested",
@@ -60173,17 +60017,19 @@
       "ooni_checked": true,
       "port": 9001,
       "tcp_reachable": false,
-      "test_result": "tested_failing",
+      "test_result": "untested (probe error)",
       "test_tier": "untested",
       "tested_at": "2026-12-23T04:16:22.472644279+00:00",
       "transport": "vanilla",
       "verification": {
-        "detail": "TCP connection was refused",
-        "error_class": "connection_refused",
+        "detail": "probe failed before a positive connection stage was recorded",
+        "error_class": "probe_error",
+        "http_status": null,
         "observations": [
           {
-            "detail": "TCP connection was refused",
-            "error_class": "connection_refused",
+            "detail": "probe failed before a positive connection stage was recorded",
+            "error_class": "probe_error",
+            "http_status": null,
             "observations": [
               {
                 "detail": "TCP connection was refused",
@@ -60220,7 +60066,7 @@
             "rtt_ms": 174,
             "source": "probe-relay",
             "stage": "S0",
-            "status": "refused",
+            "status": "error",
             "vantage": {
               "colo": "LAX",
               "type": "cloudflare_worker"
@@ -60941,7 +60787,7 @@
                 "http_status": null,
                 "observed_at": "2026-12-23T04:05:28.004Z",
                 "probe_type": "tcp",
-                "rtt_ms": 98,
+                "rtt_ms": 159,
                 "source": "probe-relay",
                 "stage": "S1",
                 "status": "connected",
@@ -60953,7 +60799,7 @@
             ],
             "observed_at": "2026-12-23T04:05:28.004Z",
             "probe_type": "tcp",
-            "rtt_ms": 98,
+            "rtt_ms": 159,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -60968,7 +60814,7 @@
             "http_status": null,
             "observed_at": "2026-12-23T04:05:28.004Z",
             "probe_type": "tcp",
-            "rtt_ms": 98,
+            "rtt_ms": 159,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -60980,7 +60826,7 @@
         ],
         "observed_at": "2026-12-23T04:05:28.004Z",
         "probe_type": "tcp",
-        "rtt_ms": 98,
+        "rtt_ms": 159,
         "source": "probe-relay",
         "stage": "S1",
         "status": "connected",
@@ -64425,7 +64271,7 @@
                 "http_status": null,
                 "observed_at": "2026-12-23T04:05:33.700Z",
                 "probe_type": "tcp",
-                "rtt_ms": 130,
+                "rtt_ms": 193,
                 "source": "probe-relay",
                 "stage": "S0",
                 "status": "error",
@@ -64437,7 +64283,7 @@
             ],
             "observed_at": "2026-12-23T04:05:33.700Z",
             "probe_type": "tcp",
-            "rtt_ms": 130,
+            "rtt_ms": 193,
             "source": "probe-relay",
             "stage": "S0",
             "status": "error",
@@ -64452,7 +64298,7 @@
             "http_status": null,
             "observed_at": "2026-12-23T04:05:33.700Z",
             "probe_type": "tcp",
-            "rtt_ms": 130,
+            "rtt_ms": 193,
             "source": "probe-relay",
             "stage": "S0",
             "status": "error",
@@ -64464,7 +64310,7 @@
         ],
         "observed_at": "2026-12-23T04:05:33.700Z",
         "probe_type": "tcp",
-        "rtt_ms": 130,
+        "rtt_ms": 193,
         "source": "probe-relay",
         "stage": "S0",
         "status": "error",
@@ -64533,7 +64379,7 @@
                 "http_status": null,
                 "observed_at": "2026-12-23T04:05:33.684Z",
                 "probe_type": "tcp",
-                "rtt_ms": 101,
+                "rtt_ms": 177,
                 "source": "probe-relay",
                 "stage": "S1",
                 "status": "connected",
@@ -64545,7 +64391,7 @@
             ],
             "observed_at": "2026-12-23T04:05:33.684Z",
             "probe_type": "tcp",
-            "rtt_ms": 101,
+            "rtt_ms": 177,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -64560,7 +64406,7 @@
             "http_status": null,
             "observed_at": "2026-12-23T04:05:33.684Z",
             "probe_type": "tcp",
-            "rtt_ms": 101,
+            "rtt_ms": 177,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -64572,7 +64418,7 @@
         ],
         "observed_at": "2026-12-23T04:05:33.684Z",
         "probe_type": "tcp",
-        "rtt_ms": 101,
+        "rtt_ms": 177,
         "source": "probe-relay",
         "stage": "S1",
         "status": "connected",
@@ -74605,7 +74451,7 @@
                 "http_status": null,
                 "observed_at": "2026-12-23T04:05:39.455Z",
                 "probe_type": "tcp",
-                "rtt_ms": 119,
+                "rtt_ms": 175,
                 "source": "probe-relay",
                 "stage": "S0",
                 "status": "error",
@@ -74617,7 +74463,7 @@
             ],
             "observed_at": "2026-12-23T04:05:39.455Z",
             "probe_type": "tcp",
-            "rtt_ms": 119,
+            "rtt_ms": 175,
             "source": "probe-relay",
             "stage": "S0",
             "status": "error",
@@ -74632,7 +74478,7 @@
             "http_status": null,
             "observed_at": "2026-12-23T04:05:39.455Z",
             "probe_type": "tcp",
-            "rtt_ms": 119,
+            "rtt_ms": 175,
             "source": "probe-relay",
             "stage": "S0",
             "status": "error",
@@ -74644,7 +74490,7 @@
         ],
         "observed_at": "2026-12-23T04:05:39.455Z",
         "probe_type": "tcp",
-        "rtt_ms": 119,
+        "rtt_ms": 175,
         "source": "probe-relay",
         "stage": "S0",
         "status": "error",
@@ -75717,7 +75563,7 @@
       "iran_status": "iran_unknown",
       "line": "Bridge 193.151.108.123:9001 E461C11213C5EE01C79C339729D23C9C291C257B",
       "ooni_checked": true,
-      "port": 40093,
+      "port": 9001,
       "tcp_reachable": false,
       "test_result": "untested (tcp timeout)",
       "test_tier": "untested",
@@ -84864,13 +84710,13 @@
       "tested_at": "2026-12-23T04:16:22.472644279+00:00",
       "transport": "vanilla",
       "verification": {
-        "detail": "TCP connection timed out",
-        "error_class": "tcp_connect_timeout",
+        "detail": "probe failed before a positive connection stage was recorded",
+        "error_class": "probe_error",
         "http_status": null,
         "observations": [
           {
-            "detail": "TCP connection timed out",
-            "error_class": "tcp_connect_timeout",
+            "detail": "probe failed before a positive connection stage was recorded",
+            "error_class": "probe_error",
             "http_status": null,
             "observations": [
               {
@@ -264436,205 +264282,9 @@
       "composite_score": 0.2964,
       "host": "45.39.190.102",
       "iran_status": "iran_unknown",
-      "line": "obfs4 89.234.140.172:9003 39C29EE2B5D3AB87701ED139139C658273BEE191 cert=WdkZ9ft4N40vM7Ai3mz71BVMUyTuBdj1lZpL+aWBj56JdUuZ87plQ5hR7G5xoj0c8mgIPw iat-mode=0",
+      "line": "obfs4 45.39.190.102:4400 FB9DF60962E66929B4C6ABB564F94D038527219B cert=aLRXS6DO7zIhLBcpbZPRhBFpU9DztyQV4A+3svel+2Z2DZ5quoRnjZNtCyrAwQCjy4W3Qw iat-mode=0",
       "ooni_checked": false,
-      "port": 9003,
-      "tcp_reachable": true,
-      "test_result": "tcp_reachable_s1",
-      "test_tier": "untested",
-      "tested_at": "2026-12-23T03:07:46.924772105+00:00",
-      "transport": "obfs4",
-      "verification": {
-        "detail": "TCP connection established",
-        "error_class": null,
-        "http_status": null,
-        "observations": [
-          {
-            "detail": "TCP connection established",
-            "error_class": null,
-            "http_status": null,
-            "observations": [
-              {
-                "detail": "TCP connection established; no transport handshake was performed",
-                "error_class": "",
-                "observed_at": "2026-12-23T02:53:04.733983332Z",
-                "probe_type": "tcp",
-                "rtt_ms": 123.242,
-                "source": "iran_results",
-                "stage": "S1",
-                "status": "connected",
-                "vantage": {
-                  "region": null,
-                  "type": "github_actions_runner"
-                }
-              },
-              {
-                "detail": "TCP connection established",
-                "error_class": null,
-                "http_status": null,
-                "observed_at": "2026-12-23T03:00:40.067Z",
-                "probe_type": "tcp",
-                "rtt_ms": 112,
-                "source": "probe-relay",
-                "stage": "S1",
-                "status": "connected",
-                "vantage": {
-                  "colo": "IAD",
-                  "type": "cloudflare_worker"
-                }
-              }
-            ],
-            "observed_at": "2026-12-23T03:00:40.067Z",
-            "probe_type": "tcp",
-            "rtt_ms": 112,
-            "source": "probe-relay",
-            "stage": "S1",
-            "status": "connected",
-            "vantage": {
-              "colo": "IAD",
-              "type": "cloudflare_worker"
-            }
-          },
-          {
-            "detail": "TCP connection established",
-            "error_class": null,
-            "http_status": null,
-            "observed_at": "2026-12-23T03:00:40.067Z",
-            "probe_type": "tcp",
-            "rtt_ms": 112,
-            "source": "probe-relay",
-            "stage": "S1",
-            "status": "connected",
-            "vantage": {
-              "colo": "IAD",
-              "type": "cloudflare_worker"
-            }
-          }
-        ],
-        "observed_at": "2026-12-23T03:00:40.067Z",
-        "probe_type": "tcp",
-        "rtt_ms": 112,
-        "source": "probe-relay",
-        "stage": "S1",
-        "status": "connected",
-        "vantage": {
-          "colo": "IAD",
-          "type": "cloudflare_worker"
-        }
-      }
-    },
-    {
-      "composite_score": 0.084,
-      "flags": [
-        "iran_dpi_high_risk",
-        "iran_port_high_risk"
-      ],
-      "host": "2a0b:f4c2::18",
-      "iran_assessment": {
-        "checked": true,
-        "queried_at": "2026-12-23T02:52:04.744681615Z",
-        "source": "ooni_measurements_api",
-        "status": "iran_unknown",
-        "vantage": {
-          "country": "IR",
-          "type": "ooni_probe"
-        }
-      },
-      "iran_status": "iran_unknown",
-      "line": "Bridge [2a0b:f4c2::18]:9001 08D62283728A0E004F9B893B71BB24C70AF52A74",
-      "ooni_checked": true,
-      "port": 9001,
-      "tcp_reachable": false,
-      "test_result": "untested (probe error)",
-      "test_tier": "untested",
-      "tested_at": "2026-12-23T03:07:46.924772105+00:00",
-      "transport": "vanilla",
-      "verification": {
-        "detail": "probe failed before a positive connection stage was recorded",
-        "error_class": "probe_error",
-        "http_status": null,
-        "observations": [
-          {
-            "detail": "probe failed before a positive connection stage was recorded",
-            "error_class": "probe_error",
-            "http_status": null,
-            "observations": [
-              {
-                "detail": "TCP connection failed",
-                "error_class": "tcp_connect_error",
-                "observed_at": "2026-12-23T02:52:04.744665876Z",
-                "probe_type": "tcp",
-                "rtt_ms": null,
-                "source": "iran_results",
-                "stage": "S0",
-                "status": "error",
-                "vantage": {
-                  "region": null,
-                  "type": "github_actions_runner"
-                }
-              },
-              {
-                "detail": "probe failed before a positive connection stage was recorded",
-                "error_class": "probe_error",
-                "http_status": null,
-                "observed_at": "2026-12-23T02:57:24.646Z",
-                "probe_type": "tcp",
-                "rtt_ms": 4,
-                "source": "probe-relay",
-                "stage": "S0",
-                "status": "error",
-                "vantage": {
-                  "colo": "IAD",
-                  "type": "cloudflare_worker"
-                }
-              }
-            ],
-            "observed_at": "2026-12-23T02:57:24.646Z",
-            "probe_type": "tcp",
-            "rtt_ms": 4,
-            "source": "probe-relay",
-            "stage": "S0",
-            "status": "error",
-            "vantage": {
-              "colo": "IAD",
-              "type": "cloudflare_worker"
-            }
-          },
-          {
-            "detail": "probe failed before a positive connection stage was recorded",
-            "error_class": "probe_error",
-            "http_status": null,
-            "observed_at": "2026-12-23T02:57:24.646Z",
-            "probe_type": "tcp",
-            "rtt_ms": 4,
-            "source": "probe-relay",
-            "stage": "S0",
-            "status": "error",
-            "vantage": {
-              "colo": "IAD",
-              "type": "cloudflare_worker"
-            }
-          }
-        ],
-        "observed_at": "2026-12-23T02:57:24.646Z",
-        "probe_type": "tcp",
-        "rtt_ms": 4,
-        "source": "probe-relay",
-        "stage": "S0",
-        "status": "error",
-        "vantage": {
-          "colo": "IAD",
-          "type": "cloudflare_worker"
-        }
-      }
-    },
-    {
-      "composite_score": 0.2578,
-      "host": "43.163.203.83",
-      "iran_status": "iran_unknown",
-      "line": "obfs4 43.163.203.83:9051 F8F8601BD5546B8E1429BBF6FA9A1270CE907D54 cert=RZoeLXsxF0PSsX1adPSB9ibPFyYd9MVrM7YkpsQCeSaQ7VwFbatlHnn7otUY4YWpTNwjYA iat-mode=0",
-      "ooni_checked": false,
-      "port": 9051,
+      "port": 4400,
       "tcp_reachable": false,
       "test_result": "untested (tcp timeout)",
       "test_tier": "untested",
@@ -267135,22 +266785,22 @@
       "composite_score": 0.2769,
       "host": "45.9.2.234",
       "iran_status": "iran_unknown",
-      "line": "obfs4 91.134.138.86:56757 9714559A2B2BEC75B38D9041228E7B173720B930 cert=IfxX+TPURGGL5U3YNO9G8/07YHJjdKfIUHj+I8alHc/92+G/t4YpfQExe9xO+IbNTcnBAA iat-mode=0",
+      "line": "obfs4 45.9.2.234:29323 B93BAE4F17CEACD9E491920C5D283C0D4C3D6D3D cert=p+n8+6mTYmEMpFy+rDuQSyNy4X5pxarA9MzDknqk+WAukqpVa+uE0JJymTK8b8wSyK5pJw iat-mode=0",
       "ooni_checked": false,
-      "port": 56757,
-      "tcp_reachable": true,
-      "test_result": "tcp_reachable_s1",
+      "port": 29323,
+      "tcp_reachable": false,
+      "test_result": "untested (tcp timeout)",
       "test_tier": "untested",
       "tested_at": "2026-12-23T04:16:22.472644279+00:00",
       "transport": "obfs4",
       "verification": {
-        "detail": "TCP connection established",
-        "error_class": null,
+        "detail": "TCP connection timed out",
+        "error_class": "tcp_connect_timeout",
         "http_status": null,
         "observations": [
           {
-            "detail": "TCP connection established",
-            "error_class": null,
+            "detail": "TCP connection timed out",
+            "error_class": "tcp_connect_timeout",
             "http_status": null,
             "observations": [
               {
@@ -267158,25 +266808,25 @@
                 "error_class": "tcp_connect_timeout",
                 "observed_at": "2026-12-23T04:01:50.100053329Z",
                 "probe_type": "tcp",
-                "rtt_ms": 86.82,
+                "rtt_ms": null,
                 "source": "iran_results",
-                "stage": "S1",
-                "status": "connected",
+                "stage": "S0",
+                "status": "timeout",
                 "vantage": {
                   "region": null,
                   "type": "github_actions_runner"
                 }
               },
               {
-                "detail": "TCP connection established",
-                "error_class": null,
+                "detail": "TCP connection timed out",
+                "error_class": "tcp_connect_timeout",
                 "http_status": null,
                 "observed_at": "2026-12-23T04:08:07.773Z",
                 "probe_type": "tcp",
-                "rtt_ms": 94,
+                "rtt_ms": 5000,
                 "source": "probe-relay",
-                "stage": "S1",
-                "status": "connected",
+                "stage": "S0",
+                "status": "timeout",
                 "vantage": {
                   "colo": "SJC",
                   "type": "cloudflare_worker"
@@ -267185,25 +266835,25 @@
             ],
             "observed_at": "2026-12-23T04:08:07.773Z",
             "probe_type": "tcp",
-            "rtt_ms": 94,
+            "rtt_ms": 5000,
             "source": "probe-relay",
-            "stage": "S1",
-            "status": "connected",
+            "stage": "S0",
+            "status": "timeout",
             "vantage": {
               "colo": "SJC",
               "type": "cloudflare_worker"
             }
           },
           {
-            "detail": "TCP connection established",
-            "error_class": null,
+            "detail": "TCP connection timed out",
+            "error_class": "tcp_connect_timeout",
             "http_status": null,
             "observed_at": "2026-12-23T04:08:07.773Z",
             "probe_type": "tcp",
-            "rtt_ms": 94,
+            "rtt_ms": 5000,
             "source": "probe-relay",
-            "stage": "S1",
-            "status": "connected",
+            "stage": "S0",
+            "status": "timeout",
             "vantage": {
               "colo": "SJC",
               "type": "cloudflare_worker"
@@ -267212,10 +266862,10 @@
         ],
         "observed_at": "2026-12-23T04:08:07.773Z",
         "probe_type": "tcp",
-        "rtt_ms": 94,
+        "rtt_ms": 5000,
         "source": "probe-relay",
-        "stage": "S1",
-        "status": "connected",
+        "stage": "S0",
+        "status": "timeout",
         "vantage": {
           "colo": "SJC",
           "type": "cloudflare_worker"
@@ -271016,7 +270666,7 @@
             ],
             "observed_at": "2026-12-23T04:09:35.943Z",
             "probe_type": "tcp",
-            "rtt_ms": 127,
+            "rtt_ms": 164,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -271043,7 +270693,7 @@
         ],
         "observed_at": "2026-12-23T04:09:35.943Z",
         "probe_type": "tcp",
-        "rtt_ms": 127,
+        "rtt_ms": 164,
         "source": "probe-relay",
         "stage": "S1",
         "status": "connected",
@@ -282262,7 +281912,7 @@
       "iran_status": "iran_unknown",
       "line": "obfs4 [2001:41d0:304:200::39fb]:443 A7538425324F65D1BEF812562F1DF32364E07D8B cert=o5k3QHI4Ps4V8kYBKtlw8B9X0kd2ByRjZ//smrGiwUEdICzrDtfudSVibeemtTDyFUo7Iw iat-mode=0",
       "ooni_checked": false,
-      "port": 3786,
+      "port": 443,
       "tcp_reachable": false,
       "test_result": "untested (rate-limited)",
       "test_tier": "untested",
@@ -282444,7 +282094,7 @@
       "iran_status": "iran_unknown",
       "line": "obfs4 [2001:41d0:305:2100::150b]:443 9C168A0C73C1E3CB69C04329A2AACED8BD9B4DDB cert=7thrByFVITPLpA2vfcFpwB/tbUF5cm/cxUnuxXFst0jxA7gzeX27zgP2fgIFyC5U8DKcAg iat-mode=0",
       "ooni_checked": false,
-      "port": 3786,
+      "port": 443,
       "tcp_reachable": false,
       "test_result": "untested (rate-limited)",
       "test_tier": "untested",
@@ -351091,7 +350741,7 @@
                 "http_status": 200,
                 "observed_at": "2026-12-23T04:10:53.218Z",
                 "probe_type": "tls",
-                "rtt_ms": 39,
+                "rtt_ms": 24,
                 "source": "probe-relay",
                 "stage": "S1",
                 "status": "connected",
@@ -351103,7 +350753,7 @@
             ],
             "observed_at": "2026-12-23T04:10:53.218Z",
             "probe_type": "tls",
-            "rtt_ms": 39,
+            "rtt_ms": 24,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -358693,7 +358343,7 @@
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain mstdn.party:443. Generic HTTP response received; no transport handshake was verified.",
       "host": "2001:db8:1f1e:4d2f:321b:6626:823e:c504",
       "iran_status": "iran_unknown",
-      "line": "webtunnel 172.66.156.239:443 4946C9B8410CF59953455C158F957CAB2055A61D url=https://mstdn.party/fooghee7naChifi0 ver=0.0.2",
+      "line": "webtunnel 104.20.26.62:443 4946C9B8410CF59953455C158F957CAB2055A61D url=https://mstdn.party/fooghee7naChifi0 ver=0.0.2",
       "ooni_checked": false,
       "port": 443,
       "probe_method": "websocket-upgrade",
@@ -359241,7 +358891,7 @@
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain 2cold.independentlyreview.com:443. Generic HTTP response received; no transport handshake was verified.",
       "host": "2001:db8:241b:a34e:64af:268f:ba0f:4b65",
       "iran_status": "iran_unknown",
-      "line": "webtunnel 172.67.218.27:443 233ABF8B1A65676DD31A4EE644635FF87D19E171 url=https://2cold.independentlyreview.com/Tor_WebTunnel ver=0.0.1",
+      "line": "webtunnel 104.21.24.91:443 233ABF8B1A65676DD31A4EE644635FF87D19E171 url=https://2cold.independentlyreview.com/Tor_WebTunnel ver=0.0.1",
       "ooni_checked": false,
       "port": 443,
       "probe_method": "websocket-upgrade",
@@ -359817,7 +359467,7 @@
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain n.yogasku.ng:443. Generic HTTP response received; no transport handshake was verified.",
       "host": "2001:db8:2523:f3b1:21e7:c056:2823:b84d",
       "iran_status": "iran_unknown",
-      "line": "webtunnel 104.21.46.176:443 415F2F7017053333BB8AED35EFBF0C0ADF38D24C url=https://n.yogasku.ng/fuckputin ver=0.0.1",
+      "line": "webtunnel 172.67.168.207:443 415F2F7017053333BB8AED35EFBF0C0ADF38D24C url=https://n.yogasku.ng/fuckputin ver=0.0.1",
       "ooni_checked": false,
       "port": 443,
       "probe_method": "websocket-upgrade",
@@ -359852,7 +359502,7 @@
             "http_status": null,
             "observed_at": "2026-12-23T04:11:13.608Z",
             "probe_type": "websocket-101",
-            "rtt_ms": 31,
+            "rtt_ms": 10,
             "source": "probe-relay",
             "stage": "S1",
             "status": "inconclusive",
@@ -362822,7 +362472,7 @@
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain sexgrueselbox.ch:443. HTTP 101 with the canonical `Upgrade: websocket` / `Connection: upgrade` echo was validated (reference webtunnel contract; no Sec-WebSocket-Accept is expected).",
       "host": "2001:db8:2ce3:75bd:2da:f69f:d97a:7874",
       "iran_status": "iran_unknown",
-      "line": "webtunnel 104.21.65.78:443 CFB5DD5A5CC4AAB0435C1C5B27D46C0E2AB54C6E url=https://sexgrueselbox.ch/Tha8Iequ4Goo9ku ver=0.0.3",
+      "line": "webtunnel 172.67.189.101:443 CFB5DD5A5CC4AAB0435C1C5B27D46C0E2AB54C6E url=https://sexgrueselbox.ch/Tha8Iequ4Goo9ku ver=0.0.3",
       "ooni_checked": false,
       "port": 443,
       "probe_method": "websocket-upgrade",
@@ -367435,7 +367085,7 @@
             "error_class": null,
             "observed_at": "2026-12-23T04:34:15.433444Z",
             "probe_type": "websocket-101",
-            "rtt_ms": 461.0,
+            "rtt_ms": 391.0,
             "source": "handshake-probe",
             "stage": "S2",
             "status": "connected",
@@ -369572,7 +369222,7 @@
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain foto.pho.be:443. Generic HTTP response received; no transport handshake was verified.",
       "host": "2001:db8:49e2:b1f1:8193:df4a:5f7d:41b2",
       "iran_status": "iran_unknown",
-      "line": "webtunnel 46.235.225.189:443 D01A87AF2B3C6F664AEBD1C45D9EC3D06FBF48C9 url=https://foto.pho.be/qBctgmXaIUAzfXkQphtCQSTI ver=0.0.1",
+      "line": "webtunnel 93.93.129.174:443 D01A87AF2B3C6F664AEBD1C45D9EC3D06FBF48C9 url=https://foto.pho.be/qBctgmXaIUAzfXkQphtCQSTI ver=0.0.1",
       "ooni_checked": false,
       "port": 443,
       "probe_method": "websocket-upgrade",
@@ -370601,7 +370251,7 @@
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain tor.kwe-private.net:443. HTTP 101 with the canonical `Upgrade: websocket` / `Connection: upgrade` echo was validated (reference webtunnel contract; no Sec-WebSocket-Accept is expected).",
       "host": "2001:db8:4bf5:5825:626a:b253:3a97:7231",
       "iran_status": "iran_unknown",
-      "line": "webtunnel 172.67.199.231:443 4FA98FE9568D850B675CB828B9E84DE2E2B3B45C url=https://tor.kwe-private.net/E45hEt4K3GQCChZ4B7jfrQ2b ver=0.0.4",
+      "line": "webtunnel 104.21.84.251:443 4FA98FE9568D850B675CB828B9E84DE2E2B3B45C url=https://tor.kwe-private.net/E45hEt4K3GQCChZ4B7jfrQ2b ver=0.0.4",
       "ooni_checked": false,
       "port": 443,
       "probe_method": "websocket-upgrade",
@@ -370984,8 +370634,9 @@
         "error_class": "timeout",
         "observations": [
           {
-            "detail": "TCP connect failed: connection timed out",
-            "error_class": "timeout",
+            "detail": "connection reached the endpoint but its protocol signature was not verified",
+            "error_class": "protocol_response_unverified",
+            "http_status": null,
             "observations": [
               {
                 "detail": "TCP connection failed",
@@ -371002,15 +370653,15 @@
                 }
               },
               {
-                "detail": "TLS connection timed out",
-                "error_class": "tls_connect_timeout",
+                "detail": "connection reached the endpoint but its protocol signature was not verified",
+                "error_class": "protocol_response_unverified",
                 "http_status": null,
                 "observed_at": "2026-12-23T04:11:49.686Z",
                 "probe_type": "websocket-101",
                 "rtt_ms": 1381,
                 "source": "probe-relay",
-                "stage": "S0",
-                "status": "timeout",
+                "stage": "S1",
+                "status": "inconclusive",
                 "vantage": {
                   "colo": "SJC",
                   "type": "cloudflare_worker"
@@ -371043,15 +370694,15 @@
             }
           },
           {
-            "detail": "TLS connection timed out",
-            "error_class": "tls_connect_timeout",
+            "detail": "connection reached the endpoint but its protocol signature was not verified",
+            "error_class": "protocol_response_unverified",
             "http_status": null,
             "observed_at": "2026-12-23T04:11:49.686Z",
             "probe_type": "websocket-101",
             "rtt_ms": 1381,
             "source": "probe-relay",
-            "stage": "S0",
-            "status": "timeout",
+            "stage": "S1",
+            "status": "inconclusive",
             "vantage": {
               "colo": "SJC",
               "type": "cloudflare_worker"
@@ -381302,7 +380953,7 @@
                 "http_status": null,
                 "observed_at": "2026-12-23T04:12:10.100Z",
                 "probe_type": "websocket-101",
-                "rtt_ms": 307,
+                "rtt_ms": 555,
                 "source": "probe-relay",
                 "stage": "S1",
                 "status": "inconclusive",
@@ -381314,7 +380965,7 @@
             ],
             "observed_at": "2026-12-23T04:12:10.100Z",
             "probe_type": "websocket-101",
-            "rtt_ms": 307,
+            "rtt_ms": 555,
             "source": "probe-relay",
             "stage": "S1",
             "status": "inconclusive",
@@ -381329,7 +380980,7 @@
             "http_status": null,
             "observed_at": "2026-12-23T04:12:10.100Z",
             "probe_type": "websocket-101",
-            "rtt_ms": 307,
+            "rtt_ms": 555,
             "source": "probe-relay",
             "stage": "S1",
             "status": "inconclusive",
@@ -381341,7 +380992,7 @@
         ],
         "observed_at": "2026-12-23T04:12:10.100Z",
         "probe_type": "websocket-101",
-        "rtt_ms": 307,
+        "rtt_ms": 555,
         "source": "probe-relay",
         "stage": "S1",
         "status": "inconclusive",
@@ -389912,7 +389563,7 @@
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain example.org:443. Generic HTTP response received; no transport handshake was verified.",
       "host": "2001:db8::1",
       "iran_status": "iran_unknown",
-      "line": "webtunnel 172.66.157.237:443 8838024498816A039FCBBAB14E6F40A0843051FA url=https://example.org/path ver=0.0.1",
+      "line": "webtunnel 104.20.26.136:443 8838024498816A039FCBBAB14E6F40A0843051FA url=https://example.org/path ver=0.0.1",
       "ooni_checked": false,
       "port": 443,
       "probe_method": "websocket-upgrade",
@@ -392718,7 +392369,7 @@
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain rumblebee.site:443. Generic HTTP response received; no transport handshake was verified.",
       "host": "2001:db8:a78:9631:8dcc:7b37:8c1c:2c77",
       "iran_status": "iran_unknown",
-      "line": "webtunnel 104.219.250.37:443 9A5140B2C5EC60C96195E8152E5BF56954F42A3F url=https://rumblebee.site/PToEBKTcXDpeENNJfnQy1pYO ver=0.0.3",
+      "line": "webtunnel 203.161.32.252:443 9A5140B2C5EC60C96195E8152E5BF56954F42A3F url=https://rumblebee.site/PToEBKTcXDpeENNJfnQy1pYO ver=0.0.3",
       "ooni_checked": false,
       "port": 443,
       "probe_method": "websocket-upgrade",
@@ -394834,8 +394485,9 @@
         "error_class": "timeout",
         "observations": [
           {
-            "detail": "TCP connect failed: connection timed out",
-            "error_class": "timeout",
+            "detail": "connection reached the endpoint but its protocol signature was not verified",
+            "error_class": "protocol_response_unverified",
+            "http_status": null,
             "observations": [
               {
                 "detail": "TCP connection failed",
@@ -394852,15 +394504,15 @@
                 }
               },
               {
-                "detail": "TLS connection timed out",
-                "error_class": "tls_connect_timeout",
+                "detail": "connection reached the endpoint but its protocol signature was not verified",
+                "error_class": "protocol_response_unverified",
                 "http_status": null,
                 "observed_at": "2026-12-23T04:12:47.670Z",
                 "probe_type": "websocket-101",
                 "rtt_ms": 3224,
                 "source": "probe-relay",
-                "stage": "S0",
-                "status": "timeout",
+                "stage": "S1",
+                "status": "inconclusive",
                 "vantage": {
                   "colo": "SJC",
                   "type": "cloudflare_worker"
@@ -394893,15 +394545,15 @@
             }
           },
           {
-            "detail": "TLS connection timed out",
-            "error_class": "tls_connect_timeout",
+            "detail": "connection reached the endpoint but its protocol signature was not verified",
+            "error_class": "protocol_response_unverified",
             "http_status": null,
             "observed_at": "2026-12-23T04:12:47.670Z",
             "probe_type": "websocket-101",
             "rtt_ms": 3224,
             "source": "probe-relay",
-            "stage": "S0",
-            "status": "timeout",
+            "stage": "S1",
+            "status": "inconclusive",
             "vantage": {
               "colo": "SJC",
               "type": "cloudflare_worker"
@@ -399169,7 +398821,7 @@
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain lowkeykick.site:443. HTTP 101 with the canonical `Upgrade: websocket` / `Connection: upgrade` echo was validated (reference webtunnel contract; no Sec-WebSocket-Accept is expected).",
       "host": "2001:db8:c9b:bc88:3d6e:1c94:c0e9:b3f9",
       "iran_status": "iran_unknown",
-      "line": "webtunnel 172.67.142.7:443 908AAD3122B6D46E6CD7CE4BE03A6F9491EF4204 url=https://lowkeykick.site/199ea8c3e6efa36c7e56a280838830757b806540 ver=0.0.3",
+      "line": "webtunnel 104.21.73.84:443 908AAD3122B6D46E6CD7CE4BE03A6F9491EF4204 url=https://lowkeykick.site/199ea8c3e6efa36c7e56a280838830757b806540 ver=0.0.3",
       "ooni_checked": false,
       "port": 443,
       "probe_method": "websocket-upgrade",
@@ -400786,7 +400438,7 @@
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain wt.skynetcloud.site:443. Generic HTTP response received; no transport handshake was verified.",
       "host": "2001:db8:d6b7:10ae:b5cf:811a:7f22:4596",
       "iran_status": "iran_unknown",
-      "line": "webtunnel 104.21.11.157:443 63BAB47B6DB9CA74AAC004E803F02E6E8D425E48 url=https://wt.skynetcloud.site/GtMuw9ifqfu3AAap4GVHHnBx ver=0.0.1",
+      "line": "webtunnel 172.67.166.99:443 63BAB47B6DB9CA74AAC004E803F02E6E8D425E48 url=https://wt.skynetcloud.site/GtMuw9ifqfu3AAap4GVHHnBx ver=0.0.1",
       "ooni_checked": false,
       "port": 443,
       "probe_method": "websocket-upgrade",
@@ -401688,10 +401340,10 @@
             "error_class": "tcp_connect_error",
             "observed_at": "2026-12-23T04:01:55.52102686Z",
             "probe_type": "tcp",
-            "rtt_ms": 10594.126198,
-            "source": "webtunnel_front_probe",
+            "rtt_ms": null,
+            "source": "iran_results",
             "stage": "S0",
-            "status": "timeout",
+            "status": "error",
             "vantage": {
               "region": null,
               "type": "github_actions_runner"
@@ -401705,8 +401357,8 @@
             "probe_type": "websocket-101",
             "rtt_ms": 1443,
             "source": "probe-relay",
-            "stage": "S0",
-            "status": "timeout",
+            "stage": "S1",
+            "status": "inconclusive",
             "vantage": {
               "colo": "LAX",
               "type": "cloudflare_worker"
@@ -405191,129 +404843,6 @@
       "websocket_signature_verified": false
     },
     {
-      "composite_score": 0.3014,
-      "evidence_scope": "WebSocket probe to webtunnel front redstarsl.cc:443 failed: DNS resolve redstarsl.cc: failed to lookup address information: Name or service not known",
-      "host": "2001:db8:ec38:ad64:f0fb:d7c2:2e26:4c4a",
-      "iran_status": "iran_unknown",
-      "line": "webtunnel [2001:db8:ec38:ad64:f0fb:d7c2:2e26:4c4a]:443 5FC9FFCBA10611A1C17851A4B0BE1352FBC8909F url=https://redstarsl.cc/cme9f87hmdc8s7dychbsm897xy ver=0.0.1",
-      "ooni_checked": false,
-      "port": 443,
-      "probe_method": "websocket-upgrade",
-      "probe_status": "websocket_failed",
-      "tcp_reachable": false,
-      "test_result": "untested (probe error)",
-      "test_tier": "tier_0_attempt",
-      "tested_at": "2026-12-23T03:07:46.924772105+00:00",
-      "transport": "webtunnel",
-      "transport_capable": false,
-      "verification": {
-        "detail": "DNS resolve redstarsl.cc: failed to lookup address information: Name or service not known",
-        "error_class": "error",
-        "observations": [
-          {
-            "detail": "connection reached the endpoint but its protocol signature was not verified",
-            "error_class": "protocol_response_unverified",
-            "http_status": null,
-            "observations": [
-              {
-                "detail": "TCP connection failed",
-                "error_class": "tcp_connect_error",
-                "observed_at": "2026-12-23T02:53:10.805770853Z",
-                "probe_type": "tcp",
-                "rtt_ms": null,
-                "source": "iran_results",
-                "stage": "S0",
-                "status": "error",
-                "vantage": {
-                  "region": null,
-                  "type": "github_actions_runner"
-                }
-              },
-              {
-                "detail": "connection reached the endpoint but its protocol signature was not verified",
-                "error_class": "protocol_response_unverified",
-                "http_status": null,
-                "observed_at": "2026-12-23T03:05:10.254Z",
-                "probe_type": "websocket-101",
-                "rtt_ms": 11,
-                "source": "probe-relay",
-                "stage": "S1",
-                "status": "inconclusive",
-                "vantage": {
-                  "colo": "EWR",
-                  "type": "cloudflare_worker"
-                }
-              },
-              {
-                "detail": "DNS resolve redstarsl.cc: failed to lookup address information: Name or service not known",
-                "error_class": "error",
-                "observed_at": "2026-12-23T03:07:21.921894061+00:00",
-                "probe_type": "tcp",
-                "rtt_ms": 1553.125615,
-                "source": "webtunnel_front_probe",
-                "stage": "S0",
-                "status": "error",
-                "vantage": {
-                  "region": null,
-                  "type": "github_actions_runner"
-                }
-              }
-            ],
-            "observed_at": "2026-12-23T03:05:10.254Z",
-            "probe_type": "websocket-101",
-            "rtt_ms": 11,
-            "source": "probe-relay",
-            "stage": "S1",
-            "status": "inconclusive",
-            "vantage": {
-              "colo": "EWR",
-              "type": "cloudflare_worker"
-            }
-          },
-          {
-            "detail": "connection reached the endpoint but its protocol signature was not verified",
-            "error_class": "protocol_response_unverified",
-            "http_status": null,
-            "observed_at": "2026-12-23T03:05:10.254Z",
-            "probe_type": "websocket-101",
-            "rtt_ms": 11,
-            "source": "probe-relay",
-            "stage": "S1",
-            "status": "inconclusive",
-            "vantage": {
-              "colo": "EWR",
-              "type": "cloudflare_worker"
-            }
-          },
-          {
-            "detail": "DNS resolve redstarsl.cc: failed to lookup address information: Name or service not known",
-            "error_class": "error",
-            "observed_at": "2026-12-23T03:26:41.931842619+00:00",
-            "probe_type": "tcp",
-            "rtt_ms": 1611.215195,
-            "source": "webtunnel_front_probe",
-            "stage": "S0",
-            "status": "error",
-            "vantage": {
-              "region": null,
-              "type": "github_actions_runner"
-            }
-          }
-        ],
-        "observed_at": "2026-12-23T03:26:41.931842619+00:00",
-        "probe_type": "tcp",
-        "rtt_ms": 1611.215195,
-        "source": "webtunnel_front_probe",
-        "stage": "S0",
-        "status": "error",
-        "vantage": {
-          "region": null,
-          "type": "github_actions_runner"
-        }
-      },
-      "websocket_signature_verified": false
-    },
-    {
       "composite_score": 0.45,
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain c.2jl.cc:443. Generic HTTP response received; no transport handshake was verified.",
       "host": "2001:db8:ecb1:103a:4cd2:9747:f08d:757a",
@@ -405619,128 +405148,6 @@
       "websocket_signature_verified": false
     },
     {
-      "composite_score": 0.6226,
-      "evidence_scope": "WebSocket probe to webtunnel front nextcloud.kiljan.org:443 failed: WS upgrade write: received fatal alert: HandshakeFailure",
-      "host": "2001:db8:ece6:a97f:c608:ac46:d9d5:af74",
-      "iran_status": "iran_unknown",
-      "line": "webtunnel [2001:db8:ece6:a97f:c608:ac46:d9d5:af74]:443 2CF5232525187101F49ED9ED7A75678DA920EB6E url=https://nextcloud.kiljan.org/v4bpkQtAiqV9QfdKda54PXAI ver=0.0.1",
-      "ooni_checked": false,
-      "port": 443,
-      "probe_method": "websocket-upgrade",
-      "probe_status": "websocket_failed",
-      "tcp_reachable": true,
-      "test_result": "untested (probe error)",
-      "test_tier": "tier_1_tcp",
-      "tested_at": "2026-12-23T03:07:46.924772105+00:00",
-      "transport": "webtunnel",
-      "transport_capable": false,
-      "verification": {
-        "detail": "WS upgrade write: received fatal alert: HandshakeFailure",
-        "error_class": "error",
-        "observations": [
-          {
-            "detail": "WS upgrade write: received fatal alert: HandshakeFailure",
-            "error_class": "error",
-            "observations": [
-              {
-                "detail": "TCP connection failed",
-                "error_class": "tcp_connect_error",
-                "observed_at": "2026-12-23T02:53:10.805906607Z",
-                "probe_type": "tcp",
-                "rtt_ms": null,
-                "source": "iran_results",
-                "stage": "S0",
-                "status": "error",
-                "vantage": {
-                  "region": null,
-                  "type": "github_actions_runner"
-                }
-              },
-              {
-                "detail": "WebTunnel endpoint did not return HTTP 101",
-                "error_class": "websocket_upgrade_rejected",
-                "http_status": 302,
-                "observed_at": "2026-12-23T03:05:10.831Z",
-                "probe_type": "websocket-101",
-                "rtt_ms": 591,
-                "source": "probe-relay",
-                "stage": "S1",
-                "status": "inconclusive",
-                "vantage": {
-                  "colo": "EWR",
-                  "type": "cloudflare_worker"
-                }
-              },
-              {
-                "detail": "WS upgrade write: received fatal alert: HandshakeFailure",
-                "error_class": "error",
-                "observed_at": "2026-12-23T03:07:22.880079496+00:00",
-                "probe_type": "tcp",
-                "rtt_ms": 2115.932394,
-                "source": "webtunnel_front_probe",
-                "stage": "S1",
-                "status": "error",
-                "vantage": {
-                  "region": null,
-                  "type": "github_actions_runner"
-                }
-              }
-            ],
-            "observed_at": "2026-12-23T03:07:22.880079496+00:00",
-            "probe_type": "tcp",
-            "rtt_ms": 2115.932394,
-            "source": "webtunnel_front_probe",
-            "stage": "S1",
-            "status": "error",
-            "vantage": {
-              "region": null,
-              "type": "github_actions_runner"
-            }
-          },
-          {
-            "detail": "WebTunnel endpoint did not return HTTP 101",
-            "error_class": "websocket_upgrade_rejected",
-            "http_status": 302,
-            "observed_at": "2026-12-23T03:05:10.831Z",
-            "probe_type": "websocket-101",
-            "rtt_ms": 591,
-            "source": "probe-relay",
-            "stage": "S1",
-            "status": "inconclusive",
-            "vantage": {
-              "colo": "EWR",
-              "type": "cloudflare_worker"
-            }
-          },
-          {
-            "detail": "WS upgrade write: received fatal alert: HandshakeFailure",
-            "error_class": "error",
-            "observed_at": "2026-12-23T03:26:42.843789635+00:00",
-            "probe_type": "tcp",
-            "rtt_ms": 2328.4652220000003,
-            "source": "webtunnel_front_probe",
-            "stage": "S1",
-            "status": "error",
-            "vantage": {
-              "region": null,
-              "type": "github_actions_runner"
-            }
-          }
-        ],
-        "observed_at": "2026-12-23T03:26:42.843789635+00:00",
-        "probe_type": "tcp",
-        "rtt_ms": 2328.4652220000003,
-        "source": "webtunnel_front_probe",
-        "stage": "S1",
-        "status": "error",
-        "vantage": {
-          "region": null,
-          "type": "github_actions_runner"
-        }
-      },
-      "websocket_signature_verified": false
-    },
-    {
       "composite_score": 0.7,
       "evidence_scope": "TLS+WebSocket Upgrade probe to webtunnel front domain bridge.saqu.la:443. HTTP 101 with the canonical `Upgrade: websocket` / `Connection: upgrade` echo was validated (reference webtunnel contract; no Sec-WebSocket-Accept is expected).",
       "host": "2001:db8:ed30:bcac:bf5e:437d:b27b:57c1",
@@ -405836,25 +405243,24 @@
       "evidence_scope": "WebSocket probe to webtunnel front nextcloud.kiljan.org:443 failed: WS upgrade write: received fatal alert: HandshakeFailure",
       "host": "2001:db8:ece6:a97f:c608:ac46:d9d5:af74",
       "iran_status": "iran_unknown",
-      "line": "webtunnel [2001:db8:ed78:c452:ced0:4bde:3f97:7936]:443 12CDCBAD16B1526D63D37F61201FCE83BDCA8B75 url=https://front-eu1.webdeliveryonl.click/7ScDHGDaBsqHtxB1B9GJ2sB7 ver=0.0.1",
+      "line": "webtunnel [2001:db8:ece6:a97f:c608:ac46:d9d5:af74]:443 2CF5232525187101F49ED9ED7A75678DA920EB6E url=https://nextcloud.kiljan.org/v4bpkQtAiqV9QfdKda54PXAI ver=0.0.1",
       "ooni_checked": false,
       "port": 443,
       "probe_method": "websocket-upgrade",
       "probe_status": "websocket_failed",
-      "tcp_reachable": false,
+      "tcp_reachable": true,
       "test_result": "untested (probe error)",
       "test_tier": "tier_1_tcp",
       "tested_at": "2026-12-23T04:16:22.472644279+00:00",
       "transport": "webtunnel",
       "transport_capable": false,
       "verification": {
-        "detail": "DNS resolve front-eu1.webdeliveryonl.click: failed to lookup address information: Name or service not known",
+        "detail": "WS upgrade write: received fatal alert: HandshakeFailure",
         "error_class": "error",
         "observations": [
           {
-            "detail": "connection reached the endpoint but its protocol signature was not verified",
-            "error_class": "protocol_response_unverified",
-            "http_status": null,
+            "detail": "WS upgrade write: received fatal alert: HandshakeFailure",
+            "error_class": "error",
             "observations": [
               {
                 "detail": "TCP connection failed",
@@ -405886,13 +405292,13 @@
                 }
               },
               {
-                "detail": "DNS resolve front-eu1.webdeliveryonl.click: failed to lookup address information: Name or service not known",
+                "detail": "WS upgrade write: received fatal alert: HandshakeFailure",
                 "error_class": "error",
                 "observed_at": "2026-12-23T04:15:58.857363593+00:00",
                 "probe_type": "tcp",
                 "rtt_ms": 2631.022105,
                 "source": "webtunnel_front_probe",
-                "stage": "S0",
+                "stage": "S1",
                 "status": "error",
                 "vantage": {
                   "region": null,
@@ -405934,20 +405340,6 @@
             "rtt_ms": 2641.9155920000003,
             "source": "webtunnel_front_probe",
             "stage": "S1",
-            "status": "inconclusive",
-            "vantage": {
-              "colo": "EWR",
-              "type": "cloudflare_worker"
-            }
-          },
-          {
-            "detail": "DNS resolve front-eu1.webdeliveryonl.click: failed to lookup address information: Name or service not known",
-            "error_class": "error",
-            "observed_at": "2026-12-23T03:26:42.246137784+00:00",
-            "probe_type": "tcp",
-            "rtt_ms": 1617.6857280000002,
-            "source": "webtunnel_front_probe",
-            "stage": "S0",
             "status": "error",
             "vantage": {
               "region": null,
@@ -405959,7 +405351,7 @@
         "probe_type": "tcp",
         "rtt_ms": 2641.9155920000003,
         "source": "webtunnel_front_probe",
-        "stage": "S0",
+        "stage": "S1",
         "status": "error",
         "vantage": {
           "region": null,
@@ -410239,7 +409631,7 @@
                 "rtt_ms": null,
                 "source": "iran_results",
                 "stage": "S0",
-                "status": "refused",
+                "status": "timeout",
                 "vantage": {
                   "region": null,
                   "type": "github_actions_runner"
@@ -429950,9 +429342,9 @@
       "composite_score": 0.2468,
       "host": "99.229.13.103",
       "iran_status": "iran_unknown",
-      "line": "obfs4 96.43.206.90:8877 6E2620AEDD466CC1542CBC8B85F45FE04AC126EC cert=O9j5SLu3FYxUGj0hvbC72FE5q0eXUOCmdhjwLr7lZvKTTQakPCgPjAVgoMK7y48g1T3yHw iat-mode=0",
+      "line": "obfs4 99.229.13.103:30001 5DC082C91C2EF469EB5B30C90AF4E26DB4911321 cert=kY/aJAA8pp6FMtoZxBPBEC7atKAd/uajsMkvFybrmBUSQL4tZA1J6FH4N9X9W5sAWx8FAA iat-mode=0",
       "ooni_checked": false,
-      "port": 8877,
+      "port": 30001,
       "tcp_reachable": false,
       "test_result": "untested (tcp timeout)",
       "test_tier": "untested",
@@ -432580,7 +431972,7 @@
       "composite_score": 0.9144,
       "host": "192.0.2.3",
       "iran_status": "iran_unknown",
-      "line": "snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.antisip.com:3478,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn",
+      "line": "snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=app.datapacket.com,www.datapacket.com ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.nextcloud.com:3478,stun:stun.bethesda.net:3478,stun:stun.nextcloud.com:443 utls-imitate=hellorandomizedalpn",
       "ooni_checked": false,
       "port": 80,
       "tcp_reachable": false,
@@ -433102,7 +432494,7 @@
       "composite_score": 0.9247,
       "host": "192.0.2.3",
       "iran_status": "iran_unknown",
-      "line": "snowflake 192.0.2.3:1 2B280B23E1107BB62ABFC40DDCC816EB173884A7 fingerprint=2B280B23E1107BB62ABFC40DDCC816EB173884A7 url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478,stun:stun.sonetel.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.voys.nl:3478 utls-imitate=hellorandomizedalpn",
+      "line": "snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=app.datapacket.com,www.datapacket.com ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn",
       "ooni_checked": false,
       "port": 80,
       "tcp_reachable": false,
@@ -437595,7 +436987,7 @@
                 "http_status": 200,
                 "observed_at": "2026-12-23T04:10:32.359Z",
                 "probe_type": "tls",
-                "rtt_ms": 17,
+                "rtt_ms": 27,
                 "source": "probe-relay",
                 "stage": "S1",
                 "status": "connected",
@@ -437667,7 +437059,7 @@
             "http_status": 200,
             "observed_at": "2026-12-23T04:10:32.359Z",
             "probe_type": "tls",
-            "rtt_ms": 17,
+            "rtt_ms": 27,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -439575,7 +438967,7 @@
                 "http_status": 404,
                 "observed_at": "2026-12-23T04:10:36.046Z",
                 "probe_type": "tls",
-                "rtt_ms": 121,
+                "rtt_ms": 134,
                 "source": "probe-relay",
                 "stage": "S1",
                 "status": "connected",
@@ -439587,7 +438979,7 @@
             ],
             "observed_at": "2026-12-23T04:10:36.046Z",
             "probe_type": "tls",
-            "rtt_ms": 121,
+            "rtt_ms": 134,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -439617,7 +439009,7 @@
             "http_status": 404,
             "observed_at": "2026-12-23T04:10:36.046Z",
             "probe_type": "tls",
-            "rtt_ms": 121,
+            "rtt_ms": 134,
             "source": "probe-relay",
             "stage": "S1",
             "status": "connected",
@@ -439629,7 +439021,7 @@
         ],
         "observed_at": "2026-12-23T04:10:36.046Z",
         "probe_type": "tls",
-        "rtt_ms": 121,
+        "rtt_ms": 134,
         "source": "probe-relay",
         "stage": "S1",
         "status": "connected",
