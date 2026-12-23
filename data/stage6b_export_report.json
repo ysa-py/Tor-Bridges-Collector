@@ -1,23 +1,25 @@
 {
   "engine": "torshield-rust-pipeline-v1",
-  "generated_at": "2026-12-22T23:44:39.266538051+00:00",
+  "generated_at": "2026-12-23T03:07:48.138452216+00:00",
   "input": "bridge/iran_results.json",
   "stages": [
     {
       "detail": {
         "evidence": {
           "results": {
-            "tcp_reachable_s1": 1782,
-            "tested_working": 323,
-            "untested (probe error)": 1205,
-            "untested (rate-limited)": 270,
-            "untested (tcp timeout)": 805
+            "tcp_reachable_s1": 1790,
+            "tested_failing": 72,
+            "tested_working": 210,
+            "untested (probe error)": 1106,
+            "untested (rate-limited)": 370,
+            "untested (tcp timeout)": 841
           },
-          "stamped": 4385,
+          "stamped": 4389,
           "tiers": {
-            "tier_0_attempt": 1937,
-            "tier_1_tcp": 2125,
-            "tier_2_pt_handshake": 323
+            "tier_0_attempt": 1944,
+            "tier_1_tcp": 2120,
+            "tier_2_pt_handshake": 210,
+            "untested": 115
           }
         },
         "files": {
@@ -30,23 +32,23 @@
           "iran_likely_working_webtunnel.txt": 0,
           "tested_global_obfs4.txt": 0,
           "tested_global_vanilla.txt": 0,
-          "tested_global_webtunnel.txt": 208
+          "tested_global_webtunnel.txt": 210
         },
         "relay_evidence": {
-          "bridges_matched": 4385,
-          "relay_observations": 4595,
+          "bridges_matched": 4389,
+          "relay_observations": 4599,
           "s2plus_connected": 116,
-          "verification_upgrades": 4385
+          "verification_upgrades": 3562
         },
         "webtunnel_probe": {
           "probed": 501,
-          "ws_101": 208,
-          "ws_fail": 293
+          "ws_101": 210,
+          "ws_fail": 291
         }
       },
       "required": true,
       "stage": "results",
-      "started_at": "2026-12-22T23:43:51.123809849+00:00",
+      "started_at": "2026-12-23T03:06:46.669143382+00:00",
       "status": "ok"
     }
   ],
