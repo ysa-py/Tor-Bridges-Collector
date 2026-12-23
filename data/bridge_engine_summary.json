@@ -1,6 +1,6 @@
 {
-  "active_fresh_verified_count": 0,
-  "active_state_count": 847,
+  "active_fresh_verified_count": 841,
+  "active_state_count": 841,
   "auth_token_configured": true,
   "backtest_verification": {
     "false_negative_rate": 0.0,
@@ -10,53 +10,96 @@
     "runner_outage_false_quarantines": 0,
     "unhealed_quarantine_escapes": 0
   },
-  "diverse_selected_count": 0,
-  "elapsed_ms": 3281,
+  "diverse_selected_count": 150,
+  "elapsed_ms": 1847987,
   "engine_version": "4.1.0",
   "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",
   "four_hour_reprobe_due_count": 120,
-  "four_hour_sla_demoted_count": 0,
-  "generated_at": "2026-12-23T15:58:08.631603721+00:00",
+  "four_hour_sla_demoted_count": 467,
+  "generated_at": "2026-12-23T19:07:58.659497793+00:00",
   "live_round": {
-    "ran": false,
-    "requested": false
+    "apply": {
+      "blackout_transports": [
+        "meek_lite"
+      ],
+      "demoted_or_quarantined": 15,
+      "demotions_frozen": false,
+      "failed_real": 304,
+      "fully_verified": 896,
+      "live_tor": 1200,
+      "live_transport_only": 0,
+      "promoted_to_active": 462,
+      "proofs_total": 1200,
+      "released_to_probation": 21,
+      "unavailable": 0
+    },
+    "candidates_selected": 1200,
+    "deadline_hit": false,
+    "final_worker_limit": 12,
+    "ran": true,
+    "requested": true,
+    "selection_reasons": {
+      "ExitGate": 307,
+      "Probation": 36,
+      "StaleActive": 380,
+      "Suspect": 472,
+      "Unknown": 5
+    },
+    "skipped_unsupported_transport": 0,
+    "supported_transports": [
+      "vanilla",
+      "obfs4",
+      "snowflake",
+      "webtunnel"
+    ],
+    "tor_version": "Tor version 0.4.9.11."
   },
   "min_probe_spacing_secs": 1800,
   "ml_model": {
-    "rolling_brier_score": 0.000058321723602063576,
-    "training_steps": 107979,
+    "rolling_brier_score": 0.00010692675883242735,
+    "training_steps": 109149,
     "weights_dim": 13
   },
   "output_audit": {
     "errors": 0,
-    "findings": [],
+    "findings": [
+      {
+        "code": "low_confidence",
+        "detail": "webtunnel [2001:db8:4c9a:ffe8:70f8:d5af:a8f1:cf56]:443 DA1ECF055635C1A6ED7F5B5F36296A5E3015CE57 url=https://1axfa6xb.xoomlia.com/6qtxxkjw/ ver=0.0.1",
+        "severity": "warning"
+      }
+    ],
     "ok": true,
-    "per_transport": {},
-    "published_total": 0,
-    "warnings": 0
+    "per_transport": {
+      "obfs4": 150,
+      "vanilla": 150,
+      "webtunnel": 34
+    },
+    "published_total": 334,
+    "warnings": 1
   },
   "published_counts": {
     "meek_lite": 0,
-    "obfs4": 0,
+    "obfs4": 150,
     "snowflake": 0,
-    "vanilla": 0,
-    "webtunnel": 0
+    "vanilla": 150,
+    "webtunnel": 34
   },
-  "published_total": 0,
+  "published_total": 334,
   "session_cycling_simulation": {
     "active_phase": "CONNECTED",
     "disconnect_reconnect_cycles": 2,
     "successful_failovers": 2
   },
   "state_distribution": {
-    "ACTIVE": 847,
-    "COOLDOWN_BANNED": 2929,
-    "PROBATION": 43,
-    "QUARANTINE": 285,
-    "SUSPECT": 949
+    "ACTIVE": 841,
+    "COOLDOWN_BANNED": 2922,
+    "PROBATION": 53,
+    "QUARANTINE": 284,
+    "SUSPECT": 958
   },
-  "tor_runtime_version": "tor: not-installed (pt: not-installed)",
-  "total_tracked_bridges": 5053,
+  "tor_runtime_version": "Tor version 0.4.9.11. (obfs4proxy-0.0.14)",
+  "total_tracked_bridges": 5058,
   "universe_report": {
     "accepted": 4183,
     "duplicates_collapsed": 209,
@@ -72,8 +115,8 @@
   "vantage_reachability": {
     "deceptive_middlebox_detected": 0,
     "eligible_half_open_recovery_candidates": 24,
-    "high_confidence_95_admissible": 828,
-    "runner_or_relay_admissible": 847,
+    "high_confidence_95_admissible": 826,
+    "runner_or_relay_admissible": 841,
     "vantage_honesty_note": "GithubActionsRunner and CloudflareEdgeWorker verify 3-stage Tor/PT protocol integrity and survival from external vantages; IranOoniVantage reflects censored-ISP observations without fabricating unverified in-country claims."
   }
 }
