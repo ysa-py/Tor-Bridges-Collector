@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-24T01:24:08.074Z",
+  "generatedAt": "2026-12-24T01:28:41.388Z",
   "file": "export/orbot/orbot_iran_antidpi.txt",
   "total": 60,
   "rotationBucket": 1,
   "rotationBuckets": 6,
   "nextRotation": "2026-12-24T02:00:00.000Z",
-  "poolSize": 7891,
+  "poolSize": 7905,
   "perTransport": {
     "obfs4": 30,
     "webtunnel": 27,
@@ -14,7 +14,7 @@
   "top": [
     {
       "line": "obfs4 94.103.188.53:443 BFD5F83BE97EEAF8B3B8505B036ED7BB8A91E850 cert=Z0esGc0eTMaBA8c2ofxwuDP4sYF1U0Hd7IQA4XGv7Hyyic2hlFf0FXM2xowDA3HPUiixEg iat-mode=1",
-      "score": 138,
+      "score": 139,
       "bucket": 1,
       "why": [
         "obfs4+15",
@@ -69,18 +69,7 @@
     },
     {
       "line": "obfs4 23.136.20.234:8443 2DF354DFB45E818F3437B525A312166ACE94D2F0 cert=bNk4dmMz77mVUxInj7ca7++JO8RceUxXzLkBAD3fQg3/yxoVfH5l0GtQ8FcNpjrkgyzhLQ iat-mode=1",
-      "score": 133.3,
-      "bucket": 1,
-      "why": [
-        "obfs4+15",
-        "tls-like-port+8",
-        "ipv4+6",
-        "pinned-fingerprint+6"
-      ]
-    },
-    {
-      "line": "obfs4 23.26.133.175:8443 F9A3BDE673AFCB9FB835724766A388647A109C6A cert=eBVN+LT2X+2pFGOK0p9a/5MjMmkxF5NiK5Hr9F6NdmOduIZCoRA8QNEjczKPFqd7YX6YQw iat-mode=1",
-      "score": 132.8,
+      "score": 133.2,
       "bucket": 1,
       "why": [
         "obfs4+15",
@@ -113,7 +102,18 @@
     },
     {
       "line": "webtunnel [2001:db8:478b:ae89:51bf:9af7:3576:b7b7]:443 76A48CD150165E281E80676267919BB734151680 url=https://cool110.xyz/Cn4J4GAUglhVcUKeMEkQJt7L ver=0.0.1",
-      "score": 132.8,
+      "score": 132.7,
+      "bucket": 1,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "pinned-fingerprint+6",
+        "https-url+4"
+      ]
+    },
+    {
+      "line": "webtunnel [2001:db8:a62f:3205:a2b8:80f2:8491:9497]:443 CDCF334F257ACAD04A2C6CD9725B7FC686160912 url=https://meskio.net/eCDFZe3boSv+b2iqHiaY4ZgPxXBc ver=0.0.5",
+      "score": 132.7,
       "bucket": 1,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
