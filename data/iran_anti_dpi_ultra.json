@@ -113,11 +113,6 @@
           "ai_score": 0.9681,
           "latency_ms": 53.511,
           "line": "meek_lite 192.0.2.48:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedNoALPN"
-        },
-        {
-          "ai_score": 0.7985,
-          "latency_ms": 56.922,
-          "line": "meek_lite [2001:db8::30]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedNoALPN"
         }
       ],
       "obfs4": [
@@ -208,7 +203,7 @@
           "line": "webtunnel [2001:db8::1]:443 8838024498816A039FCBBAB14E6F40A0843051FA url=https://example.org/path ver=0.0.1"
         },
         {
-          "ai_score": 0.9277,
+          "ai_score": 0.928,
           "latency_ms": 32.67,
           "line": "webtunnel [2001:db8:3c72:d38f:f808:f:11a6:ffae]:443 66F5BC9E0512C7E8ADDFD2688749C6E2D97C114F url=https://tschiimail.com/vooBe5JiP7Kah9j ver=0.0.7"
         },
@@ -327,7 +322,7 @@
         "utls": "HelloSafari_Auto"
       },
       {
-        "fragment_bytes": 40,
+        "fragment_bytes": 5,
         "padding_jitter_ms": [
           2,
           40
@@ -386,10 +381,10 @@
           3
         ],
         "utc_hour_offset": 10,
-        "utls": "HelloIOS_Auto"
+        "utls": "HelloChrome_Auto"
       },
       {
-        "fragment_bytes": 40,
+        "fragment_bytes": 5,
         "padding_jitter_ms": [
           5,
           120
@@ -484,7 +479,8 @@
           40
         ],
         "record_split": [
-          40
+          1,
+          5
         ],
         "utc_hour_offset": 18,
         "utls": "HelloFirefox_Auto"
@@ -514,7 +510,7 @@
         "utls": "HelloRandomizedNoALPN"
       },
       {
-        "fragment_bytes": 2,
+        "fragment_bytes": 100,
         "padding_jitter_ms": [
           10,
           60
@@ -534,44 +530,20 @@
         "record_split": [
           3
         ],
-        "utc_hour_offset": 18,
+        "utc_hour_offset": 22,
         "utls": "HelloFirefox_Auto"
       },
       {
-        "fragment_bytes": 2,
+        "fragment_bytes": 5,
         "padding_jitter_ms": [
-          5,
-          120
-        ],
-        "record_split": [
-          3
-        ],
-        "utc_hour_offset": 19,
-        "utls": "HelloRandomizedNoALPN"
-      },
-      {
-        "fragment_bytes": 100,
-        "padding_jitter_ms": [
-          5,
-          40
-        ],
-        "record_split": [
-          40
-        ],
-        "utc_hour_offset": 20,
-        "utls": "HelloIOS_Auto"
-      },
-      {
-        "fragment_bytes": 40,
-        "padding_jitter_ms": [
-          5,
+          2,
           60
         ],
         "record_split": [
           3
         ],
         "utc_hour_offset": 23,
-        "utls": "HelloChrome_Auto"
+        "utls": "HelloRandomizedNoALPN"
       }
     ],
     "session_resumption": true
