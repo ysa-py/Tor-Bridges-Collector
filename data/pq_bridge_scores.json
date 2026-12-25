@@ -1,11 +1,11 @@
 {
  "engine": "torshield-rust-pq-bridge-scores-v1",
- "generated_at": "2026-12-25T03:18:50.968651+00:00",
+ "generated_at": "2026-12-25T04:24:48.407654+00:00",
  "input_files": [
   "data/quantum_safe_report.json",
   "data/anti_ai_dpi_report.json"
  ],
- "total_scored": 4395,
+ "total_scored": 4404,
  "quantum_safe_scores_by_transport": {
   "meek_lite": 0.5,
   "obfs4": 0.3,
@@ -207,6 +207,11 @@
   },
   {
    "bridge_line": "meek_lite 192.0.2.20:80 255EE68D31F265C768A43907EB00449D674F0FD2 url=https://1603026938.rsc.cdn77.org front=www.phpmyadmin.net utls=HelloRandomizedALPN",
+   "transport": "webtunnel",
+   "pq_score": 0.85
+  },
+  {
+   "bridge_line": "meek_lite 192.0.2.20:80 97700DFE9F483596DDA6264C4D7DF7641E1E39CE url=https://meek.azureedge.net/ front=ajax.aspnetcdn.com",
    "transport": "webtunnel",
    "pq_score": 0.85
   },
@@ -2101,6 +2106,11 @@
    "pq_score": 0.85
   },
   {
+   "bridge_line": "webtunnel [2001:db8:94ae:1e46:7c1a:4a3e:5000:7364]:443 F8362FAC1ED5AE5E8F253B12AB1E1FDC8DB75293 url=https://www6.ruhnama.net/v9W9mfTheAvBhMcyfD6334MZ ver=0.0.5",
+   "transport": "webtunnel",
+   "pq_score": 0.85
+  },
+  {
    "bridge_line": "webtunnel [2001:db8:9513:a2a7:e8de:e859:2818:6694]:443 34E2AC0B23D523B789EAD6E193DC05078943B94D url=https://us04-buf.beijing.st/fromwhereyoupickupthisgarbage ver=0.0.4",
    "transport": "webtunnel",
    "pq_score": 0.85
@@ -3176,6 +3186,11 @@
    "pq_score": 0.6
   },
   {
+   "bridge_line": "snowflake 192.0.2.3:80 0123456789ABCDEF0123456789ABCDEF01234567 fingerprint=0123456789ABCDEF0123456789ABCDEF01234567 ice=stun:a.example:3478,stun:b.example:3478 utls-imitate=hellorandomizedalpn url=https://snowflake-broker.torproject.net/ ampcache=https://cdn.ampproject.org/ front=www.google.com",
+   "transport": "snowflake",
+   "pq_score": 0.6
+  },
+  {
    "bridge_line": "snowflake 192.0.2.3:80 0123456789ABCDEF0123456789ABCDEF01234567 url=https://snowflake-broker.torproject.net/ ampcache=https://cdn.ampproject.org/ front=www.google.com",
    "transport": "snowflake",
    "pq_score": 0.6
@@ -3752,11 +3767,6 @@
   },
   {
    "bridge_line": "obfs4 104.244.75.238:31156 3DF77E92AF70F850699DEE8BC84899D1F3ECC34E cert=i/dD8+tZbOJ9+OKy/7RyjuI9N0TXc6dTfcakr5ko0VmXo1r+J1KwMgNb+D2MV+pUkP1NYg iat-mode=0",
-   "transport": "obfs4",
-   "pq_score": 0.3
-  },
-  {
-   "bridge_line": "obfs4 104.244.78.252:8080 F0657A8419A7C14027CD79D33CA018D9487CB302 cert=00POJ31ix1P1WbXo3TSkv8A73x47Mq5XK5CbHiXl5ikygmM63Vab8SmGJCNHhYHoahC3dA iat-mode=0",
    "transport": "obfs4",
    "pq_score": 0.3
   },
@@ -5602,6 +5612,11 @@
   },
   {
    "bridge_line": "obfs4 185.144.75.47:1035 D200BD372F929D1AB9E9242B5A17C776C2E0047D cert=3OamEp5Yt7Rvo4YZJB2n1agQtqEsqKk+gwPUyk8tanmJg2KXadP/SJ7VUeNGt/TpiNeLZQ iat-mode=0",
+   "transport": "obfs4",
+   "pq_score": 0.3
+  },
+  {
+   "bridge_line": "obfs4 185.148.0.251:45124 499D3FC1B5BA319704CB14435EA37401436892E1 cert=3qmuomFFvq1FcNy3Ugt1dQ5SpJZIc5z8wNhKgTrLWGol+0YelieqGfyGcP13CI19kl+eUg iat-mode=0",
    "transport": "obfs4",
    "pq_score": 0.3
   },
@@ -8621,6 +8636,11 @@
    "pq_score": 0.3
   },
   {
+   "bridge_line": "obfs4 51.158.191.12:80 8CDAB370DBFB889D3A4A4902D0F3BE996EE2920C cert=cw+ky6rzdt0IbV76Fj3kOY/d1Ihm0ns43ChYLhfRSmxR1/VJRssLf8jNyoK1A13OEBXsOQ iat-mode=2",
+   "transport": "obfs4",
+   "pq_score": 0.3
+  },
+  {
    "bridge_line": "obfs4 51.159.59.157:9003 85794367DBECF3B3933312C6E0641AA344FA0651 cert=9hrd0JIpvg7e1c6dJY/FAJAi3f1D8SGJFyU/dAVUM7wGVkfYdDQrNqn4UfjDTqh3/xU0Ig iat-mode=0",
    "transport": "obfs4",
    "pq_score": 0.3
@@ -8927,6 +8947,11 @@
   },
   {
    "bridge_line": "obfs4 61.2.142.201:9030 4DE2FD38ACD531C3E2C6C832D02C33B22BA72B47 cert=NokZ0fiT2YjizZJT2bTy3v23Blzg6pflLABMYO6/cisvSJq/4aO9I2LyKfPJTsz3prcqRA iat-mode=0",
+   "transport": "obfs4",
+   "pq_score": 0.3
+  },
+  {
+   "bridge_line": "obfs4 62.163.93.182:12974 E2057226298EFE379D361961C247EC21BBCAB73C cert=nEZVtQfyBoC9dCmaeUeaYkigcL07hmx/E6XN7YjEz3vK9AO5L6s/WACZ3jO4LNLkURKjaA iat-mode=0",
    "transport": "obfs4",
    "pq_score": 0.3
   },
@@ -9577,6 +9602,11 @@
   },
   {
    "bridge_line": "obfs4 77.183.93.107:9010 5A0EF07478B9E177C1CA45113120E6D7B5C5B9C7 cert=3qnhuD9H64TIZzDC2mvZ6WgwGEoPvlk3StLutrfFI2ZtZkdYvCAe908zZqohDiyuGi4OVw iat-mode=0",
+   "transport": "obfs4",
+   "pq_score": 0.3
+  },
+  {
+   "bridge_line": "obfs4 77.191.194.172:80 720B6AD91E27285A70B4418C6C75F7C915AB0D9D cert=iw4H8zObktlXtdZNhyrOyFR3akX4hHc81LEpSj9mizLnUcooTxEOevbiAQ4RG/ISkO+kBg iat-mode=0",
    "transport": "obfs4",
    "pq_score": 0.3
   },
@@ -11327,6 +11357,11 @@
   },
   {
    "bridge_line": "obfs4 92.252.26.38:80 02F00A33017A24E99112E5CA498AECD204F913F3 cert=8dPCfyN6aLL7UznO8flqjwqAkC0hvoY9W9zbXH96cOGo44wG/XkTojsjyoX5BDGehTjmTQ iat-mode=0",
+   "transport": "obfs4",
+   "pq_score": 0.3
+  },
+  {
+   "bridge_line": "obfs4 92.252.91.123:80 02F00A33017A24E99112E5CA498AECD204F913F3 cert=8dPCfyN6aLL7UznO8flqjwqAkC0hvoY9W9zbXH96cOGo44wG/XkTojsjyoX5BDGehTjmTQ iat-mode=0",
    "transport": "obfs4",
    "pq_score": 0.3
   },
@@ -14251,6 +14286,11 @@
    "pq_score": 0.3
   },
   {
+   "bridge_line": "obfs4 [2a02:1210:4006:7900:5054:ff:fe45:a902]:995 E4BFB6D0104B39023047F0DBEC6968D342C663B7 cert=2RgPU4nGtEt10goGrjG3J7l2dpnELKV7HROaEbUVNd5+59pii2+sB/PBflMV+ezuViZ4WA iat-mode=1",
+   "transport": "obfs4",
+   "pq_score": 0.3
+  },
+  {
    "bridge_line": "obfs4 [2a02:1210:4017:b500:5769:cf23:d0:d621]:995 E4BFB6D0104B39023047F0DBEC6968D342C663B7 cert=7XQJE7iuQybP8HkddKOz7Xj8XACzbwEXS1dITzCJeVA9khBS0C22vTZYtLjVv6AhEeinGg iat-mode=1",
    "transport": "obfs4",
    "pq_score": 0.3
@@ -15237,6 +15277,11 @@
   },
   {
    "bridge_line": "obfs4 [2a10:c800:1:7d50::1]:8080 F12ABF3BB5CC139D10B8A5FD4C7BFFF0F7091BC2 cert=YRegc34ZL9XlaB7ZcQv3pxRNtVpjIBNM4jUJJAE3FTh89fCQ0CYEFqKrm3deoCmiE+/IGw iat-mode=0",
+   "transport": "obfs4",
+   "pq_score": 0.3
+  },
+  {
+   "bridge_line": "obfs4 [2a11:6c7:1400:8802::205]:8080 ACB856D88DEC339471C68D4B195FCEC76F7E7072 cert=02LtI0kOdVdPm7V7P+wBjCX7i/vKwKuh4pNxLl7F/EHxFFuLdhob4XXs9KR1WZfSq19eew iat-mode=2",
    "transport": "obfs4",
    "pq_score": 0.3
   },

@@ -323,6 +323,16 @@
     },
     {
       "anti_ai_dpi_score": 0.97,
+      "bridge_line": "snowflake 192.0.2.3:80 0123456789ABCDEF0123456789ABCDEF01234567 fingerprint=0123456789ABCDEF0123456789ABCDEF01234567 ice=stun:a.example:3478,stun:b.example:3478 utls-imitate=hellorandomizedalpn url=https://snowflake-broker.torproject.net/ ampcache=https://cdn.ampproject.org/ front=www.google.com",
+      "flags": [
+        "safe_port"
+      ],
+      "iran_ml_dpi_risk": "VERY_LOW",
+      "port": 443,
+      "transport": "snowflake"
+    },
+    {
+      "anti_ai_dpi_score": 0.97,
       "bridge_line": "snowflake 192.0.2.3:80 0123456789ABCDEF0123456789ABCDEF01234567 url=https://snowflake-broker.torproject.net/ ampcache=https://cdn.ampproject.org/ front=www.google.com",
       "flags": [
         "safe_port"
@@ -1044,6 +1054,17 @@
     {
       "anti_ai_dpi_score": 0.95,
       "bridge_line": "meek_lite 192.0.2.18:80 BE776A53492E1E044A26F17306E1BC46A55A1625 url=https://meek.azureedge.net/ front=ajax.aspnetcdn.com",
+      "flags": [
+        "safe_port",
+        "iran_cdn_safe"
+      ],
+      "iran_ml_dpi_risk": "VERY_LOW",
+      "port": 443,
+      "transport": "webtunnel"
+    },
+    {
+      "anti_ai_dpi_score": 0.95,
+      "bridge_line": "meek_lite 192.0.2.20:80 97700DFE9F483596DDA6264C4D7DF7641E1E39CE url=https://meek.azureedge.net/ front=ajax.aspnetcdn.com",
       "flags": [
         "safe_port",
         "iran_cdn_safe"
@@ -5184,6 +5205,16 @@
     },
     {
       "anti_ai_dpi_score": 0.93,
+      "bridge_line": "webtunnel [2001:db8:94ae:1e46:7c1a:4a3e:5000:7364]:443 F8362FAC1ED5AE5E8F253B12AB1E1FDC8DB75293 url=https://www6.ruhnama.net/v9W9mfTheAvBhMcyfD6334MZ ver=0.0.5",
+      "flags": [
+        "safe_port"
+      ],
+      "iran_ml_dpi_risk": "VERY_LOW",
+      "port": 443,
+      "transport": "webtunnel"
+    },
+    {
+      "anti_ai_dpi_score": 0.93,
       "bridge_line": "webtunnel [2001:db8:9513:a2a7:e8de:e859:2818:6694]:443 34E2AC0B23D523B789EAD6E193DC05078943B94D url=https://us04-buf.beijing.st/fromwhereyoupickupthisgarbage ver=0.0.4",
       "flags": [
         "safe_port"
@@ -7295,6 +7326,17 @@
     },
     {
       "anti_ai_dpi_score": 0.85,
+      "bridge_line": "obfs4 51.158.191.12:80 8CDAB370DBFB889D3A4A4902D0F3BE996EE2920C cert=cw+ky6rzdt0IbV76Fj3kOY/d1Ihm0ns43ChYLhfRSmxR1/VJRssLf8jNyoK1A13OEBXsOQ iat-mode=2",
+      "flags": [
+        "safe_port",
+        "obfs4_iat_timing_randomised"
+      ],
+      "iran_ml_dpi_risk": "VERY_LOW",
+      "port": 80,
+      "transport": "obfs4"
+    },
+    {
+      "anti_ai_dpi_score": 0.85,
       "bridge_line": "obfs4 66.228.48.146:8080 ACE4CD0CCD8DDC93475D3BDDD8DC431AE7C1617A cert=HYDqiMmbewI3cEOWsAVs+VafKgatNDZdDjbu6jC7HxIm2cvfeh3Tw4Bq65eio71C/v3NBQ iat-mode=2",
       "flags": [
         "safe_port",
@@ -8709,6 +8751,16 @@
       "transport": "obfs4"
     },
     {
+      "anti_ai_dpi_score": 0.8,
+      "bridge_line": "obfs4 [2a11:6c7:1400:8802::205]:8080 ACB856D88DEC339471C68D4B195FCEC76F7E7072 cert=02LtI0kOdVdPm7V7P+wBjCX7i/vKwKuh4pNxLl7F/EHxFFuLdhob4XXs9KR1WZfSq19eew iat-mode=2",
+      "flags": [
+        "obfs4_iat_timing_randomised"
+      ],
+      "iran_ml_dpi_risk": "VERY_LOW",
+      "port": null,
+      "transport": "obfs4"
+    },
+    {
       "anti_ai_dpi_score": 0.77,
       "bridge_line": "obfs4 100.53.251.3:8443 6E9022B74921477A1CDF5948D7AED1478B4CF39D cert=dOZ4zM7rgg9w7f90o5PPVzk2rF7IqA3ii48CXa2x4J8uW3dVOkovvOqA6is5ujTBPgwsEg iat-mode=0",
       "flags": [
@@ -8836,16 +8888,6 @@
       ],
       "iran_ml_dpi_risk": "LOW",
       "port": 8443,
-      "transport": "obfs4"
-    },
-    {
-      "anti_ai_dpi_score": 0.77,
-      "bridge_line": "obfs4 104.244.78.252:8080 F0657A8419A7C14027CD79D33CA018D9487CB302 cert=00POJ31ix1P1WbXo3TSkv8A73x47Mq5XK5CbHiXl5ikygmM63Vab8SmGJCNHhYHoahC3dA iat-mode=0",
-      "flags": [
-        "safe_port"
-      ],
-      "iran_ml_dpi_risk": "LOW",
-      "port": 8080,
       "transport": "obfs4"
     },
     {
@@ -13170,6 +13212,16 @@
     },
     {
       "anti_ai_dpi_score": 0.77,
+      "bridge_line": "obfs4 77.191.194.172:80 720B6AD91E27285A70B4418C6C75F7C915AB0D9D cert=iw4H8zObktlXtdZNhyrOyFR3akX4hHc81LEpSj9mizLnUcooTxEOevbiAQ4RG/ISkO+kBg iat-mode=0",
+      "flags": [
+        "safe_port"
+      ],
+      "iran_ml_dpi_risk": "LOW",
+      "port": 80,
+      "transport": "obfs4"
+    },
+    {
+      "anti_ai_dpi_score": 0.77,
       "bridge_line": "obfs4 77.232.137.18:8080 0DED21AE18BC79B4CAA18F48F1A1916940A291FF cert=U1q52wj1uiMHEVtFb3GTu3M9yaGvHgYF62VJNmVSA4dfa/nupzBxc/HEqBKgCSTwgVf3TQ iat-mode=0",
       "flags": [
         "safe_port"
@@ -14181,6 +14233,16 @@
     {
       "anti_ai_dpi_score": 0.77,
       "bridge_line": "obfs4 92.252.26.38:80 02F00A33017A24E99112E5CA498AECD204F913F3 cert=8dPCfyN6aLL7UznO8flqjwqAkC0hvoY9W9zbXH96cOGo44wG/XkTojsjyoX5BDGehTjmTQ iat-mode=0",
+      "flags": [
+        "safe_port"
+      ],
+      "iran_ml_dpi_risk": "LOW",
+      "port": 80,
+      "transport": "obfs4"
+    },
+    {
+      "anti_ai_dpi_score": 0.77,
+      "bridge_line": "obfs4 92.252.91.123:80 02F00A33017A24E99112E5CA498AECD204F913F3 cert=8dPCfyN6aLL7UznO8flqjwqAkC0hvoY9W9zbXH96cOGo44wG/XkTojsjyoX5BDGehTjmTQ iat-mode=0",
       "flags": [
         "safe_port"
       ],
@@ -17044,6 +17106,14 @@
     },
     {
       "anti_ai_dpi_score": 0.72,
+      "bridge_line": "obfs4 185.148.0.251:45124 499D3FC1B5BA319704CB14435EA37401436892E1 cert=3qmuomFFvq1FcNy3Ugt1dQ5SpJZIc5z8wNhKgTrLWGol+0YelieqGfyGcP13CI19kl+eUg iat-mode=0",
+      "flags": [],
+      "iran_ml_dpi_risk": "LOW",
+      "port": 45124,
+      "transport": "obfs4"
+    },
+    {
+      "anti_ai_dpi_score": 0.72,
       "bridge_line": "obfs4 185.15.246.1:1433 BFAE2CEBFB634EADC84154C4D96EF441EC27D8A4 cert=+9qk9PWqMbEyW9m1iY6vpNzpArM/OA4WkaNzDDFWEPwtOobQCYz69EUNea7aRRXqgx5vag iat-mode=0",
       "flags": [],
       "iran_ml_dpi_risk": "LOW",
@@ -19696,6 +19766,14 @@
       "flags": [],
       "iran_ml_dpi_risk": "LOW",
       "port": 9443,
+      "transport": "obfs4"
+    },
+    {
+      "anti_ai_dpi_score": 0.72,
+      "bridge_line": "obfs4 62.163.93.182:12974 E2057226298EFE379D361961C247EC21BBCAB73C cert=nEZVtQfyBoC9dCmaeUeaYkigcL07hmx/E6XN7YjEz3vK9AO5L6s/WACZ3jO4LNLkURKjaA iat-mode=0",
+      "flags": [],
+      "iran_ml_dpi_risk": "LOW",
+      "port": 12974,
       "transport": "obfs4"
     },
     {
@@ -26077,6 +26155,14 @@
     {
       "anti_ai_dpi_score": 0.72,
       "bridge_line": "obfs4 [2a01:f500:2:4e00::a]:444 321E96347A975BD20D13780EA7D908423DEA9024 cert=Y2fKz0nKb2Tuoa5xkFlN3Cb9FNS1qMPUlXhcqYlJY0Z1/vXE+f5GEnAG8sSWRlIxo9pKAw iat-mode=0",
+      "flags": [],
+      "iran_ml_dpi_risk": "LOW",
+      "port": null,
+      "transport": "obfs4"
+    },
+    {
+      "anti_ai_dpi_score": 0.72,
+      "bridge_line": "obfs4 [2a02:1210:4006:7900:5054:ff:fe45:a902]:995 E4BFB6D0104B39023047F0DBEC6968D342C663B7 cert=2RgPU4nGtEt10goGrjG3J7l2dpnELKV7HROaEbUVNd5+59pii2+sB/PBflMV+ezuViZ4WA iat-mode=1",
       "flags": [],
       "iran_ml_dpi_risk": "LOW",
       "port": null,
