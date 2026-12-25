@@ -1,11 +1,11 @@
 {
  "engine": "torshield-rust-pq-bridge-scores-v1",
- "generated_at": "2026-12-24T23:10:48.137708+00:00",
+ "generated_at": "2026-12-25T00:15:31.194121+00:00",
  "input_files": [
   "data/quantum_safe_report.json",
   "data/anti_ai_dpi_report.json"
  ],
- "total_scored": 4391,
+ "total_scored": 4393,
  "quantum_safe_scores_by_transport": {
   "meek_lite": 0.5,
   "obfs4": 0.3,
@@ -592,6 +592,11 @@
   },
   {
    "bridge_line": "meek_lite [2001:db8::30]:443 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedNoALPN",
+   "transport": "webtunnel",
+   "pq_score": 0.85
+  },
+  {
+   "bridge_line": "webtunnel 192.0.2.1:443 0123456789ABCDEF0123456789ABCDEF01234567 url=https://example.org/p ver=0.0.3",
    "transport": "webtunnel",
    "pq_score": 0.85
   },
@@ -3167,6 +3172,11 @@
   },
   {
    "bridge_line": "snowflake 192.0.2.3:1 2B280B23E1107BB62ABFC40DDCC816EB173884A7 fingerprint=2B280B23E1107BB62ABFC40DDCC816EB173884A7 url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478,stun:stun.sonetel.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.voys.nl:3478 utls-imitate=hellorandomizedalpn",
+   "transport": "snowflake",
+   "pq_score": 0.6
+  },
+  {
+   "bridge_line": "snowflake 192.0.2.3:80 0123456789ABCDEF0123456789ABCDEF01234567 url=https://snowflake-broker.torproject.net/ ampcache=https://cdn.ampproject.org/ front=www.google.com",
    "transport": "snowflake",
    "pq_score": 0.6
   },
@@ -19291,11 +19301,6 @@
    "pq_score": 0.1
   },
   {
-   "bridge_line": "Bridge 73.229.255.142:9001 00EF2A1BB2D768A2FD0F16D28ADA2F1762257009",
-   "transport": "vanilla",
-   "pq_score": 0.1
-  },
-  {
    "bridge_line": "Bridge 74.12.120.248:80 A6364CE9DCAF5FBDD745B4C44C580584D9FD2CD2",
    "transport": "vanilla",
    "pq_score": 0.1
@@ -20702,6 +20707,11 @@
   },
   {
    "bridge_line": "Bridge 96.9.98.215:443 04068B4C8137109D53374E6F53F0FF422807E636",
+   "transport": "vanilla",
+   "pq_score": 0.1
+  },
+  {
+   "bridge_line": "Bridge 97.127.82.122:9001 02333793BA71FF404CF423C509F16713FED7DEC7",
    "transport": "vanilla",
    "pq_score": 0.1
   },
