@@ -1,23 +1,24 @@
 {
   "engine": "torshield-rust-pipeline-v1",
-  "generated_at": "2026-12-25T11:44:30.753600276+00:00",
+  "generated_at": "2026-12-25T14:42:42.511525943+00:00",
   "input": "bridge/iran_results.json",
   "stages": [
     {
       "detail": {
         "evidence": {
           "results": {
-            "tcp_reachable_s1": 1790,
-            "tested_working": 316,
-            "untested (probe error)": 1228,
-            "untested (rate-limited)": 269,
-            "untested (tcp timeout)": 802
+            "tcp_reachable_s1": 1789,
+            "tested_failing": 46,
+            "tested_working": 317,
+            "untested (probe error)": 1173,
+            "untested (rate-limited)": 261,
+            "untested (tcp timeout)": 820
           },
-          "stamped": 4405,
+          "stamped": 4406,
           "tiers": {
-            "tier_0_attempt": 1947,
-            "tier_1_tcp": 2142,
-            "tier_2_pt_handshake": 316
+            "tier_0_attempt": 1954,
+            "tier_1_tcp": 2135,
+            "tier_2_pt_handshake": 317
           }
         },
         "files": {
@@ -30,23 +31,23 @@
           "iran_likely_working_webtunnel.txt": 0,
           "tested_global_obfs4.txt": 0,
           "tested_global_vanilla.txt": 0,
-          "tested_global_webtunnel.txt": 201
+          "tested_global_webtunnel.txt": 202
         },
         "relay_evidence": {
-          "bridges_matched": 4405,
-          "relay_observations": 4626,
+          "bridges_matched": 4406,
+          "relay_observations": 4627,
           "s2plus_connected": 116,
-          "verification_upgrades": 4405
+          "verification_upgrades": 3979
         },
         "webtunnel_probe": {
           "probed": 503,
-          "ws_101": 201,
-          "ws_fail": 302
+          "ws_101": 202,
+          "ws_fail": 301
         }
       },
       "required": true,
       "stage": "results",
-      "started_at": "2026-12-25T11:43:44.387659732+00:00",
+      "started_at": "2026-12-25T14:41:37.011608747+00:00",
       "status": "ok"
     }
   ],

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T11:50:01.236686+00:00",
+  "generated_at": "2026-12-25T14:47:34.618731+00:00",
   "results": [
     {
       "bridge_line": "Bridge meek_lite 192.0.2.105:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedALPN",
@@ -24082,6 +24082,30 @@
       "transport": "obfs4"
     },
     {
+      "bridge_line": "obfs4 195.230.26.89:8443 AECA9CBC1F2F82FC154BCE4A6FCEA5905F89F60A cert=9OTvd8rI02vVMwuisEKxE5L0I7qt8+4SZXy3CVjnKwltjvWuH0KbXR6gXInX2we9HiVoKQ iat-mode=0",
+      "bypass_tier": "COVERT",
+      "evasion_flags": [
+        "obfs4_no_sni",
+        "siam_safe_port",
+        "obfs4_iat_mode_0_detectable"
+      ],
+      "iran_siam_score": 0.6395,
+      "layer_scores": {
+        "L1_packet_length": 0.75,
+        "L2_iat_timing": 0.55,
+        "L3_flow_features": 0.68,
+        "L4_ja3_tls": 0.75,
+        "L5_cert_sni": 0.65,
+        "L6_alpn_anomaly": 0.65,
+        "L7_temporal": 0.5,
+        "L8_as_graph": 0.55
+      },
+      "layers_bypassed": 2,
+      "port": 8443,
+      "recommendation": "⚠️ obfs4 IAT-0 — پیکربندی iat-mode=2 برای عملکرد بهتر | Add iat-mode=2 for better evasion",
+      "transport": "obfs4"
+    },
+    {
       "bridge_line": "obfs4 195.52.184.2:80 7CAADEC09A95C5CB84E65B7F0D201E87103AF80F cert=l6SOEMHloGNHksDsYNvZJqkm9nCunJoSZ+jyvoH9ZheCmha4l+ymweCIdE9cuMyuWnYzVg iat-mode=0",
       "bypass_tier": "COVERT",
       "evasion_flags": [
@@ -36265,6 +36289,29 @@
       "transport": "obfs4"
     },
     {
+      "bridge_line": "obfs4 2.58.56.183:9130 DF6D46725F4A29A646D83E137D17A9745E49ABDF cert=FQBEw45RailKHTsWNTYKE3J2Kl355TcPHlq7Ur8oGEHjm8Skho7iWUVL62PWR3vC4toJKw iat-mode=0",
+      "bypass_tier": "COVERT",
+      "evasion_flags": [
+        "obfs4_no_sni",
+        "obfs4_iat_mode_0_detectable"
+      ],
+      "iran_siam_score": 0.6305,
+      "layer_scores": {
+        "L1_packet_length": 0.75,
+        "L2_iat_timing": 0.55,
+        "L3_flow_features": 0.68,
+        "L4_ja3_tls": 0.75,
+        "L5_cert_sni": 0.6,
+        "L6_alpn_anomaly": 0.65,
+        "L7_temporal": 0.5,
+        "L8_as_graph": 0.55
+      },
+      "layers_bypassed": 2,
+      "port": 9130,
+      "recommendation": "⚠️ obfs4 IAT-0 — پیکربندی iat-mode=2 برای عملکرد بهتر | Add iat-mode=2 for better evasion",
+      "transport": "obfs4"
+    },
+    {
       "bridge_line": "obfs4 202.61.255.102:2739 6F059771EFD2EE8649C2CCEF41407AEBD82B1E4B cert=caVSQBW9+duFx52XC51Sgoc6GvPlCfdSdYWvMYdlR5TQDYzCOEtGy+qE/s7QHsyrX2tFCQ iat-mode=0",
       "bypass_tier": "COVERT",
       "evasion_flags": [
@@ -40060,29 +40107,6 @@
       "transport": "obfs4"
     },
     {
-      "bridge_line": "obfs4 49.12.247.119:23689 F597AC0338F4B5B2F5B3A9022EE8380F3CB09599 cert=d6hvXm+lZrrlDOy9kxnpGBgDplt6QTXgvjsjaUqa+H1vTXvhsvos1njHognVmiNvNb3zYQ iat-mode=0",
-      "bypass_tier": "COVERT",
-      "evasion_flags": [
-        "obfs4_no_sni",
-        "obfs4_iat_mode_0_detectable"
-      ],
-      "iran_siam_score": 0.6305,
-      "layer_scores": {
-        "L1_packet_length": 0.75,
-        "L2_iat_timing": 0.55,
-        "L3_flow_features": 0.68,
-        "L4_ja3_tls": 0.75,
-        "L5_cert_sni": 0.6,
-        "L6_alpn_anomaly": 0.65,
-        "L7_temporal": 0.5,
-        "L8_as_graph": 0.55
-      },
-      "layers_bypassed": 2,
-      "port": 23689,
-      "recommendation": "⚠️ obfs4 IAT-0 — پیکربندی iat-mode=2 برای عملکرد بهتر | Add iat-mode=2 for better evasion",
-      "transport": "obfs4"
-    },
-    {
       "bridge_line": "obfs4 5.102.61.223:2133 03FB5AF28A45562076CA5520CCAF05D7F15330E8 cert=wPwENUtgpTzI+6JzuF8fUdhnJu0gEtLQTutuTOgULnFs4G1rZtY1Byg38ra0mXMjwaovZA iat-mode=0",
       "bypass_tier": "COVERT",
       "evasion_flags": [
@@ -43023,6 +43047,29 @@
       },
       "layers_bypassed": 2,
       "port": 9130,
+      "recommendation": "⚠️ obfs4 IAT-0 — پیکربندی iat-mode=2 برای عملکرد بهتر | Add iat-mode=2 for better evasion",
+      "transport": "obfs4"
+    },
+    {
+      "bridge_line": "obfs4 74.91.98.213:8089 4E3D519DEB6DD95D8E94320553E31D10721DE3A4 cert=ltUx+dFkZa/DHGfJRx56KEAV2GWcpcTQ57bCc7v0oa3hx/7xnNy6kRb/9ghkAAWU4Tr0Yw iat-mode=0",
+      "bypass_tier": "COVERT",
+      "evasion_flags": [
+        "obfs4_no_sni",
+        "obfs4_iat_mode_0_detectable"
+      ],
+      "iran_siam_score": 0.6305,
+      "layer_scores": {
+        "L1_packet_length": 0.75,
+        "L2_iat_timing": 0.55,
+        "L3_flow_features": 0.68,
+        "L4_ja3_tls": 0.75,
+        "L5_cert_sni": 0.6,
+        "L6_alpn_anomaly": 0.65,
+        "L7_temporal": 0.5,
+        "L8_as_graph": 0.55
+      },
+      "layers_bypassed": 2,
+      "port": 8089,
       "recommendation": "⚠️ obfs4 IAT-0 — پیکربندی iat-mode=2 برای عملکرد بهتر | Add iat-mode=2 for better evasion",
       "transport": "obfs4"
     },
@@ -68074,30 +68121,6 @@
     },
     {
       "bridge_line": "obfs4 212.227.189.206:443 D60F097ABCA389DE2C4A90DA0E70758C7C817ECE cert=/kSp35oYqxP/yNOS5S9PIkRObPrv0hRMTQ2+RSBzVZuwGIfC1/4u+80BvVRhhoOjOBwNTg iat-mode=0",
-      "bypass_tier": "COVERT",
-      "evasion_flags": [
-        "obfs4_no_sni",
-        "siam_safe_port",
-        "obfs4_iat_mode_0_detectable"
-      ],
-      "iran_siam_score": 0.6235,
-      "layer_scores": {
-        "L1_packet_length": 0.75,
-        "L2_iat_timing": 0.55,
-        "L3_flow_features": 0.68,
-        "L4_ja3_tls": 0.75,
-        "L5_cert_sni": 0.65,
-        "L6_alpn_anomaly": 0.45,
-        "L7_temporal": 0.5,
-        "L8_as_graph": 0.55
-      },
-      "layers_bypassed": 2,
-      "port": 443,
-      "recommendation": "⚠️ obfs4 IAT-0 — پیکربندی iat-mode=2 برای عملکرد بهتر | Add iat-mode=2 for better evasion",
-      "transport": "obfs4"
-    },
-    {
-      "bridge_line": "obfs4 212.227.74.93:443 8EB5D953DB159D6DF7B634BE9DCDBB99D4B545B8 cert=gb8NA/KwGahJMmEV0jw7plIJiqJNcA0Src0giFwHNOmhu8++CRVO3sEsy4M2+AxvmpqiEQ iat-mode=0",
       "bypass_tier": "COVERT",
       "evasion_flags": [
         "obfs4_no_sni",
@@ -99352,14 +99375,14 @@
     }
   ],
   "tier_summary": {
-    "COVERT": 2206,
+    "COVERT": 2207,
     "DETECTED": 1317,
     "PHANTOM": 122,
     "STEALTH": 760
   },
-  "total_scored": 4405,
+  "total_scored": 4406,
   "transport_summary": {
-    "obfs4": 2365,
+    "obfs4": 2366,
     "snowflake": 100,
     "vanilla": 1317,
     "webtunnel": 623
