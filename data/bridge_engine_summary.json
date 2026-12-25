@@ -1,6 +1,6 @@
 {
-  "active_fresh_verified_count": 0,
-  "active_state_count": 841,
+  "active_fresh_verified_count": 656,
+  "active_state_count": 656,
   "auth_token_configured": true,
   "backtest_verification": {
     "false_negative_rate": 0.0,
@@ -10,70 +10,138 @@
     "runner_outage_false_quarantines": 0,
     "unhealed_quarantine_escapes": 0
   },
-  "diverse_selected_count": 0,
-  "elapsed_ms": 2023,
+  "diverse_selected_count": 150,
+  "elapsed_ms": 2225704,
   "engine_version": "4.1.0",
   "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",
   "four_hour_reprobe_due_count": 120,
-  "four_hour_sla_demoted_count": 0,
-  "generated_at": "2026-12-24T23:11:13.627276525+00:00",
+  "four_hour_sla_demoted_count": 661,
+  "generated_at": "2026-12-25T00:22:38.561998890+00:00",
   "live_round": {
-    "ran": false,
-    "requested": false
+    "apply": {
+      "blackout_transports": [],
+      "demoted_or_quarantined": 21,
+      "demotions_frozen": false,
+      "failed_real": 502,
+      "fully_verified": 698,
+      "live_tor": 1200,
+      "live_transport_only": 0,
+      "promoted_to_active": 480,
+      "proofs_total": 1200,
+      "released_to_probation": 4,
+      "unavailable": 0
+    },
+    "candidates_selected": 1200,
+    "deadline_hit": false,
+    "final_worker_limit": 12,
+    "ran": true,
+    "requested": true,
+    "selection_reasons": {
+      "ExitGate": 478,
+      "Probation": 46,
+      "StaleActive": 180,
+      "Suspect": 479,
+      "Unknown": 17
+    },
+    "skipped_unsupported_transport": 0,
+    "supported_transports": [
+      "vanilla",
+      "obfs4",
+      "snowflake",
+      "webtunnel"
+    ],
+    "tor_version": "Tor version 0.4.9.11."
   },
   "min_probe_spacing_secs": 1800,
   "ml_model": {
-    "rolling_brier_score": 0.00010692675883242735,
-    "training_steps": 109149,
+    "rolling_brier_score": 0.00035072149942882763,
+    "training_steps": 110349,
     "weights_dim": 13
   },
   "output_audit": {
     "errors": 0,
-    "findings": [],
+    "findings": [
+      {
+        "code": "low_confidence",
+        "detail": "obfs4 206.204.228.121:9443 2D44191799D2177FC8AE8304ED92F8540A0FD410 cert=yXE6cygI4c0v6xCsCcxj0DcEAYl6wD/+kATY89M1OOZ/JZ+aPkYV5iazW3CUCFcaE8onIw iat-mode=0",
+        "severity": "warning"
+      },
+      {
+        "code": "low_confidence",
+        "detail": "webtunnel [2001:db8:659f:ee8a:2b61:c4b4:be84:cc2f]:443 57EDB5E09CDF43BD754B12A8A3F0D34E2037478E url=https://hats.tworiverssoftware.com/x5QCocNGpHOp4wSpSRPQ4ZJV ver=0.0.7",
+        "severity": "warning"
+      },
+      {
+        "code": "low_confidence",
+        "detail": "webtunnel [2001:db8:37cd:a338:9f04:83cf:bf62:bee7]:443 AB22CEFAD98340A7D8E586423BA56CF75CFD3DE9 url=https://visual.home.kg/js ver=0.0.7",
+        "severity": "warning"
+      },
+      {
+        "code": "low_confidence",
+        "detail": "webtunnel [2001:db8:976:3d4a:a211:b114:a8e2:5b2d]:443 4F4571C3E0FD8D23C0C0AF76D63F7A5B08199A86 url=https://talnett.com/RLzWM1yDLRjlDiNxzdBQr8DR ver=0.0.3",
+        "severity": "warning"
+      },
+      {
+        "code": "low_confidence",
+        "detail": "webtunnel [2001:db8:63b4:6bd7:a357:7858:898e:718c]:443 059AEB126918A33B8246E8136D565FF57753D5CF url=https://alwaysnewbie.eu.org/homesweethome ver=0.0.2",
+        "severity": "warning"
+      },
+      {
+        "code": "low_confidence",
+        "detail": "webtunnel [2001:db8:d281:29dc:e77f:ceaf:9909:f44]:443 654BC1338A5EA2D7201719EB8261399FB2125803 url=https://backhackman.com/5DDQ0CGhe57CWo2MFAQ8xXl4 ver=0.0.7",
+        "severity": "warning"
+      }
+    ],
     "ok": true,
-    "per_transport": {},
-    "published_total": 0,
-    "warnings": 0
+    "per_transport": {
+      "meek_lite": 4,
+      "obfs4": 150,
+      "snowflake": 1,
+      "vanilla": 150,
+      "webtunnel": 131
+    },
+    "published_total": 436,
+    "warnings": 6
   },
   "published_counts": {
-    "meek_lite": 0,
-    "obfs4": 0,
-    "snowflake": 0,
-    "vanilla": 0,
-    "webtunnel": 0
+    "meek_lite": 4,
+    "obfs4": 150,
+    "snowflake": 1,
+    "vanilla": 150,
+    "webtunnel": 131
   },
-  "published_total": 0,
+  "published_total": 436,
   "session_cycling_simulation": {
     "active_phase": "CONNECTED",
     "disconnect_reconnect_cycles": 2,
     "successful_failovers": 2
   },
   "state_distribution": {
-    "ACTIVE": 841,
+    "ACTIVE": 656,
     "COOLDOWN_BANNED": 2922,
-    "PROBATION": 53,
-    "QUARANTINE": 284,
-    "SUSPECT": 958
+    "PROBATION": 30,
+    "QUARANTINE": 301,
+    "SUSPECT": 1166
   },
-  "tor_runtime_version": "tor: not-installed (pt: not-installed)",
-  "total_tracked_bridges": 5058,
+  "tor_runtime_version": "Tor version 0.4.9.11. (obfs4proxy-0.0.14)",
+  "total_tracked_bridges": 5075,
   "universe_report": {
-    "accepted": 4190,
+    "accepted": 4192,
     "duplicates_collapsed": 207,
     "healed_known_damage": 16,
-    "history_records": 4400,
+    "history_records": 4402,
     "rejected_by_reason": {
       "url_bad": 3
     },
     "rejected_total": 3
   },
-  "universe_size": 4190,
+  "universe_size": 4192,
   "vantage_note": "runner (datacenter) reachability only; not evidence of reachability from censored ISPs",
   "vantage_reachability": {
     "deceptive_middlebox_detected": 0,
     "eligible_half_open_recovery_candidates": 24,
-    "high_confidence_95_admissible": 826,
-    "runner_or_relay_admissible": 841,
+    "high_confidence_95_admissible": 641,
+    "runner_or_relay_admissible": 656,
     "vantage_honesty_note": "GithubActionsRunner and CloudflareEdgeWorker verify 3-stage Tor/PT protocol integrity and survival from external vantages; IranOoniVantage reflects censored-ISP observations without fabricating unverified in-country claims."
   }
 }
