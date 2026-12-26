@@ -10034,14 +10034,14 @@
       "transport": "vanilla"
     },
     {
-      "bridge_line": "Bridge 216.238.126.113:443 01DBD999270E5F730AF584BAA89E8328E0F3947F",
-      "host": "216.238.126.113",
+      "bridge_line": "Bridge 217.113.238.195:8080 3F20BB7CD31D5EBCEA7FCD0C1E0B2F1E416FB11E",
+      "host": "217.113.238.195",
       "nin_flags": [
         "nin_port_open",
         "tcp_alive"
       ],
       "nin_score": 0.3,
-      "port": 443,
+      "port": 8080,
       "tcp_reachable": true,
       "transport": "vanilla"
     },
@@ -12976,6 +12976,18 @@
     {
       "bridge_line": "obfs4 192.227.196.157:80 C5B48F1F7E158EC15919314A98CD38D0CA5648A2 cert=mHeEajWhjVxpAJgraOQTJKQqS571+9NNyDEBEOc5wf4SJCDPk0SZF/mvT5+nw4vJzuMgUQ iat-mode=0",
       "host": "192.227.196.157",
+      "nin_flags": [
+        "obfs4_tcp_only",
+        "nin_port_open"
+      ],
+      "nin_score": 0.25,
+      "port": 80,
+      "tcp_reachable": false,
+      "transport": "obfs4"
+    },
+    {
+      "bridge_line": "obfs4 192.241.240.163:80 37C0113540C58D002EF374D4AC6561758C4406D4 cert=ty0t/Ib6J2xypw7gRTEG6DBxW5mh4+kIgxVUzyGxXFX/OZsvm27kwt79vrsA/Vlyo8JZLA iat-mode=0",
+      "host": "192.241.240.163",
       "nin_flags": [
         "obfs4_tcp_only",
         "nin_port_open"
@@ -17770,13 +17782,13 @@
       "transport": "vanilla"
     },
     {
-      "bridge_line": "Bridge 217.113.238.195:8080 3F20BB7CD31D5EBCEA7FCD0C1E0B2F1E416FB11E",
-      "host": "217.113.238.195",
+      "bridge_line": "Bridge 216.238.126.113:443 01DBD999270E5F730AF584BAA89E8328E0F3947F",
+      "host": "216.238.126.113",
       "nin_flags": [
         "nin_port_open"
       ],
       "nin_score": 0.2,
-      "port": 8080,
+      "port": 443,
       "tcp_reachable": false,
       "transport": "vanilla"
     },
@@ -20747,17 +20759,6 @@
       ],
       "nin_score": 0.15,
       "port": 456,
-      "tcp_reachable": true,
-      "transport": "vanilla"
-    },
-    {
-      "bridge_line": "Bridge 178.63.25.10:6400 F6CCAC8598739D0C7F9C07688FC8BAF80F0A6645",
-      "host": "178.63.25.10",
-      "nin_flags": [
-        "tcp_alive"
-      ],
-      "nin_score": 0.15,
-      "port": 6400,
       "tcp_reachable": true,
       "transport": "vanilla"
     },
@@ -29140,6 +29141,17 @@
       ],
       "nin_score": 0.1,
       "port": 45529,
+      "tcp_reachable": false,
+      "transport": "obfs4"
+    },
+    {
+      "bridge_line": "obfs4 51.83.101.5:9443 694B5774CF56F99E4215EAD8BFE7C2197F3C596C cert=6RTOiDWNXQjIoXoxZHQXZS0gtgb85dk3ySyL9yTUzRzvaXYnMfHpdevAFUsq+1eUY/SSdg iat-mode=0",
+      "host": "51.83.101.5",
+      "nin_flags": [
+        "obfs4_tcp_only"
+      ],
+      "nin_score": 0.1,
+      "port": 9443,
       "tcp_reachable": false,
       "transport": "obfs4"
     },
@@ -42403,6 +42415,15 @@
       "transport": "vanilla"
     },
     {
+      "bridge_line": "Bridge 178.63.25.10:6400 F6CCAC8598739D0C7F9C07688FC8BAF80F0A6645",
+      "host": "178.63.25.10",
+      "nin_flags": [],
+      "nin_score": 0.05,
+      "port": 6400,
+      "tcp_reachable": false,
+      "transport": "vanilla"
+    },
+    {
       "bridge_line": "Bridge 179.43.159.194:9001 617C95FCF5F00E98E73E35A71C066ED20614F26D",
       "host": "179.43.159.194",
       "nin_flags": [],
@@ -44502,6 +44523,15 @@
     {
       "bridge_line": "Bridge 75.168.250.231:9001 02333793BA71FF404CF423C509F16713FED7DEC7",
       "host": "75.168.250.231",
+      "nin_flags": [],
+      "nin_score": 0.05,
+      "port": 9001,
+      "tcp_reachable": false,
+      "transport": "vanilla"
+    },
+    {
+      "bridge_line": "Bridge 75.168.252.186:9001 02333793BA71FF404CF423C509F16713FED7DEC7",
+      "host": "75.168.252.186",
       "nin_flags": [],
       "nin_score": 0.05,
       "port": 9001,
@@ -48407,11 +48437,11 @@
     }
   ],
   "nin_probe_metadata": {
-    "candidates_input": 4402,
-    "candidates_probed": 620,
-    "candidates_scored": 4402,
+    "candidates_input": 4405,
+    "candidates_probed": 619,
+    "candidates_scored": 4405,
     "probe_budget_exhausted": true,
     "probe_budget_secs": 600,
-    "probe_elapsed_secs": 639.471
+    "probe_elapsed_secs": 622.135
   }
 }
