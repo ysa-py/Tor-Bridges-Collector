@@ -313,7 +313,7 @@
         "fragment_bytes": 2,
         "padding_jitter_ms": [
           10,
-          60
+          120
         ],
         "record_split": [
           1,
@@ -335,7 +335,7 @@
         "utls": "HelloSafari_Auto"
       },
       {
-        "fragment_bytes": 1,
+        "fragment_bytes": 5,
         "padding_jitter_ms": [
           10,
           60
@@ -354,19 +354,20 @@
           40
         ],
         "record_split": [
-          3
+          100,
+          20
         ],
-        "utc_hour_offset": 10,
+        "utc_hour_offset": 8,
         "utls": "HelloRandomizedALPN"
       },
       {
         "fragment_bytes": 100,
         "padding_jitter_ms": [
-          2,
-          60
+          5,
+          120
         ],
         "record_split": [
-          40
+          3
         ],
         "utc_hour_offset": 9,
         "utls": "HelloChrome_Auto"
@@ -404,7 +405,8 @@
           120
         ],
         "record_split": [
-          40
+          100,
+          20
         ],
         "utc_hour_offset": 12,
         "utls": "HelloRandomizedNoALPN"
