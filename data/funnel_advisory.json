@@ -13,7 +13,7 @@
       "stage": "candidates_in_history"
     },
     {
-      "count": 4324,
+      "count": 4325,
       "note": "bridge_list_for_testing.json entries handed to the probe stages",
       "stage": "testing_candidates"
     },
@@ -23,7 +23,7 @@
       "stage": "relay_attempted"
     },
     {
-      "count": 1936,
+      "count": 1935,
       "note": "relay observations with success=true",
       "stage": "relay_success"
     },
@@ -33,7 +33,7 @@
       "stage": "tcp_tested"
     },
     {
-      "count": 2012,
+      "count": 1979,
       "note": "iran_tester tcp_reachable=true (the publication evidence tier)",
       "stage": "tcp_reachable"
     },
@@ -43,7 +43,7 @@
       "stage": "published_advisory_working"
     }
   ],
-  "generated_at": "2026-12-27T18:19:47.189319180+00:00",
+  "generated_at": "2026-12-27T20:05:57.716226864+00:00",
   "live_collection": true,
   "module": "pipeline_funnel_advisory",
   "non_routable_census": {
@@ -81,32 +81,32 @@
   },
   "published_counts": {
     "iran_likely_working_all.txt": 1891,
-    "iran_likely_working_obfs4.txt": 984,
+    "iran_likely_working_obfs4.txt": 980,
     "iran_likely_working_snowflake.txt": 15,
-    "iran_likely_working_vanilla.txt": 589,
-    "iran_likely_working_webtunnel.txt": 303,
+    "iran_likely_working_vanilla.txt": 590,
+    "iran_likely_working_webtunnel.txt": 306,
     "obfs4.txt": 1643,
-    "obfs4_tested.txt": 984,
-    "tested_global_obfs4.txt": 984,
-    "tested_global_vanilla.txt": 589,
-    "tested_global_webtunnel.txt": 303,
+    "obfs4_tested.txt": 980,
+    "tested_global_obfs4.txt": 980,
+    "tested_global_vanilla.txt": 590,
+    "tested_global_webtunnel.txt": 306,
     "vanilla.txt": 1081,
-    "vanilla_tested.txt": 589,
-    "webtunnel.txt": 238,
+    "vanilla_tested.txt": 590,
+    "webtunnel.txt": 239,
     "webtunnel_ipv6.txt": 208
   },
   "relay_coverage": {
-    "candidates": 4324,
+    "candidates": 4325,
     "relay_observations": 5032,
-    "relay_success": 1936,
+    "relay_success": 1935,
     "unobserved_by_transport": {
       "meek_lite": 89,
       "snowflake": 96,
-      "webtunnel": 446
+      "webtunnel": 447
     },
-    "unobserved_candidates": 631,
+    "unobserved_candidates": 632,
     "unobserved_non_routable": 393,
-    "unobserved_other": 238
+    "unobserved_other": 239
   },
   "relay_retry_plan": {
     "advisory_only": true,
@@ -126,7 +126,7 @@
     ],
     "recommendation": "re-run Stage 4 for the unobserved set (non-routable endpoints can be excluded to save budget)",
     "stage": "probe-relay",
-    "unobserved_candidates": 631
+    "unobserved_candidates": 632
   },
   "sources": {
     "sources": [
@@ -812,7 +812,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": true,
+        "endpoint_is_placeholder": false,
         "front": "cdn.xoomlia.com",
         "observations": 1,
         "successes": 0
@@ -1953,7 +1953,7 @@
       },
       {
         "classification": "unreachable_from_relay",
-        "endpoint_is_placeholder": false,
+        "endpoint_is_placeholder": true,
         "front": "push.hieronymus.uk",
         "observations": 1,
         "successes": 0
@@ -2131,6 +2131,13 @@
         "endpoint_is_placeholder": true,
         "front": "shallotfarm.org",
         "observations": 2,
+        "successes": 0
+      },
+      {
+        "classification": "unreachable_from_relay",
+        "endpoint_is_placeholder": false,
+        "front": "shoes.tworiverssoftware.com",
+        "observations": 1,
         "successes": 0
       },
       {
@@ -2836,13 +2843,13 @@
     ],
     "fronts_with_placeholder_endpoints": 208,
     "generated_by": "webtunnel_v2::front_health_advisory",
-    "lines_examined": 446,
+    "lines_examined": 447,
     "summary": {
       "degraded": 0,
       "healthy": 1,
       "no_evidence": 1,
-      "unreachable_from_relay": 374
+      "unreachable_from_relay": 375
     },
-    "unique_fronts": 376
+    "unique_fronts": 377
   }
 }
