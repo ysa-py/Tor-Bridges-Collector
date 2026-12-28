@@ -7,8 +7,8 @@
     "webtunnel": 0.9595
   },
   "counts": {
-    "history": 4420,
-    "live": 2299
+    "history": 4421,
+    "live": 2300
   },
   "dns": {
     "avoid_system_resolver": true,
@@ -351,7 +351,7 @@
         "fragment_bytes": 40,
         "padding_jitter_ms": [
           5,
-          40
+          120
         ],
         "record_split": [
           1,
@@ -399,13 +399,14 @@
         "utls": "HelloSafari_Auto"
       },
       {
-        "fragment_bytes": 5,
+        "fragment_bytes": 1,
         "padding_jitter_ms": [
           2,
           120
         ],
         "record_split": [
-          3
+          1,
+          5
         ],
         "utc_hour_offset": 12,
         "utls": "HelloChrome_Auto"
@@ -414,18 +415,6 @@
         "fragment_bytes": 40,
         "padding_jitter_ms": [
           5,
-          120
-        ],
-        "record_split": [
-          3
-        ],
-        "utc_hour_offset": 12,
-        "utls": "HelloRandomizedALPN"
-      },
-      {
-        "fragment_bytes": 2,
-        "padding_jitter_ms": [
-          2,
           120
         ],
         "record_split": [
@@ -480,18 +469,6 @@
           120
         ],
         "record_split": [
-          40
-        ],
-        "utc_hour_offset": 17,
-        "utls": "HelloRandomizedALPN"
-      },
-      {
-        "fragment_bytes": 2,
-        "padding_jitter_ms": [
-          10,
-          40
-        ],
-        "record_split": [
           100,
           20
         ],
@@ -501,8 +478,8 @@
       {
         "fragment_bytes": 1,
         "padding_jitter_ms": [
-          2,
-          120
+          5,
+          60
         ],
         "record_split": [
           40
@@ -537,9 +514,9 @@
         "utls": "HelloAndroid_11_OkHttp"
       },
       {
-        "fragment_bytes": 2,
+        "fragment_bytes": 100,
         "padding_jitter_ms": [
-          5,
+          10,
           40
         ],
         "record_split": [
