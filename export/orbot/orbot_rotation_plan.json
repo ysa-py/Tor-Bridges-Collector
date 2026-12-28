@@ -1,43 +1,44 @@
 {
-  "generatedAt": "2026-12-28T01:28:46.142Z",
+  "generatedAt": "2026-12-28T03:51:31.191Z",
   "file": "export/orbot/orbot_iran_antidpi.txt",
   "total": 60,
-  "rotationBucket": 1,
+  "rotationBucket": 3,
   "rotationBuckets": 6,
-  "nextRotation": "2026-12-28T02:00:00.000Z",
-  "poolSize": 7890,
+  "nextRotation": "2026-12-28T04:00:00.000Z",
+  "poolSize": 7900,
   "perTransport": {
     "webtunnel": 27,
     "obfs4": 30,
-    "snowflake": 3
+    "snowflake": 2,
+    "meek_lite": 1
   },
   "top": [
     {
-      "line": "webtunnel [2001:db8:5985:711a:a60e:61a0:1260:b42e]:443 58DA67BD879E9239FCD4A590E25118BB2118CB3C url=https://fdmf.ch/QCjqMFJumKjWgB7BFaOc04dN ver=0.0.3",
-      "score": 133.4,
-      "bucket": 1,
+      "line": "webtunnel 172.66.157.237:443 8838024498816A039FCBBAB14E6F40A0843051FA url=https://example.org/path ver=0.0.1",
+      "score": 132.1,
+      "bucket": 3,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
+        "ipv4+6",
+        "cdn-shielded+10"
       ]
     },
     {
-      "line": "webtunnel [2001:db8:ba36:d2f:764f:ac6b:f992:cb92]:443 33E457AAB7861BF71EF5E77947C1DD3F104BE411 url=https://cdn.dameray.com/2b2d9f2715a649a49c2f034089ad2671826b ver=0.0.4",
-      "score": 133.4,
-      "bucket": 1,
+      "line": "webtunnel 172.66.156.239:443 5C4499F49EF591BB28F86DC63E48846F8E610764 url=https://mstdn.party/ou8MiapiZahngai6 ver=0.0.2",
+      "score": 129.6,
+      "bucket": 3,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
+        "ipv4+6",
+        "cdn-shielded+10"
       ]
     },
     {
-      "line": "obfs4 94.103.188.53:443 BFD5F83BE97EEAF8B3B8505B036ED7BB8A91E850 cert=Z0esGc0eTMaBA8c2ofxwuDP4sYF1U0Hd7IQA4XGv7Hyyic2hlFf0FXM2xowDA3HPUiixEg iat-mode=2",
-      "score": 132.7,
-      "bucket": 1,
+      "line": "obfs4 190.113.107.158:443 CA608568A02BFEE1DB09D1A08F25D2D2CC11B07B cert=/EX/L+5Xs1Ytp4JQasReWUDXsYS2o5N3XHwbUAvhTTH1/9WruG/gxnGn3atjFrFw5/vzaQ iat-mode=2",
+      "score": 129.5,
+      "bucket": 3,
       "why": [
         "obfs4+15",
         "port443+12",
@@ -46,9 +47,42 @@
       ]
     },
     {
-      "line": "webtunnel [2001:db8:4953:96a1:8299:af7:7895:2800]:443 AFEA7AA741841104DD4B05BB40EB429D9D9984D3 url=https://cdn.yuvalbloch.com/hFu8FeeWjl9Fq4djXVFzuKPn ver=0.0.3",
-      "score": 132.4,
-      "bucket": 1,
+      "line": "webtunnel 172.67.178.157:443 3BDD7036FAC9CC81ADBA39E88637D5EF87350F1C url=https://speedtest.qs.ee/dI6HDfnDLSUiFV0MaLMEtcmv ver=0.0.3",
+      "score": 126.6,
+      "bucket": 3,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "ipv4+6",
+        "cdn-shielded+10"
+      ]
+    },
+    {
+      "line": "webtunnel 172.67.195.119:443 F56C6CC6A0ACDC21A91B39A6553C0DD0B68A2884 url=https://relay.manupawick.men/uzUQruuMWxEDwyn5SS8q7HVd ver=0.0.3",
+      "score": 126.6,
+      "bucket": 3,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "ipv4+6",
+        "cdn-shielded+10"
+      ]
+    },
+    {
+      "line": "webtunnel 172.67.155.34:443 46236662AFAC0016C5032C7B3C3C9718EE9C3A9A url=https://btr-static-assets.com/omoic2qckv6gey91xbdd0jmyk8b730ku ver=0.0.7",
+      "score": 126.6,
+      "bucket": 3,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "ipv4+6",
+        "cdn-shielded+10"
+      ]
+    },
+    {
+      "line": "webtunnel [2001:db8:4994:31d5:faa0:be66:8953:7bc5]:443 BABEDD0475A34259CD1F84D57D452D275BB0E43E url=https://batoune.ovh/uwe9e45zpp5elqshb5pplzp8 ver=0.0.5",
+      "score": 126.3,
+      "bucket": 3,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
@@ -57,9 +91,9 @@
       ]
     },
     {
-      "line": "webtunnel [2001:db8:8e54:c386:c25e:3697:e8f8:377d]:443 3EE00C6568B9DC9F15D1479CEB954FC8856366C3 url=https://cyfog.net/nOzNIJFUBQWlGRhmACMeclRw ver=0.0.4",
-      "score": 131.4,
-      "bucket": 1,
+      "line": "webtunnel [2001:db8:e674:93b5:72d5:d2c:70cc:c0d3]:443 7FE9DC4C091655F7D9802564EA8A03B2823CEE22 url=https://nodes.tox.st/tox_chat_is_a_open-source_p2p_privacy_chat_platform ver=0.0.6",
+      "score": 126.3,
+      "bucket": 3,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
@@ -68,9 +102,9 @@
       ]
     },
     {
-      "line": "webtunnel [2001:db8:3be7:5113:eddb:210d:291f:b52c]:443 B6CFDBD17618C147903429AB1C0CC759933DB50E url=https://adm.unicoridor.ru/rtASSYlOJgl1nKtH8njdZLbs ver=0.0.6",
-      "score": 131.4,
-      "bucket": 1,
+      "line": "webtunnel [2001:db8:1da7:e44a:892b:6ada:b3e2:4160]:443 ACBB486B9D60979A05E623D11CC8181A16A81E51 url=https://usa.bulger.au/7gBqm1jbTOpU0jLV91IZHN0f ver=0.0.1",
+      "score": 126.3,
+      "bucket": 3,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
@@ -79,42 +113,9 @@
       ]
     },
     {
-      "line": "webtunnel [2001:db8:a62f:3205:a2b8:80f2:8491:9497]:443 CDCF334F257ACAD04A2C6CD9725B7FC686160912 url=https://meskio.net/eCDFZe3boSv+b2iqHiaY4ZgPxXBc ver=0.0.5",
-      "score": 131.4,
-      "bucket": 1,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:478b:ae89:51bf:9af7:3576:b7b7]:443 76A48CD150165E281E80676267919BB734151680 url=https://cool110.xyz/Cn4J4GAUglhVcUKeMEkQJt7L ver=0.0.1",
-      "score": 131.4,
-      "bucket": 1,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:ecc6:9ade:63b6:e98f:fac6:dc89]:443 C2C9072B0FAA99F95AE6A6899203AB0978B7CC4A url=https://www2.shouldiblockads.com/aTzB6XNVkeh2XqT9XQ0RHmHw ver=0.0.2",
-      "score": 131.4,
-      "bucket": 1,
-      "why": [
-        "webtunnel(HTTPS mimics real traffic)+24",
-        "port443+12",
-        "pinned-fingerprint+6",
-        "https-url+4"
-      ]
-    },
-    {
-      "line": "webtunnel [2001:db8:ee24:56fd:ae56:d9c5:5a60:50e9]:443 F5038BA595B75BD87A295CA6060214CCD4280F2F url=https://matrix.entreri.de/T7DftXeW40wIEkm15U0PHgwX ver=0.0.1",
-      "score": 131.4,
-      "bucket": 1,
+      "line": "webtunnel [2001:db8:fbfa:48b4:5520:53e6:24b4:eca0]:443 93807A85521915D7D2BA17725C08AC39035D1741 url=https://web.localenby.is/HmlgNcBbNgRJw862bJVxZRes ver=0.0.3",
+      "score": 126.3,
+      "bucket": 3,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
