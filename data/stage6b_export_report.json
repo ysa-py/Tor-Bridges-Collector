@@ -1,24 +1,25 @@
 {
   "engine": "torshield-rust-pipeline-v1",
-  "generated_at": "2026-12-28T12:20:20.738357624+00:00",
+  "generated_at": "2026-12-28T13:34:05.899180686+00:00",
   "input": "bridge/iran_results.json",
   "stages": [
     {
       "detail": {
         "evidence": {
           "results": {
-            "tcp_reachable_s1": 1778,
-            "tested_failing": 22,
-            "tested_working": 309,
-            "untested (probe error)": 1231,
-            "untested (rate-limited)": 262,
-            "untested (tcp timeout)": 812
+            "tcp_reachable_s1": 1773,
+            "tested_failing": 64,
+            "tested_working": 195,
+            "untested (probe error)": 1171,
+            "untested (rate-limited)": 375,
+            "untested (tcp timeout)": 837
           },
-          "stamped": 4414,
+          "stamped": 4415,
           "tiers": {
-            "tier_0_attempt": 1954,
-            "tier_1_tcp": 2151,
-            "tier_2_pt_handshake": 309
+            "tier_0_attempt": 1961,
+            "tier_1_tcp": 2144,
+            "tier_2_pt_handshake": 195,
+            "untested": 115
           }
         },
         "files": {
@@ -31,23 +32,23 @@
           "iran_likely_working_webtunnel.txt": 0,
           "tested_global_obfs4.txt": 0,
           "tested_global_vanilla.txt": 0,
-          "tested_global_webtunnel.txt": 194
+          "tested_global_webtunnel.txt": 195
         },
         "relay_evidence": {
-          "bridges_matched": 4414,
-          "relay_observations": 4637,
+          "bridges_matched": 4415,
+          "relay_observations": 4638,
           "s2plus_connected": 116,
-          "verification_upgrades": 4151
+          "verification_upgrades": 3714
         },
         "webtunnel_probe": {
           "probed": 510,
-          "ws_101": 194,
-          "ws_fail": 316
+          "ws_101": 195,
+          "ws_fail": 315
         }
       },
       "required": true,
       "stage": "results",
-      "started_at": "2026-12-28T12:19:16.119154629+00:00",
+      "started_at": "2026-12-28T13:32:24.367620928+00:00",
       "status": "ok"
     }
   ],
