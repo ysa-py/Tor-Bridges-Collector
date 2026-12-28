@@ -4,33 +4,32 @@ UseBridges 1
 ClientTransportPlugin obfs4,meek_lite,webtunnel exec /usr/bin/lyrebird
 ClientTransportPlugin snowflake exec /usr/bin/snowflake-client
 # order of preference (best first): snowflake, meek-azure, webtunnel, obfs4, vanilla
-Bridge snowflake 192.0.2.4:80 8838024498816A039FCBBA14E6F40A0843051FA url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net
-Bridge snowflake 192.0.2.4:80 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ fronts=app.datapacket.com,www.datapacket.com ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn
-Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=app.datapacket.com,cdn.kde.org,www.phpmyadmin.net,www.datapacket.com ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn
 Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net
-Bridge meek_lite 192.0.2.99:80 url=https://1603026938.rsc.cdn77.org front=www.datapacket.com utls=HelloFirefox_Auto
-Bridge meek_lite 192.0.2.104:80 url=https://1603026938.rsc.cdn77.org front=cdn.sstatic.net utls=HelloRandomizedNoALPN
-Bridge meek_lite 192.0.2.20:80 97700DFE9F483596DDA6264C4D7DF7641E1E39CE url=https://meek.azureedge.net/ front=ajax.aspnetcdn.com
+Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=app.datapacket.com,www.datapacket.com ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn
+Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=app.datapacket.com,cdn.kde.org,www.phpmyadmin.net,www.datapacket.com ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478,stun:stun.fitauto.ru:3478,stun:stun.m-online.net:3478 utls-imitate=hellorandomizedalpn
+Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ front=cdn.sstatic.net ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478,stun:stun.sonetel.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.voys.nl:3478 utls-imitate=hellorandomizedalpn
+Bridge meek_lite 192.0.2.94:80 url=https://1603026938.rsc.cdn77.org front=app.datapacket.com utls=HelloChrome_Auto
+Bridge meek_lite 192.0.2.102:80 url=https://1603026938.rsc.cdn77.org front=cdn.sstatic.net utls=HelloChrome_Auto
 Bridge webtunnel [2001:db8:8ffd:11a2:7727:d879:78a:c0c3]:443 A6FB2FBC0C8B19D5629C846BA1014C093371B624 url=https://paul.onionion.org/qlmiXUsxPQx9W0toOVcsaeEb ver=0.0.7
-Bridge webtunnel [2001:db8:5449:b803:4a10:2231:6891:9f89]:443 37B20E4FF48DC2BB746FBB5887770448600FCDA6 url=https://cdn.labparvum.com/KG7hPiPgnf0fe2VXV8ib17Ti ver=0.0.7
-Bridge webtunnel [2001:db8:a41d:377d:cbe7:43b4:4b57:8a79]:443 FDEFE612B3FFEB3D1AD9C7699679048B85137F44 url=https://ww2.buxnet.net/glHJZyvNDhneGdQUXokrEqef ver=0.0.5
+Bridge webtunnel [2001:db8:c319:3c5f:2c42:cb39:2e52:c80a]:443 EA57885D5EADACEBDB7C9909380506050F4CF881 url=https://www-7.winter-holidays.ch/live-T1I0wFh2nRPqafHb.asp ver=0.0.5
+Bridge webtunnel [2001:db8:3910:2a6:7a4f:a25:4901:b3e2]:443 BB92AD7BF9814EB63D2143A5A65F1B7F53130F93 url=https://deardrloveagain.com/ebgdSno6z1lIiFWdaNPRmLxR ver=0.0.7
 Bridge webtunnel [2001:db8:ebd7:4e21:7a53:d580:14c9:5107]:443 EC5D81F5424592F966649E677D4F5D03F7E3074E url=https://1edpopr8.yyo.moe/iksmk0b9 ver=0.0.5
 Bridge webtunnel [2001:db8:266a:6ed5:8cad:e053:7e40:46af]:443 A52B79DCC4D26A358CEA0CE96AE7F63C182D14CA url=https://dallinbryce.com/AiBiyFEgV1Kh6jzNkBBUs3KP ver=0.0.3
 Bridge webtunnel [2001:db8:aa7:c7dd:c93d:d808:5d1c:61a8]:443 EB3912C8ED083A9437557447739C894A1437B605 url=https://web01.axstet.de/OhqqE0TgZaMsJVdkpBv9OVwe ver=0.0.7
-Bridge webtunnel [2001:db8:d62a:49fa:4d33:85e2:8359:2b40]:443 173CD0FE6041FDE547CAF45D9944C76CFE6908EA url=https://privacy.xoa.se/KFZOxcqyW0nCdarAlDD0IJih ver=0.0.5
+Bridge webtunnel [2001:db8:70c9:a964:1b3:8e6:ee92:10ac]:443 1FCD447F0A4989180AA712BD232DA154A9D36AAD url=https://tor.6bit.ch/gdM1wm0fInibPokBkUcDPFPL ver=0.0.2
 Bridge webtunnel [2001:db8:46e0:4642:59bd:d891:945d:4290]:443 073738C7ED547406FA3A639388F1E4C58B97E975 url=https://tuxcdn1.b-cdn.net/aey4Hooth5xo ver=0.0.7
+Bridge webtunnel [2001:db8:6057:9693:947a:ba19:bc8c:c10d]:443 9F55C16BDE687768EB7C8053A306E57C7FB60F8C url=https://z311.de/Zw1y1oVxRRqW6GUj6BCoqbhI ver=0.0.7
 Bridge webtunnel [2001:db8:369f:6e84:25d7:e2fe:fc2a:7582]:443 E89967332AED216530FFC2CD7EE64C501B538547 url=https://rustgenius.xyz/nei5caeDahYecoophi2u ver=0.0.1
-Bridge webtunnel [2001:db8:9ff1:344a:d350:63dd:276f:c588]:443 4EF60E890812F63956687AABD6FD262A3ED5AE0B url=https://hendrix.unorush.com/WUZrZ0UcI8NRcUUn4dsT5m8n ver=0.0.5
-Bridge webtunnel [2001:db8:fa47:76f1:493c:2e04:24ac:3616]:443 FCBA106F50CACCE49FCC8B172DD9E61C3E6FF58E url=https://inv.mizuki.st/6ncjefgtc6btm5znw65e6e3d15tdodpxtgp69xoo8oo6d1kkz5p5azcxriwboh1b ver=0.0.5
-Bridge webtunnel [2001:db8:21d5:a5b7:b752:40a2:fd0a:a03a]:443 C28BCD3B5E0E4A071E088AE5B4B4ED87749FC41C url=https://search.anoni.net/twt/lol ver=0.0.4
+Bridge webtunnel [2001:db8:5449:b803:4a10:2231:6891:9f89]:443 37B20E4FF48DC2BB746FBB5887770448600FCDA6 url=https://cdn.labparvum.com/KG7hPiPgnf0fe2VXV8ib17Ti ver=0.0.7
+Bridge webtunnel [2001:db8:d62a:49fa:4d33:85e2:8359:2b40]:443 173CD0FE6041FDE547CAF45D9944C76CFE6908EA url=https://privacy.xoa.se/KFZOxcqyW0nCdarAlDD0IJih ver=0.0.5
 Bridge obfs4 185.177.207.211:11211 BB45D22D67551BC754C06C49470EC79B5A0ADB43 cert=Fnrhxk0iQD51AcpTk/ED+DVtgb0H231vOdT5KFTbjCK4UmLNEYPhxtHBywiKPgRxpJRYeg iat-mode=2
 Bridge obfs4 185.177.207.194:11194 C0964949027D8AD059545D77623F5B2C36B343EF cert=o2EBaxuXOGM5SsfcjOnCI/+XgZCMdK+WeL9IxHKhjCI5lwd+4Y4WKP9vm8IoejiNmMbUJA iat-mode=1
-Bridge obfs4 193.210.227.21:80 403F520B106CA8D1B45BA67BE57EDD28FFCB8608 cert=Xji0vbFkB3bFDdUX9XFSb8PNd0P+DNSgRezNxx2rZ0mgbh4b5evXkMBZtAFc1roNzokLTA iat-mode=1
 Bridge obfs4 212.83.43.74:443 39562501228A4D5E27FCA4C0C81A01EE23AE3EE4 cert=PBwr+S8JTVZo6MPdHnkTwXJPILWADLqfMGoVvhZClMq/Urndyd42BwX9YFJHZnBB3H0XCw iat-mode=1
+Bridge obfs4 193.210.227.21:80 403F520B106CA8D1B45BA67BE57EDD28FFCB8608 cert=Xji0vbFkB3bFDdUX9XFSb8PNd0P+DNSgRezNxx2rZ0mgbh4b5evXkMBZtAFc1roNzokLTA iat-mode=1
 Bridge obfs4 45.95.232.5:443 3CE205F7D7DE61E6E1787024EEDC03DCCFCA3C6A cert=1vxTSEr+6QCPpop3y0uEpY/V1ad4fB8ANayCPmh8DcPn4pt5kYNFctUjCA5A+GPmST1LNA iat-mode=2
-Bridge obfs4 212.83.43.95:443 BFE712113A72899AD685764B211FACD30FF52C31 cert=ayq0XzCwhpdysn5o0EyDUbmSOx3X/oTEbzDMvczHOdBJKlvIdHHLJGkZARtT4dcBFArPPg iat-mode=1
 Bridge obfs4 164.92.154.112:443 0F9AB688AA2AF5E4CC82E2A374A03F0343F5CBB9 cert=dNPKrRXwEqmgpri3IsMF6rfsBp6/l6TsygF4Yd0ycVmyU9NxS54f25cngxabShnvkTYSTQ iat-mode=1
 Bridge obfs4 51.195.117.252:443 427FF2AD5691D95B7A0D6590B49D178F7DB19983 cert=eSeF9KyQotLbGuiSL731h5UyLy/i8o6kfVn3rMxwpP4f4EXwr/o0JkII5kQTbIPzCJEYBw iat-mode=1
+Bridge obfs4 212.83.43.95:443 BFE712113A72899AD685764B211FACD30FF52C31 cert=ayq0XzCwhpdysn5o0EyDUbmSOx3X/oTEbzDMvczHOdBJKlvIdHHLJGkZARtT4dcBFArPPg iat-mode=1
 Bridge 64.65.2.220:443 0114354ADC037C43CD7F11A708248894A06BF503
 Bridge 64.65.2.246:443 0069B4D757FE3ACB573D6C21D9EB69C342A33F43
 Bridge 185.220.101.195:443 42896CF699A0E9D28B690901925B410EB22D94A6
