@@ -9,11 +9,11 @@
 
 | Metric | Value |
 | :--- | :--- |
-| Total bridges analysed | `4412` |
+| Total bridges analysed | `4411` |
 | Composite score > 0.5 | `0` (0%) |
 | OONI clean (Iran) | `0` |
 | OONI anomaly/blocked | `0` |
-| OONI no data | `4412` |
+| OONI no data | `4411` |
 | Quality gate (≥ 30 %) | `FAIL 🚨` |
 
 ---
