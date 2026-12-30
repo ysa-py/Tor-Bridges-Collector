@@ -1,23 +1,24 @@
 {
   "engine": "torshield-rust-pipeline-v1",
-  "generated_at": "2026-12-30T03:38:16.296039499+00:00",
+  "generated_at": "2026-12-30T10:03:31.640886821+00:00",
   "input": "bridge/iran_results.json",
   "stages": [
     {
       "detail": {
         "evidence": {
           "results": {
-            "tcp_reachable_s1": 1768,
-            "tested_working": 298,
-            "untested (probe error)": 1258,
+            "tcp_reachable_s1": 1772,
+            "tested_failing": 50,
+            "tested_working": 299,
+            "untested (probe error)": 1202,
             "untested (rate-limited)": 262,
-            "untested (tcp timeout)": 823
+            "untested (tcp timeout)": 822
           },
-          "stamped": 4409,
+          "stamped": 4407,
           "tiers": {
-            "tier_0_attempt": 1971,
-            "tier_1_tcp": 2140,
-            "tier_2_pt_handshake": 298
+            "tier_0_attempt": 1965,
+            "tier_1_tcp": 2143,
+            "tier_2_pt_handshake": 299
           }
         },
         "files": {
@@ -30,23 +31,23 @@
           "iran_likely_working_webtunnel.txt": 0,
           "tested_global_obfs4.txt": 0,
           "tested_global_vanilla.txt": 0,
-          "tested_global_webtunnel.txt": 183
+          "tested_global_webtunnel.txt": 184
         },
         "relay_evidence": {
-          "bridges_matched": 4409,
-          "relay_observations": 4632,
+          "bridges_matched": 4407,
+          "relay_observations": 4630,
           "s2plus_connected": 116,
-          "verification_upgrades": 4409
+          "verification_upgrades": 4009
         },
         "webtunnel_probe": {
           "probed": 507,
-          "ws_101": 183,
-          "ws_fail": 324
+          "ws_101": 184,
+          "ws_fail": 323
         }
       },
       "required": true,
       "stage": "results",
-      "started_at": "2026-12-30T03:37:08.034316158+00:00",
+      "started_at": "2026-12-30T10:02:24.977142725+00:00",
       "status": "ok"
     }
   ],
