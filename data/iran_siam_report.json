@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T10:09:24.008819+00:00",
+  "generated_at": "2026-12-30T11:28:12.389175+00:00",
   "results": [
     {
       "bridge_line": "Bridge meek_lite 192.0.2.105:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloRandomizedALPN",
@@ -15453,6 +15453,29 @@
     },
     {
       "bridge_line": "webtunnel [2001:db8:e4a7:edbd:1444:58ad:944f:9db]:443 BA9F3D1C9876B1BCA18E89B3B253C0EEC42C03E8 url=https://t.vps.webdock.cloud/Zf4jNOwMk7xMhVfnf9BAGCVM ver=0.0.1",
+      "bypass_tier": "STEALTH",
+      "evasion_flags": [
+        "webtunnel_non_cdn_sni",
+        "siam_safe_port"
+      ],
+      "iran_siam_score": 0.8718,
+      "layer_scores": {
+        "L1_packet_length": 1.0,
+        "L2_iat_timing": 0.95,
+        "L3_flow_features": 0.96,
+        "L4_ja3_tls": 0.75,
+        "L5_cert_sni": 0.9,
+        "L6_alpn_anomaly": 0.96,
+        "L7_temporal": 0.95,
+        "L8_as_graph": 0.55
+      },
+      "layers_bypassed": 7,
+      "port": 443,
+      "recommendation": "✅ خوب — از اکثر لایه‌های SIAM عبور می‌کند | Good: bypasses most SIAM layers",
+      "transport": "webtunnel"
+    },
+    {
+      "bridge_line": "webtunnel [2001:db8:e4ed:896c:b394:b600:875a:b4cd]:443 E2D2B2DEC967F4183969249FB26270F31C5C6D00 url=https://zugsa3.randomcdn.lol/KA0ETJSR8ZObcxJMCAwgblsW ver=0.0.7",
       "bypass_tier": "STEALTH",
       "evasion_flags": [
         "webtunnel_non_cdn_sni",
@@ -99426,13 +99449,13 @@
     "COVERT": 2216,
     "DETECTED": 1303,
     "PHANTOM": 124,
-    "STEALTH": 764
+    "STEALTH": 765
   },
-  "total_scored": 4407,
+  "total_scored": 4408,
   "transport_summary": {
     "obfs4": 2375,
     "snowflake": 102,
     "vanilla": 1303,
-    "webtunnel": 627
+    "webtunnel": 628
   }
 }
