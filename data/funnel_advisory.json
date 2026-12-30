@@ -48,7 +48,7 @@
   "module": "pipeline_funnel_advisory",
   "non_routable_census": {
     "by_reason": {
-      "DOCUMENTATION_RFC3849_2001_DB8": 557,
+      "DOCUMENTATION_RFC3849_2001_DB8": 558,
       "PRIVATE_RFC1918_10": 6,
       "TEST_NET_1_RFC5737": 160
     },
@@ -56,7 +56,7 @@
       "meek-azure": 56,
       "meek_lite": 61,
       "snowflake": 96,
-      "webtunnel": 510
+      "webtunnel": 511
     },
     "policy": "ip_guard::check_endpoint (the same reserved-range table every scraper source applies at ingest)",
     "samples": [
@@ -69,7 +69,7 @@
       "Bridge meek_lite 192.0.2.106:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloChrome_Auto",
       "Bridge meek_lite 192.0.2.107:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloFirefox_Auto"
     ],
-    "total_non_routable": 723
+    "total_non_routable": 724
   },
   "publications_gate": {
     "ewma_consumers": [
@@ -102,7 +102,7 @@
     "unobserved_by_transport": {
       "meek_lite": 89,
       "snowflake": 96,
-      "webtunnel": 452
+      "webtunnel": 453
     },
     "unobserved_candidates": 638,
     "unobserved_non_routable": 404,
@@ -126,7 +126,7 @@
     ],
     "recommendation": "re-run Stage 4 for the unobserved set (non-routable endpoints can be excluded to save budget)",
     "stage": "probe-relay",
-    "unobserved_candidates": 637
+    "unobserved_candidates": 638
   },
   "sources": {
     "sources": [
@@ -815,6 +815,13 @@
         "endpoint_is_placeholder": false,
         "front": "cdn.yuvalbloch.com",
         "observations": 2,
+        "successes": 0
+      },
+      {
+        "classification": "unreachable_from_relay",
+        "endpoint_is_placeholder": false,
+        "front": "cdn02.prevails.org",
+        "observations": 1,
         "successes": 0
       },
       {
@@ -2850,7 +2857,7 @@
     ],
     "fronts_with_placeholder_endpoints": 219,
     "generated_by": "webtunnel_v2::front_health_advisory",
-    "lines_examined": 452,
+    "lines_examined": 453,
     "summary": {
       "degraded": 0,
       "healthy": 1,

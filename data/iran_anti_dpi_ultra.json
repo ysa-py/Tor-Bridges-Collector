@@ -140,11 +140,6 @@
           "ai_score": 0.8832,
           "latency_ms": 21.562,
           "line": "obfs4 5.78.86.213:443 48ED1ADF017C0B084A7829331A413F5C36E220C5 cert=zr9om3XBXXqlKjJbTZz9p+5LRX7E6uHI8RH3vfWjoFcm9lSrq9SAWN40C7eFI7exeO8jXw iat-mode=0"
-        },
-        {
-          "ai_score": 0.9093,
-          "latency_ms": 21.704,
-          "line": "obfs4 50.116.1.184:443 24445BC40756F8C7F7B0053C604800BBACA84BA4 cert=nZbWxECNOBdAi06f0hnqZKgpL+7uDnjyWqOidrsxyR8jIbweHRBAO75ctwESvhIn0WOp1Q iat-mode=0"
         }
       ],
       "snowflake": [
@@ -343,7 +338,8 @@
           40
         ],
         "record_split": [
-          40
+          100,
+          20
         ],
         "utc_hour_offset": 7,
         "utls": "HelloEdge_Auto"
@@ -367,8 +363,7 @@
           120
         ],
         "record_split": [
-          100,
-          20
+          40
         ],
         "utc_hour_offset": 9,
         "utls": "HelloChrome_Auto"
@@ -383,22 +378,10 @@
           3
         ],
         "utc_hour_offset": 10,
-        "utls": "HelloSafari_Auto"
-      },
-      {
-        "fragment_bytes": 2,
-        "padding_jitter_ms": [
-          10,
-          40
-        ],
-        "record_split": [
-          40
-        ],
-        "utc_hour_offset": 11,
         "utls": "HelloEdge_Auto"
       },
       {
-        "fragment_bytes": 100,
+        "fragment_bytes": 1,
         "padding_jitter_ms": [
           2,
           40
@@ -423,13 +406,14 @@
         "utls": "HelloFirefox_Auto"
       },
       {
-        "fragment_bytes": 5,
+        "fragment_bytes": 40,
         "padding_jitter_ms": [
           10,
           120
         ],
         "record_split": [
-          3
+          100,
+          20
         ],
         "utc_hour_offset": 13,
         "utls": "HelloAndroid_11_OkHttp"
@@ -441,13 +425,14 @@
           60
         ],
         "record_split": [
-          3
+          1,
+          5
         ],
         "utc_hour_offset": 14,
         "utls": "HelloEdge_Auto"
       },
       {
-        "fragment_bytes": 40,
+        "fragment_bytes": 100,
         "padding_jitter_ms": [
           10,
           60
@@ -538,8 +523,7 @@
           60
         ],
         "record_split": [
-          100,
-          20
+          3
         ],
         "utc_hour_offset": 22,
         "utls": "HelloChrome_Auto"
@@ -551,21 +535,7 @@
           120
         ],
         "record_split": [
-          1,
-          5
-        ],
-        "utc_hour_offset": 22,
-        "utls": "HelloEdge_Auto"
-      },
-      {
-        "fragment_bytes": 1,
-        "padding_jitter_ms": [
-          5,
-          120
-        ],
-        "record_split": [
-          100,
-          20
+          3
         ],
         "utc_hour_offset": 23,
         "utls": "HelloSafari_Auto"

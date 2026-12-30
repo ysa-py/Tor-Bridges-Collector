@@ -4655,6 +4655,20 @@
       "transport": "webtunnel"
     },
     {
+      "bridge_line": "webtunnel [2001:db8:9104:8b70:4935:d8f4:ed3:5855]:443 AE436F0E55D0F2010A6BBDAA75F5FA3F01F11808 url=https://cdn02.prevails.org/2efce1871e41c052 ver=0.0.4",
+      "ech_verification": "static_inference_no_live_handshake",
+      "flags": [
+        "cdn_fronted",
+        "non_standard_port"
+      ],
+      "front_reachability": "no_relay_observation",
+      "iran_dpi_evasion_score": 0.4,
+      "relay_probe": {
+        "observed": false
+      },
+      "transport": "webtunnel"
+    },
+    {
       "bridge_line": "webtunnel [2001:db8:929a:f114:7397:d30f:209a:7b6e]:443 BB59258FDCC8EC43E9E19EDC1CF3CA708B400C6B url=https://creedence.musickitten.net/wmTdL8XuH3PubiUKsuHPupqS ver=0.0.5",
       "ech_verification": "static_inference_no_live_handshake",
       "flags": [
@@ -9592,14 +9606,14 @@
         "obfs4_obfuscated",
         "non_standard_port"
       ],
-      "front_reachability": "relay_verified_reachable",
+      "front_reachability": "relay_verified_unreachable",
       "iran_dpi_evasion_score": 0.25,
       "relay_probe": {
-        "error": null,
-        "latency_ms": 115,
+        "error": "TCP connection timed out",
+        "latency_ms": 5000,
         "observed": true,
         "probe_type": "tcp",
-        "success": true
+        "success": false
       },
       "transport": "obfs4"
     },
@@ -10888,14 +10902,14 @@
         "obfs4_obfuscated",
         "non_standard_port"
       ],
-      "front_reachability": "relay_verified_unreachable",
+      "front_reachability": "relay_verified_reachable",
       "iran_dpi_evasion_score": 0.25,
       "relay_probe": {
         "error": null,
         "latency_ms": 179,
         "observed": true,
         "probe_type": "tcp",
-        "success": false
+        "success": true
       },
       "transport": "obfs4"
     },
@@ -25018,14 +25032,14 @@
         "obfs4_obfuscated",
         "non_standard_port"
       ],
-      "front_reachability": "relay_verified_unreachable",
+      "front_reachability": "relay_verified_reachable",
       "iran_dpi_evasion_score": 0.25,
       "relay_probe": {
         "error": null,
         "latency_ms": 89,
         "observed": true,
         "probe_type": "tcp",
-        "success": false
+        "success": true
       },
       "transport": "obfs4"
     },
@@ -32416,14 +32430,14 @@
         "obfs4_obfuscated",
         "non_standard_port"
       ],
-      "front_reachability": "relay_verified_unreachable",
+      "front_reachability": "relay_verified_reachable",
       "iran_dpi_evasion_score": 0.25,
       "relay_probe": {
         "error": null,
         "latency_ms": 118,
         "observed": true,
         "probe_type": "tcp",
-        "success": false
+        "success": true
       },
       "transport": "obfs4"
     },
@@ -59217,14 +59231,14 @@
       "flags": [
         "non_standard_port"
       ],
-      "front_reachability": "relay_verified_reachable",
+      "front_reachability": "relay_verified_unreachable",
       "iran_dpi_evasion_score": 0.1,
       "relay_probe": {
-        "error": null,
-        "latency_ms": 113,
+        "error": "TCP connection timed out",
+        "latency_ms": 5000,
         "observed": true,
         "probe_type": "tcp",
-        "success": true
+        "success": false
       },
       "transport": "vanilla"
     },
