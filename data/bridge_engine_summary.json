@@ -11,15 +11,46 @@
     "unhealed_quarantine_escapes": 0
   },
   "diverse_selected_count": 150,
-  "elapsed_ms": 3660,
+  "elapsed_ms": 2036334,
   "engine_version": "4.1.0",
   "evidence_policy": "only live Tor end-to-end proofs may promote; history/simulated evidence is inert in production",
   "four_hour_reprobe_due_count": 120,
-  "four_hour_sla_demoted_count": 0,
-  "generated_at": "2026-12-30T17:55:06.594525594+00:00",
+  "four_hour_sla_demoted_count": 237,
+  "generated_at": "2026-12-30T16:17:12.076078029+00:00",
   "live_round": {
-    "ran": false,
-    "requested": false
+    "apply": {
+      "blackout_transports": [],
+      "demoted_or_quarantined": 33,
+      "demotions_frozen": false,
+      "failed_real": 118,
+      "fully_verified": 1082,
+      "live_tor": 1200,
+      "live_transport_only": 0,
+      "promoted_to_active": 425,
+      "proofs_total": 1200,
+      "released_to_probation": 26,
+      "unavailable": 0
+    },
+    "candidates_selected": 1200,
+    "deadline_hit": false,
+    "final_worker_limit": 12,
+    "ran": true,
+    "requested": true,
+    "selection_reasons": {
+      "ExitGate": 115,
+      "Probation": 54,
+      "StaleActive": 601,
+      "Suspect": 427,
+      "Unknown": 3
+    },
+    "skipped_unsupported_transport": 0,
+    "supported_transports": [
+      "vanilla",
+      "obfs4",
+      "snowflake",
+      "webtunnel"
+    ],
+    "tor_version": "Tor version 0.4.9.11."
   },
   "min_probe_spacing_secs": 1800,
   "ml_model": {
@@ -60,19 +91,19 @@
     "QUARANTINE": 300,
     "SUSPECT": 738
   },
-  "tor_runtime_version": "tor: not-installed (pt: not-installed)",
+  "tor_runtime_version": "Tor version 0.4.9.11. (obfs4proxy-0.0.14)",
   "total_tracked_bridges": 5133,
   "universe_report": {
-    "accepted": 4210,
+    "accepted": 4204,
     "duplicates_collapsed": 210,
     "healed_known_damage": 16,
-    "history_records": 4423,
+    "history_records": 4417,
     "rejected_by_reason": {
       "url_bad": 3
     },
     "rejected_total": 3
   },
-  "universe_size": 4210,
+  "universe_size": 4204,
   "vantage_note": "runner (datacenter) reachability only; not evidence of reachability from censored ISPs",
   "vantage_reachability": {
     "deceptive_middlebox_detected": 0,
