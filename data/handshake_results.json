@@ -3465,66 +3465,6 @@
     }
   },
   {
-    "detail": "protocol error (snowflake): connection closed before HTTP headers completed",
-    "error_class": "snowflake:protocol_error",
-    "line": "snowflake [2001:db8::32]:443 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ fronts=cdn.sstatic.net,www.cdn77.com ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic",
-    "observed_at": "2026-12-30T02:52:43.173151Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "inconclusive",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
-    "error_class": null,
-    "line": "webtunnel 103.45.246.216:443 FD61ADA67943B021B425301BEED7D6D84F307753 url=https://janis.youcantkillgod.com/MmvTXFFvEGSekgKrSeAQ0ldt ver=0.0.5",
-    "observed_at": "2026-12-30T02:52:43.182260Z",
-    "probe_type": "websocket-101",
-    "rtt_ms": 456.0,
-    "source": "handshake-probe",
-    "stage": "S2",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
-    "error_class": null,
-    "line": "Bridge 107.173.164.249:50604 74DE4100C63CA34626E21C593C1A265793D69E76",
-    "observed_at": "2026-12-30T02:52:43.190090Z",
-    "probe_type": "tor-handshake",
-    "rtt_ms": 161.0,
-    "source": "handshake-probe",
-    "stage": "S3",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
-    "error_class": null,
-    "line": "Bridge 158.69.55.8:8444 AFBDF91FF67C87D36324C45C23A43460E383CFE6",
-    "observed_at": "2026-12-30T02:52:43.214335Z",
-    "probe_type": "tor-handshake",
-    "rtt_ms": 184.0,
-    "source": "handshake-probe",
-    "stage": "S3",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
     "detail": "HTTP 400 from meek",
     "error_class": "meek:http_error",
     "line": "meek_lite 192.0.2.20:80 url=https://1603026938.rsc.cdn77.org front=www.phpmyadmin.net utls=HelloRandomizedALPN",
@@ -4553,7 +4493,7 @@
     "rtt_ms": 0.0,
     "source": "handshake-probe",
     "stage": "S0",
-    "status": "error",
+    "status": "inconclusive",
     "vantage": {
       "region": null,
       "type": "github_actions_runner"
@@ -5955,22 +5895,7 @@
     }
   },
   {
-    "detail": "timed out during tls",
-    "error_class": "vanilla:timeout",
-    "line": "Bridge 155.138.220.194:443 088EFA18F0EB2E734DDCEC40D2FB30B6DC080500",
-    "observed_at": "2026-12-30T02:52:49.988075Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "timeout",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "timed out during connect",
+    "detail": "timed out during read",
     "error_class": "obfs4:timeout",
     "line": "obfs4 108.223.187.43:30913 61E0F13E2D758ACD42DB93B24849BFF5E38BC1D4 cert=NkdxIGYVfeP0prHAGHLNRd/X08MxQZK9eQnVBEFQx+7w46gmQplBPCn4W3Vy+4/ZGQpRWQ iat-mode=0",
     "observed_at": "2026-12-30T03:54:40.996178Z",
@@ -6069,126 +5994,6 @@
     "source": "handshake-probe",
     "stage": "S0",
     "status": "timeout",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "timed out during read",
-    "error_class": "obfs4:timeout",
-    "line": "obfs4 141.147.71.134:31337 D2348735CBD44B2C41B2371B77C4F105ED7143D0 cert=v1bfdeF5G1U4cAwmYJ/k41av2XKcbC+fTCK46gAqPPbeX3+Q7sybbUIU5kExHIt1R2S7Yw iat-mode=0",
-    "observed_at": "2026-12-30T02:52:51.281904Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "timeout",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "timed out during read",
-    "error_class": "obfs4:timeout",
-    "line": "obfs4 141.147.71.134:31337 D2348735CBD44B2C41B2371B77C4F105ED7143D0 cert=yN9iofs2H3nvDotLxCACT663BQZBVGciARGgj9uC1TJ3/wBoMSE2ZvH/L/5owsUZVUPtFQ iat-mode=0",
-    "observed_at": "2026-12-30T02:52:51.632676Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "timeout",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "timed out during read",
-    "error_class": "obfs4:timeout",
-    "line": "obfs4 139.144.209.47:8000 D0FFDA27D413076B9D740C08F8C33CDEDDABBE9C cert=N+Gr+j4SlmCvUTBAvq1Aw5ud4rwwQukYz5nJrcXzNoDj5pwTt2z97525Y/Nf2BONCOysGg iat-mode=0",
-    "observed_at": "2026-12-30T02:52:51.675070Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "timeout",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "timed out during read",
-    "error_class": "obfs4:timeout",
-    "line": "obfs4 135.125.133.178:443 472BA823D55D8CE07E388DEFBFDE7EFD86DFDF89 cert=WcdcIopCJFNCeyARSyJEy/+iNmCzR2zBX3tHBhqU9a0b5YoElVKm2B5sMpgwc+HAScyrTA iat-mode=0",
-    "observed_at": "2026-12-30T02:52:52.469829Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "timeout",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "timed out during read",
-    "error_class": "obfs4:timeout",
-    "line": "obfs4 142.132.225.195:31435 3CE1DBD49BEE2BB73BC2480C6DFDA686BC8431C4 cert=IC/OPWji0BfL9/JGjlUJcFZWJ9v6TcXsONBA2rwbTGwVK04cJe8OxOKkSCjLr3+j1E14JA iat-mode=0",
-    "observed_at": "2026-12-30T02:52:53.260054Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "timeout",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "timed out during connect",
-    "error_class": "vanilla:timeout",
-    "line": "Bridge 129.159.11.234:9001 024F99847114AAD953BD557815A6825ACA46887B",
-    "observed_at": "2026-12-30T02:52:53.490546Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "timeout",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "timed out during read",
-    "error_class": "obfs4:timeout",
-    "line": "obfs4 140.238.221.62:443 79D9DEE7A8FAA34F8B63404F967562B224C0FFF9 cert=TPe8gbOR0bbR68Ojrjk7na/CtvoOHjGQYRB7rIhF1mjQh+JvF3eCbe0MrzGZKVYe0jPdSQ iat-mode=0",
-    "observed_at": "2026-12-30T02:52:54.783278Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "timeout",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
-    "error_class": null,
-    "line": "webtunnel 38.6.219.92:443 3FBF86ADCC8D39D30B3BE340FB0D87F64E64E7EE url=https://syndick.goon.li/thismustallbefakenews ver=0.0.5",
-    "observed_at": "2026-12-30T02:52:58.012004Z",
-    "probe_type": "websocket-101",
-    "rtt_ms": 13701.0,
-    "source": "handshake-probe",
-    "stage": "S2",
-    "status": "connected",
     "vantage": {
       "region": null,
       "type": "github_actions_runner"
