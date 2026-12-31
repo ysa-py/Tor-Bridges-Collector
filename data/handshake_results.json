@@ -1282,8 +1282,8 @@
     "probe_type": "none",
     "rtt_ms": 0.0,
     "source": "handshake-probe",
-    "stage": "S2",
-    "status": "connected",
+    "stage": "S0",
+    "status": "error",
     "vantage": {
       "region": null,
       "type": "github_actions_runner"
@@ -1372,15 +1372,15 @@
     "probe_type": "none",
     "rtt_ms": 0.0,
     "source": "handshake-probe",
-    "stage": "S3",
-    "status": "connected",
+    "stage": "S0",
+    "status": "error",
     "vantage": {
       "region": null,
       "type": "github_actions_runner"
     }
   },
   {
-    "detail": "webtunnel: 101 + Sec-WebSocket-Accept verified (RFC 6455)",
+    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
     "error_class": null,
     "line": "webtunnel 46.226.106.231:443 377CF6FCBFD2E57D0775EA6F2E8D3EF0D8CDD02F url=https://cryptomeanscryptography.club/TfDS3X50Rf3dR5x3Q3vLS25o ver=0.0.3",
     "observed_at": "2026-12-31T23:40:07.338602Z",
@@ -2580,81 +2580,6 @@
     }
   },
   {
-    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
-    "error_class": null,
-    "line": "webtunnel 72.80.131.225:443 83E8597A5AEBF1EB36BCEC9C986DC53D6ED2A3B3 url=https://men-touching.men/ibId6XJSQgAhhO9elAKOE1pS ver=0.0.7",
-    "observed_at": "2026-12-31T22:32:19.268644Z",
-    "probe_type": "websocket-101",
-    "rtt_ms": 296.0,
-    "source": "handshake-probe",
-    "stage": "S2",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
-    "error_class": null,
-    "line": "webtunnel 72.80.131.225:443 C0060BECE946A6BCBEA868AEB97969303B927289 url=https://men-touching.men/ibId6XJSQgAhhO9elAKOE1pS ver=0.0.6",
-    "observed_at": "2026-12-31T22:32:19.270677Z",
-    "probe_type": "websocket-101",
-    "rtt_ms": 66.0,
-    "source": "handshake-probe",
-    "stage": "S2",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
-    "error_class": null,
-    "line": "Bridge 147.12.195.106:9001 E8EB42C71B3AF661352E14BA339AE5F7514D2115",
-    "observed_at": "2026-12-31T22:32:19.284182Z",
-    "probe_type": "tor-handshake",
-    "rtt_ms": 325.0,
-    "source": "handshake-probe",
-    "stage": "S3",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
-    "error_class": null,
-    "line": "webtunnel 37.120.178.126:443 16C0A8CE3016FDE82B74FBADD5A9A169EC63DBDF url=https://votedesign.com.de/vHJSR0qRdiXesekmxrdiNxJ8u ver=0.0.5",
-    "observed_at": "2026-12-31T22:32:19.298194Z",
-    "probe_type": "websocket-101",
-    "rtt_ms": 400.0,
-    "source": "handshake-probe",
-    "stage": "S2",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
-    "error_class": null,
-    "line": "webtunnel 104.21.80.200:443 FFBAE1B459A6CB5C6751F9BE72284EAB9E36CD0F url=https://steuern-sind-raub.ch/rohzaaSae8meith4oo ver=0.0.3",
-    "observed_at": "2026-12-31T22:32:19.300911Z",
-    "probe_type": "websocket-101",
-    "rtt_ms": 446.0,
-    "source": "handshake-probe",
-    "stage": "S2",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
     "detail": "HTTP 400 from meek",
     "error_class": "meek:http_error",
     "line": "meek_lite 192.0.2.20:80 255EE68D31F265C768A43907EB00449D674F0FD2 url=https://1603026938.rsc.cdn77.org front=www.phpmyadmin.net utls=HelloRandomizedALPN",
@@ -2947,7 +2872,7 @@
     "probe_type": "websocket-101",
     "rtt_ms": 428.0,
     "source": "handshake-probe",
-    "stage": "S3",
+    "stage": "S2",
     "status": "connected",
     "vantage": {
       "region": null,
