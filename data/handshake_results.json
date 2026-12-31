@@ -2895,7 +2895,7 @@
     }
   },
   {
-    "detail": "obfs4: server M_S/MAC_S verified",
+    "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
     "error_class": null,
     "line": "Bridge 104.152.210.181:1105 2CF11CD4B8334A365952D7139BE356E55F2DEBC3",
     "observed_at": "2026-12-31T17:28:45.990797Z",
@@ -3690,66 +3690,6 @@
     }
   },
   {
-    "detail": "connection reset during read",
-    "error_class": "obfs4:connection_reset",
-    "line": "obfs4 103.196.181.200:443 A588FDD17CD20AC2B36ECAE50002EE1990BE5AB7 cert=3yjs4IYwoNe3YPskH8IC0AMnZyXJjD0kENtNREMW9Vzb8RAsJlzLN+WbPRztPQv2GmxEOg iat-mode=0",
-    "observed_at": "2026-12-31T16:18:24.191053Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "error",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "HTTP 400 from meek",
-    "error_class": "meek:http_error",
-    "line": "meek_lite [2001:db8::1d]:443 url=https://1603026938.rsc.cdn77.org front=www.cdn77.com utls=HelloRandomizedALPN",
-    "observed_at": "2026-12-31T16:18:24.214375Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "error",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
-    "error_class": null,
-    "line": "Bridge 138.249.133.62:443 05DA862F1C1C692DF1432197E94318518582D495",
-    "observed_at": "2026-12-31T16:18:24.229406Z",
-    "probe_type": "tor-handshake",
-    "rtt_ms": 245.0,
-    "source": "handshake-probe",
-    "stage": "S3",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
-    "error_class": null,
-    "line": "Bridge 137.184.155.187:9001 068A8A0FA1C41E27527667715D36F96AB4B79308",
-    "observed_at": "2026-12-31T16:18:24.274192Z",
-    "probe_type": "tor-handshake",
-    "rtt_ms": 289.0,
-    "source": "handshake-probe",
-    "stage": "S3",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
     "detail": "obfs4: server M_S/MAC_S verified",
     "error_class": null,
     "line": "obfs4 103.25.182.180:9292 6DEFBF5DA34B182D5B7A91EB5E79A3EA30CBE8A9 cert=njouPrb2E24qty2a0YL+uChP9tI4uu6lAsv52ASFtyUdPt8g/y5edZFgR5Z20SObausbUg iat-mode=0",
@@ -4200,37 +4140,7 @@
     }
   },
   {
-    "detail": "protocol error (snowflake): connection closed before HTTP headers completed",
-    "error_class": "snowflake:protocol_error",
-    "line": "snowflake 192.0.2.39:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://snowflake-broker.torproject.net.global.prod.fastly.net/ fronts=cdn.sstatic.net,www.cdn77.com ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic",
-    "observed_at": "2026-12-31T16:18:24.759742Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "inconclusive",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "HTTP 400 from meek",
-    "error_class": "meek:http_error",
-    "line": "Bridge meek_lite 192.0.2.107:80 url=https://1603026938.rsc.cdn77.org front=ajax.aspnetcdn.com utls=HelloFirefox_Auto",
-    "observed_at": "2026-12-31T16:18:24.773157Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "error",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "webtunnel: 101 + Sec-WebSocket-Accept verified (RFC 6455)",
+    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
     "error_class": null,
     "line": "webtunnel 217.160.24.123:443 20DF3C42C22ABC9FD23987125D081FF6F5AD3DFB url=https://001011970.xyz/Vru5j3GslrqTEASjfSbwjtcb ver=0.0.7",
     "observed_at": "2026-12-31T17:28:47.421743Z",
@@ -5775,7 +5685,7 @@
     }
   },
   {
-    "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
+    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
     "error_class": null,
     "line": "webtunnel 212.51.155.254:443 1FCD447F0A4989180AA712BD232DA154A9D36AAD url=https://tor.6bit.ch/gdM1wm0fInibPokBkUcDPFPL ver=0.0.2",
     "observed_at": "2026-12-31T17:28:49.896060Z",
@@ -5887,7 +5797,7 @@
     "probe_type": "websocket-101",
     "rtt_ms": 1156.0,
     "source": "handshake-probe",
-    "stage": "S3",
+    "stage": "S2",
     "status": "connected",
     "vantage": {
       "region": null,
