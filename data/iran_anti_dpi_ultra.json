@@ -181,7 +181,7 @@
           "line": "38.9.101.106:443 0228F14BF396DEB94C423C3F532F0C7FFFDEB8E9"
         },
         {
-          "ai_score": 0.7498,
+          "ai_score": 0.7535,
           "latency_ms": 24.979,
           "line": "168.235.74.31:11111 503E5E825A576CF017B4B49492F56A852E877E91"
         },
@@ -194,16 +194,11 @@
           "ai_score": 0.8221,
           "latency_ms": 25.738,
           "line": "166.70.98.20:443 0882F9487E86076331F909BF2980BE1BF6BB20AF"
-        },
-        {
-          "ai_score": 0.7555,
-          "latency_ms": 25.774,
-          "line": "129.146.115.131:9001 01FF9560B76B121644C8F00750524F37FD3D08BC"
         }
       ],
       "webtunnel": [
         {
-          "ai_score": 0.9315,
+          "ai_score": 0.9316,
           "latency_ms": 18.427,
           "line": "webtunnel 192.0.2.1:443 0123456789ABCDEF0123456789ABCDEF01234567 url=https://example.org/p ver=0.0.3"
         },
@@ -262,7 +257,7 @@
           5
         ],
         "utc_hour_offset": 0,
-        "utls": "HelloRandomizedALPN"
+        "utls": "HelloSafari_Auto"
       },
       {
         "fragment_bytes": 100,
@@ -294,6 +289,9 @@
         "fragment_bytes": 5,
         "padding_jitter_ms": [
           5,
+          60
+        ],
+        "record_split": [
           40
         ],
         "utc_hour_offset": 3,
@@ -544,32 +542,8 @@
           40
         ],
         "record_split": [
-          40
-        ],
-        "utc_hour_offset": 21,
-        "utls": "HelloAndroid_11_OkHttp"
-      },
-      {
-        "fragment_bytes": 1,
-        "padding_jitter_ms": [
-          2,
-          60
-        ],
-        "record_split": [
           100,
           20
-        ],
-        "utc_hour_offset": 22,
-        "utls": "HelloSafari_Auto"
-      },
-      {
-        "fragment_bytes": 100,
-        "padding_jitter_ms": [
-          5,
-          60
-        ],
-        "record_split": [
-          40
         ],
         "utc_hour_offset": 23,
         "utls": "HelloFirefox_Auto"
