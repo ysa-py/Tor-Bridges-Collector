@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2027-01-01T03:25:35.068Z",
+  "generatedAt": "2027-01-01T04:19:45.571Z",
   "file": "export/orbot/orbot_iran_antidpi.txt",
   "total": 60,
-  "rotationBucket": 3,
+  "rotationBucket": 4,
   "rotationBuckets": 6,
-  "nextRotation": "2027-01-01T04:00:00.000Z",
-  "poolSize": 7926,
+  "nextRotation": "2027-01-01T05:00:00.000Z",
+  "poolSize": 7932,
   "perTransport": {
     "obfs4": 30,
     "webtunnel": 27,
@@ -14,20 +14,9 @@
   },
   "top": [
     {
-      "line": "obfs4 190.113.107.158:443 CA608568A02BFEE1DB09D1A08F25D2D2CC11B07B cert=/EX/L+5Xs1Ytp4JQasReWUDXsYS2o5N3XHwbUAvhTTH1/9WruG/gxnGn3atjFrFw5/vzaQ iat-mode=1",
-      "score": 140,
-      "bucket": 3,
-      "why": [
-        "obfs4+15",
-        "port443+12",
-        "ipv4+6",
-        "pinned-fingerprint+6"
-      ]
-    },
-    {
-      "line": "obfs4 213.160.75.206:443 DC5D70A6BF7EA18576B085142171B1DC22A90465 cert=DM2PzskbnssQXxlKLsYp82IhlTAU+CsMkb2p57cr5ddJ49vGtgWcVv8pTU4+Udkjy/aaIg iat-mode=1",
+      "line": "obfs4 142.189.114.119:443 0DBB397ADC4F8A16C09331EC337197531899ED74 cert=/fGABEVsy165oq5yrI5LNYz198uisjQUeQ9/ecrGbmi+Y/eSB865w1GtT9Md2wKvROHHIQ iat-mode=1",
       "score": 139,
-      "bucket": 3,
+      "bucket": 4,
       "why": [
         "obfs4+15",
         "port443+12",
@@ -36,31 +25,42 @@
       ]
     },
     {
-      "line": "obfs4 108.175.13.9:443 F9A4DE8B36FA492A05277FAD58F93F5EFEA1E926 cert=FZ3jH8PSjY5frHhjoJ+7NNQYzviED0/j67ZPqJUhkeYOu9tNOV0KqotnVox/Ugta5d7dBg iat-mode=1",
-      "score": 137.5,
-      "bucket": 3,
+      "line": "webtunnel [2001:db8:2638:b1a0:f262:490b:f15c:6798]:443 FFBAE1B459A6CB5C6751F9BE72284EAB9E36CD0F url=https://steuern-sind-raub.ch/rohzaaSae8meith4oo ver=0.0.3",
+      "score": 135.5,
+      "bucket": 4,
       "why": [
-        "obfs4+15",
+        "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
-        "ipv4+6",
-        "pinned-fingerprint+6"
+        "pinned-fingerprint+6",
+        "https-url+4"
       ]
     },
     {
-      "line": "obfs4 203.51.39.83:443 59A135CE99C72C87BF2F2156D23DE622E824B76B cert=WRQqMRBgs+wayh+0TFPn2MX4Uw/nNVZxEZb6lG9nSZF6WKUYUOBztYhuM3iPqs+gE8ATcQ iat-mode=1",
-      "score": 136.5,
-      "bucket": 3,
+      "line": "webtunnel [2001:db8:14c2:fde6:d1a:a0b:1594:b5d4]:443 9B39F8EFD845D1A89E223F08B887F94F63B7C486 url=https://bridge.64-83-2-102.sslip.io:8443/p/2f8c1d ver=0.0.7",
+      "score": 135.5,
+      "bucket": 4,
       "why": [
-        "obfs4+15",
+        "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
-        "ipv4+6",
-        "pinned-fingerprint+6"
+        "pinned-fingerprint+6",
+        "https-url+4"
       ]
     },
     {
-      "line": "obfs4 113.20.7.52:8443 2664651DE3173B7280099B1DD92F88EBF084FAA5 cert=iNq+9/9ImDhevW6w9Dbo65xRLVj6xco2UhqJeGuGWH/8Cd7Eb4dyzkWBvBX2W+tFTH7gaQ iat-mode=1",
-      "score": 134.3,
-      "bucket": 3,
+      "line": "webtunnel [2001:db8:a379:1522:ea89:9c9d:59c8:1d5a]:443 B55A418B4F30181ED304EB2698EE58D283BEE5BF url=https://mirror.sanin.dev/f6VK8vgUKiq3HX6FHdbQpUaa ver=0.0.3",
+      "score": 134.5,
+      "bucket": 4,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "pinned-fingerprint+6",
+        "https-url+4"
+      ]
+    },
+    {
+      "line": "obfs4 138.201.135.248:8443 B936843580813CCE420C4FC545638FC26531DB7B cert=Zk9OeKkdAEtMCy+kL4joLl6UEURZLpHLnzcuf4IuFCy8Hh/Lzb/GME4F0Bvg4xRdY+MMMw iat-mode=1",
+      "score": 133.7,
+      "bucket": 4,
       "why": [
         "obfs4+15",
         "tls-like-port+8",
@@ -69,14 +69,58 @@
       ]
     },
     {
-      "line": "webtunnel 172.66.157.237:443 8838024498816A039FCBBAB14E6F40A0843051FA url=https://example.org/path ver=0.0.1",
-      "score": 132.1,
-      "bucket": 3,
+      "line": "webtunnel [2001:db8:eb48:18d1:b5ac:62d0:da55:f164]:443 B9B09EDFAEA3824D6258DB017002899F368C9943 url=https://pablo.iki.fi/H5cdG6c0tO7sDwZgAfBixLZB ver=0.0.6",
+      "score": 133.5,
+      "bucket": 4,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
-        "ipv4+6",
-        "cdn-shielded+10"
+        "pinned-fingerprint+6",
+        "https-url+4"
+      ]
+    },
+    {
+      "line": "webtunnel [2001:db8:e026:e32:d3ef:1ddf:4a96:4386]:443 25E15F4A7E69AAF062B8353C4C37DD35D5417837 url=https://app04.oneclickhost.eu/dLHKfx5cEep0SWfJCLQqIBGF ver=0.0.7",
+      "score": 133.5,
+      "bucket": 4,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "pinned-fingerprint+6",
+        "https-url+4"
+      ]
+    },
+    {
+      "line": "webtunnel [2001:db8:fa47:76f1:493c:2e04:24ac:3616]:443 FCBA106F50CACCE49FCC8B172DD9E61C3E6FF58E url=https://inv.mizuki.st/6ncjefgtc6btm5znw65e6e3d15tdodpxtgp69xoo8oo6d1kkz5p5azcxriwboh1b ver=0.0.5",
+      "score": 133.5,
+      "bucket": 4,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "pinned-fingerprint+6",
+        "https-url+4"
+      ]
+    },
+    {
+      "line": "webtunnel [2001:db8:d7ea:c3e5:5925:60db:6014:415d]:443 018F51ADE643F3AA000EFBE0EC6D38BC904D11BB url=https://l1nch.site/KileSCXUpA6SwALbbLzEcBft ver=0.0.1",
+      "score": 133.5,
+      "bucket": 4,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "pinned-fingerprint+6",
+        "https-url+4"
+      ]
+    },
+    {
+      "line": "webtunnel [2001:db8:8a96:b122:e199:d511:c55e:6bcb]:443 F5038BA595B75BD87A295CA6060214CCD4280F2F url=https://bridges.lovethosetrains.com/iwCXEhbdY7ErwP8J4MRavyAj ver=0.0.7",
+      "score": 132.5,
+      "bucket": 4,
+      "why": [
+        "webtunnel(HTTPS mimics real traffic)+24",
+        "port443+12",
+        "pinned-fingerprint+6",
+        "https-url+4"
       ]
     },
     {
