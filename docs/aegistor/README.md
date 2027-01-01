@@ -82,7 +82,7 @@ PR path.
 
 | Workflow | Trigger | Behaviour |
 |---|---|---|
-| `ai-autofix.yml` | failure of AegisTor CI Verify / Build & Release / TorShield-IR Bridge Intelligence, or dispatch | Redacts failed logs, routes a fix via `scripts/ai_agent`, local gates, opens `ai-fix/<run>-<slug>` PR via `GH_PAT_AUTOFIX`. Circuit breakers: max 2 attempts per error-hash, max 3 open AI PRs, diff ≤ 250. No patch ⇒ deduped `needs-human-review` issue, never an invented fix. |
+| `ai-autofix.yml` | failure of AegisTor CI Verify / Build & Release / TorShield-IR Bridge Intelligence, or dispatch | Redacts failed logs, routes a fix via the Rust `ai_agent` binary (`crates/ai-agent`), local gates, opens `ai-fix/<run>-<slug>` PR via `GH_PAT_AUTOFIX`. Circuit breakers: max 2 attempts per error-hash, max 3 open AI PRs, diff ≤ 250. No patch ⇒ deduped `needs-human-review` issue, never an invented fix. |
 | `ai-autonomous-review-merge.yml` | AI PR events, CI Verify completion, or dispatch | Cross-model review preferring a different provider than the author. Auto-approve (bot) + squash-merge (PAT) ONLY if CI green, diff ≤ 250 (fix) / 400 (evolution/revert), no workflow/secret-policy/protection/updater-signing/`ai_agent`-self paths, anti-cheating checks pass, and review is APPROVE with zero CRITICAL/HIGH. Otherwise `needs-human-review` with reasons. |
 | `ai-evolution-optimizer.yml` | Tue/Fri 03:37 UTC + jitter, or dispatch | One bounded upgrade PR (`ai-evolution/<date>-<slug>`, diff ≤ 400); max 1 open evolution PR. Schedule avoids hourly collector minutes. |
 | `ai-rollback-bisect.yml` | CI Verify / Main CI failure on `main`, or dispatch | Attributes red `main` to an AI merge since last green (bisect with local gates when ambiguous) and opens an `ai-revert/<pr>-<sha>` PR. Unattributable ⇒ report only. |
@@ -105,9 +105,9 @@ values are never printed. Names: `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`,
 `PROBE_RELAY_URL`, `PROBE_RELAY_TOKEN`, `RIPE_ATLAS_API_KEY`. Absent
 secrets degrade honestly (fallback issue/report), never fake success.
 
-`scripts/ai_agent/` is called defensively (absent/failing ⇒ deterministic
+`crates/ai-agent/` (Rust `ai_agent` binary, `cargo run --locked --quiet -p ai-agent --bin ai_agent -- …`) is called defensively (absent/failing ⇒ deterministic
 fallback, no auto-merge) via its documented CLI
-(`scripts/ai_agent/README.md`): `redact --file F`;
+(`crates/ai-agent/README.md`): `redact --file F`;
 `route --expect patch --prompt-file F [--log-file F]` (JSON
 `{provider, model, parsed:{summary, patch, files, risk, tests}}`);
 `review --prompt-file F` (JSON `{provider, model, parsed:{verdict,
@@ -178,8 +178,8 @@ The updater additionally needs the owner to set the real Ed25519 public key and
 - `tauri android build` output layout and AAB signing on GitHub-hosted runners
   (first release run is the evidence).
 - AI automation workflows on GitHub-hosted runners (first real
-  failure/review/merge/rollback cycle is the evidence); `scripts/ai_agent`
-  live provider routing/review with real keys (module landed; workflows call its documented CLI).
+  failure/review/merge/rollback cycle is the evidence); `ai_agent`
+  live provider routing/review with real keys (Rust crate landed; workflows call its documented CLI).
 - Store signing / Play submission.
 
 See `AUDIT_AND_TRACEABILITY.md` for the requirement-by-requirement evidence map.

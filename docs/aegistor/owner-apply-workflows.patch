@@ -1,6 +1,6 @@
 diff --git a/.github/workflows/ai-autofix.yml b/.github/workflows/ai-autofix.yml
 new file mode 100644
-index 0000000..3726b32
+index 0000000..57dc837
 --- /dev/null
 +++ b/.github/workflows/ai-autofix.yml
 @@ -0,0 +1,625 @@
@@ -8,7 +8,7 @@ index 0000000..3726b32
 +
 +# On failure of AegisTor CI Verify / AegisTor Build & Release / the
 +# collector (TorShield-IR Bridge Intelligence), fetch the failed logs,
-+# REDACT them, ask scripts/ai_agent to route a fix to an AI provider, run
++# REDACT them, ask ai_agent to route a fix to an AI provider, run
 +# local validation gates, and open ONE bounded PR from an
 +# ai-fix/<run-id>-<slug> branch. This workflow never pushes to main and
 +# never merges; ai-autonomous-review-merge decides merging, humans decide
@@ -27,10 +27,10 @@ index 0000000..3726b32
 +# ever. The hourly collector bot (bridge/**, [skip ci]) is untouched and
 +# these workflows never write bridge/**.
 +#
-+# scripts/ai_agent/ (built separately) is called DEFENSIVELY: if it is
++# crates/ai-agent/ (Rust ai_agent binary) is called DEFENSIVELY: if it is
 +# absent or fails, no AI output is invented -- the workflow falls back to
 +# a deterministic report/issue and never merges or "fixes" anything.
-+# CLI contract (scripts/ai_agent/README.md):
++# CLI contract (crates/ai-agent/README.md):
 +#   redact --file FILE            (redacted text on stdout)
 +#   route  --expect patch --prompt-file F [--log-file F]   (JSON on stdout:
 +#          {provider, model, parsed:{summary, patch, files, risk, tests}})
@@ -216,16 +216,16 @@ index 0000000..3726b32
 +          # Keep only the tail: enough context, bounded token/cost exposure.
 +          tail -n 3000 .ai-autofix/raw.log > .ai-autofix/tail.log || true
 +          ai_agent() {
-+            if [ -f scripts/ai_agent/__main__.py ]; then python3 -m scripts.ai_agent "$@";
-+            elif [ -f scripts/ai_agent.py ]; then python3 scripts/ai_agent.py "$@";
-+            elif [ -f scripts/ai_agent/cli.py ]; then python3 scripts/ai_agent/cli.py "$@";
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
 +            else return 127; fi
 +          }
 +          if ai_agent redact --file .ai-autofix/tail.log > .ai-autofix/redacted.log 2>/dev/null \
 +             && [ -s .ai-autofix/redacted.log ]; then
-+            echo "Redaction: scripts/ai_agent redact"
++            echo "Redaction: ai_agent redact"
 +          else
-+            echo "::warning::scripts/ai_agent redact unavailable/failed; using deterministic fallback redactor."
++            echo "::warning::ai_agent redact unavailable/failed; using deterministic fallback redactor."
 +            sed -E \
 +              -e 's/(gh[pousr]_[A-Za-z0-9_]{20,})/[REDACTED]/g' \
 +              -e 's/(github_pat_[A-Za-z0-9_]{20,})/[REDACTED]/g' \
@@ -359,9 +359,9 @@ index 0000000..3726b32
 +              fh.write(prompt)
 +          PY
 +          ai_agent() {
-+            if [ -f scripts/ai_agent/__main__.py ]; then python3 -m scripts.ai_agent "$@";
-+            elif [ -f scripts/ai_agent.py ]; then python3 scripts/ai_agent.py "$@";
-+            elif [ -f scripts/ai_agent/cli.py ]; then python3 scripts/ai_agent/cli.py "$@";
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
 +            else return 127; fi
 +          }
 +          if ai_agent route --expect patch --prompt-file .ai-autofix/prompt.txt \
@@ -390,7 +390,7 @@ index 0000000..3726b32
 +            echo "model=$model" >> "$GITHUB_OUTPUT"
 +            echo "AI route produced a patch (provider=$provider model=$model)."
 +          else
-+            echo "::warning::scripts/ai_agent route unavailable or produced no patch; no fix will be invented."
++            echo "::warning::ai_agent route unavailable or produced no patch; no fix will be invented."
 +            echo "routed=false" >> "$GITHUB_OUTPUT"
 +          fi
 +
@@ -479,12 +479,12 @@ index 0000000..3726b32
 +          done < .ai-autofix/files.txt
 +          # Optional AI-side gates (anti-cheating etc.); failure aborts.
 +          ai_agent() {
-+            if [ -f scripts/ai_agent/__main__.py ]; then python3 -m scripts.ai_agent "$@";
-+            elif [ -f scripts/ai_agent.py ]; then python3 scripts/ai_agent.py "$@";
-+            elif [ -f scripts/ai_agent/cli.py ]; then python3 scripts/ai_agent/cli.py "$@";
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
 +            else return 127; fi
 +          }
-+          if [ -e scripts/ai_agent ] || [ -f scripts/ai_agent.py ]; then
++          if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
 +            ai_agent gates --mode ai-fix --diff-file "$patch"
 +          fi
 +          git apply "$patch"
@@ -631,7 +631,7 @@ index 0000000..3726b32
 +          } >> "$GITHUB_STEP_SUMMARY"
 diff --git a/.github/workflows/ai-autonomous-review-merge.yml b/.github/workflows/ai-autonomous-review-merge.yml
 new file mode 100644
-index 0000000..140ae2e
+index 0000000..9eedec2
 --- /dev/null
 +++ b/.github/workflows/ai-autonomous-review-merge.yml
 @@ -0,0 +1,446 @@
@@ -646,7 +646,7 @@ index 0000000..140ae2e
 +#     ai_agent-self-modification paths are touched
 +#   * deterministic anti-cheating checks pass (no weakened tests/gates,
 +#     no [skip ci] injection, no secret material, no fake VERIFIED)
-+#   * scripts/ai_agent review, preferring a DIFFERENT provider than the
++#   * ai_agent review, preferring a DIFFERENT provider than the
 +#     patch author, returns APPROVE with zero CRITICAL/HIGH findings
 +# Anything else: label needs-human-review, comment the exact reason, and
 +# stop. If ai_agent is absent, auto-merge is impossible by design.
@@ -661,10 +661,10 @@ index 0000000..140ae2e
 +# ever. The hourly collector bot (bridge/**, [skip ci]) is untouched and
 +# these workflows never write bridge/**.
 +#
-+# scripts/ai_agent/ (built separately) is called DEFENSIVELY: if it is
++# crates/ai-agent/ (Rust ai_agent binary) is called DEFENSIVELY: if it is
 +# absent or fails, no AI output is invented -- the workflow falls back to
 +# a deterministic report/issue and never merges or "fixes" anything.
-+# CLI contract (scripts/ai_agent/README.md):
++# CLI contract (crates/ai-agent/README.md):
 +#   redact --file FILE            (redacted text on stdout)
 +#   route  --expect patch --prompt-file F [--log-file F]   (JSON on stdout:
 +#          {provider, model, parsed:{summary, patch, files, risk, tests}})
@@ -804,7 +804,7 @@ index 0000000..140ae2e
 +              (r"^\.github/dependabot\.yml$", "dependabot config"),
 +              (r"^\.github/CODEOWNERS$", "CODEOWNERS"),
 +              (r"tauri\.conf\.json$", "tauri.conf.json (updater signing)"),
-+              (r"(^|/)scripts/ai_agent(/|\.py$)", "ai_agent self-modification"),
++              (r"(^|/)crates/ai-agent(/|$)", "ai_agent self-modification"),
 +              (r"^bridge/", "bot-owned bridge/** data"),
 +              (r"\.(pem|key|jks|keystore)$", "credential material"),
 +              (r"(^|/)\.env(\.|$)", "env/secret file"),
@@ -945,9 +945,9 @@ index 0000000..140ae2e
 +        run: |
 +          set -euo pipefail
 +          ai_agent() {
-+            if [ -f scripts/ai_agent/__main__.py ]; then python3 -m scripts.ai_agent "$@";
-+            elif [ -f scripts/ai_agent.py ]; then python3 scripts/ai_agent.py "$@";
-+            elif [ -f scripts/ai_agent/cli.py ]; then python3 scripts/ai_agent/cli.py "$@";
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
 +            else return 127; fi
 +          }
 +          # Cross-model preference: remove the patch author's provider
@@ -985,7 +985,7 @@ index 0000000..140ae2e
 +          } > review-prompt.txt
 +          if ! ai_agent review --prompt-file review-prompt.txt > review-raw.json \
 +             || [ ! -s review-raw.json ]; then
-+            echo "::warning::scripts/ai_agent review unavailable/failed; auto-merge refused."
++            echo "::warning::ai_agent review unavailable/failed; auto-merge refused."
 +            echo "verdict=UNAVAILABLE" >> "$GITHUB_OUTPUT"
 +            echo "blocking_findings=review unavailable" >> "$GITHUB_OUTPUT"
 +            exit 0
@@ -1083,13 +1083,13 @@ index 0000000..140ae2e
 +          echo "## AI Review & Merge: PR #${PR_NUMBER} approved and squash-merged" >> "$GITHUB_STEP_SUMMARY"
 diff --git a/.github/workflows/ai-evolution-optimizer.yml b/.github/workflows/ai-evolution-optimizer.yml
 new file mode 100644
-index 0000000..9c90f64
+index 0000000..d52abd6
 --- /dev/null
 +++ b/.github/workflows/ai-evolution-optimizer.yml
 @@ -0,0 +1,424 @@
 +name: AI Evolution Optimizer
 +
-+# Scheduled, jittered improvement pass: asks scripts/ai_agent to route ONE
++# Scheduled, jittered improvement pass: asks ai_agent to route ONE
 +# bounded upgrade (<= 400 diff lines) to an AI provider, runs local gates,
 +# and opens a single ai-evolution/<date>-<slug> PR. Never pushes to main,
 +# never merges (ai-autonomous-review-merge / humans decide), never touches
@@ -1107,10 +1107,10 @@ index 0000000..9c90f64
 +# ever. The hourly collector bot (bridge/**, [skip ci]) is untouched and
 +# these workflows never write bridge/**.
 +#
-+# scripts/ai_agent/ (built separately) is called DEFENSIVELY: if it is
++# crates/ai-agent/ (Rust ai_agent binary) is called DEFENSIVELY: if it is
 +# absent or fails, no AI output is invented -- the workflow falls back to
 +# a deterministic report/issue and never merges or "fixes" anything.
-+# CLI contract (scripts/ai_agent/README.md):
++# CLI contract (crates/ai-agent/README.md):
 +#   redact --file FILE            (redacted text on stdout)
 +#   route  --expect patch --prompt-file F [--log-file F]   (JSON on stdout:
 +#          {provider, model, parsed:{summary, patch, files, risk, tests}})
@@ -1284,9 +1284,9 @@ index 0000000..9c90f64
 +              json.dump(ctx, fh, indent=2)
 +          PY
 +          ai_agent() {
-+            if [ -f scripts/ai_agent/__main__.py ]; then python3 -m scripts.ai_agent "$@";
-+            elif [ -f scripts/ai_agent.py ]; then python3 scripts/ai_agent.py "$@";
-+            elif [ -f scripts/ai_agent/cli.py ]; then python3 scripts/ai_agent/cli.py "$@";
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
 +            else return 127; fi
 +          }
 +          python3 - <<'PY'
@@ -1332,7 +1332,7 @@ index 0000000..9c90f64
 +            echo "model=$(jq -r '.model // "unknown"' .ai-evolution/report.json)" >> "$GITHUB_OUTPUT"
 +            echo "title=$(jq -r '.summary // "bounded upgrade"' .ai-evolution/report.json | head -n 1 | head -c 120)" >> "$GITHUB_OUTPUT"
 +          else
-+            echo "::warning::scripts/ai_agent route unavailable or produced no patch; no upgrade invented."
++            echo "::warning::ai_agent route unavailable or produced no patch; no upgrade invented."
 +            echo "routed=false" >> "$GITHUB_OUTPUT"
 +          fi
 +
@@ -1417,12 +1417,12 @@ index 0000000..9c90f64
 +            esac
 +          done < .ai-evolution/files.txt
 +          ai_agent() {
-+            if [ -f scripts/ai_agent/__main__.py ]; then python3 -m scripts.ai_agent "$@";
-+            elif [ -f scripts/ai_agent.py ]; then python3 scripts/ai_agent.py "$@";
-+            elif [ -f scripts/ai_agent/cli.py ]; then python3 scripts/ai_agent/cli.py "$@";
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
 +            else return 127; fi
 +          }
-+          if [ -e scripts/ai_agent ] || [ -f scripts/ai_agent.py ]; then
++          if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
 +            ai_agent gates --mode ai-upgrade --diff-file "$patch"
 +          fi
 +          git apply "$patch"
@@ -1513,7 +1513,7 @@ index 0000000..9c90f64
 +          } >> "$GITHUB_STEP_SUMMARY"
 diff --git a/.github/workflows/ai-rollback-bisect.yml b/.github/workflows/ai-rollback-bisect.yml
 new file mode 100644
-index 0000000..d65ecbd
+index 0000000..7ea2f38
 --- /dev/null
 +++ b/.github/workflows/ai-rollback-bisect.yml
 @@ -0,0 +1,261 @@
@@ -1536,10 +1536,10 @@ index 0000000..d65ecbd
 +# ever. The hourly collector bot (bridge/**, [skip ci]) is untouched and
 +# these workflows never write bridge/**.
 +#
-+# scripts/ai_agent/ (built separately) is called DEFENSIVELY: if it is
++# crates/ai-agent/ (Rust ai_agent binary) is called DEFENSIVELY: if it is
 +# absent or fails, no AI output is invented -- the workflow falls back to
 +# a deterministic report/issue and never merges or "fixes" anything.
-+# CLI contract (scripts/ai_agent/README.md):
++# CLI contract (crates/ai-agent/README.md):
 +#   redact --file FILE            (redacted text on stdout)
 +#   route  --expect patch --prompt-file F [--log-file F]   (JSON on stdout:
 +#          {provider, model, parsed:{summary, patch, files, risk, tests}})
@@ -1780,14 +1780,14 @@ index 0000000..d65ecbd
 +          } >> "$GITHUB_STEP_SUMMARY"
 diff --git a/.github/workflows/ai-weekly-health-report.yml b/.github/workflows/ai-weekly-health-report.yml
 new file mode 100644
-index 0000000..99ae2e7
+index 0000000..5fd1f8c
 --- /dev/null
 +++ b/.github/workflows/ai-weekly-health-report.yml
 @@ -0,0 +1,247 @@
 +name: AI Weekly Health Report
 +
 +# Read-only weekly report: workflow success rates (7d), open/merged AI
-+# PRs, AI provider/gateway health via scripts/ai_agent health when
++# PRs, AI provider/gateway health via ai_agent health when
 +# present, secret-presence inventory (names only, never values), and the
 +# GH_PAT_AUTOFIX expiry countdown (fine-grained PAT expires 2027-04-01;
 +# the AI PR/merge path stops working when it lapses). This workflow has
@@ -1801,10 +1801,10 @@ index 0000000..99ae2e7
 +# ever. The hourly collector bot (bridge/**, [skip ci]) is untouched and
 +# these workflows never write bridge/**.
 +#
-+# scripts/ai_agent/ (built separately) is called DEFENSIVELY: if it is
++# crates/ai-agent/ (Rust ai_agent binary) is called DEFENSIVELY: if it is
 +# absent or fails, no AI output is invented -- the workflow falls back to
 +# a deterministic report/issue and never merges or "fixes" anything.
-+# CLI contract (scripts/ai_agent/README.md):
++# CLI contract (crates/ai-agent/README.md):
 +#   redact --file FILE            (redacted text on stdout)
 +#   route  --expect patch --prompt-file F [--log-file F]   (JSON on stdout:
 +#          {provider, model, parsed:{summary, patch, files, risk, tests}})
@@ -1845,7 +1845,7 @@ index 0000000..99ae2e7
 +          echo "Jittering ${jitter}s to stay clear of hourly collector jobs."
 +          sleep "$jitter"
 +
-+      - name: Checkout (for scripts/ai_agent presence check)
++      - name: Checkout (for ai_agent presence check)
 +        uses: actions/checkout@v4
 +        with:
 +          persist-credentials: false
@@ -1931,17 +1931,17 @@ index 0000000..99ae2e7
 +          # Provider/gateway health via ai_agent when present; absence is
 +          # reported, never papered over.
 +          ai_agent() {
-+            if [ -f scripts/ai_agent/__main__.py ]; then python3 -m scripts.ai_agent "$@";
-+            elif [ -f scripts/ai_agent.py ]; then python3 scripts/ai_agent.py "$@";
-+            elif [ -f scripts/ai_agent/cli.py ]; then python3 scripts/ai_agent/cli.py "$@";
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
 +            else return 127; fi
 +          }
 +          if timeout 600 ai_agent health > .ai-health/provider-health.json \
 +             && [ -s .ai-health/provider-health.json ]; then
 +            echo "provider_health=reported" >> "$GITHUB_OUTPUT"
 +          else
-+            echo "::warning::scripts/ai_agent health unavailable/failed; provider health UNVERIFIED this week."
-+            echo '{"status":"unavailable","note":"scripts/ai_agent health absent or failed"}' \
++            echo "::warning::ai_agent health unavailable/failed; provider health UNVERIFIED this week."
++            echo '{"status":"unavailable","note":"ai_agent health absent or failed"}' \
 +              > .ai-health/provider-health.json
 +            echo "provider_health=unavailable" >> "$GITHUB_OUTPUT"
 +          fi
@@ -2729,10 +2729,10 @@ index 0000000..09b184d
 +            release-assets/*
 diff --git a/.github/workflows/ci-verify.yml b/.github/workflows/ci-verify.yml
 new file mode 100644
-index 0000000..da5c4a5
+index 0000000..38a6c72
 --- /dev/null
 +++ b/.github/workflows/ci-verify.yml
-@@ -0,0 +1,389 @@
+@@ -0,0 +1,387 @@
 +name: AegisTor CI Verify
 +
 +# Path-filtered on purpose: the hourly collector bot commits only bridge/**
@@ -3093,32 +3093,30 @@ index 0000000..da5c4a5
 +          sys.exit(1 if failed else 0)
 +          PY
 +
-+  # scripts/ai_agent/ is the AI-automation CLI used defensively by the
-+  # ai-*.yml workflows. It is built separately; this job is a no-op notice
-+  # until it lands, then compile-checks it and runs its tests if present.
-+  # It never fakes a pass for code that exists but is broken.
-+  ai-agent-python:
-+    name: AI agent Python (compile + tests if present)
++  # crates/ai-agent is the AI-automation CLI (Rust ai_agent binary) used
++  # defensively by the ai-*.yml workflows. This job fmt/clippy/test-checks
++  # it and smoke-runs the binary with no provider secrets set. It never
++  # fakes a pass for code that exists but is broken.
++  ai-agent-rust:
++    name: AI agent Rust (fmt + clippy + tests + smoke)
 +    runs-on: ubuntu-24.04
 +    timeout-minutes: 15
 +    steps:
 +      - uses: actions/checkout@v4
-+      - name: Compile and test scripts/ai_agent (defensive)
++      - uses: dtolnay/rust-toolchain@stable
++        with:
++          components: rustfmt, clippy
++      - name: fmt + clippy + test crates/ai-agent
 +        run: |
 +          set -euo pipefail
-+          if [ -d scripts/ai_agent ]; then
-+            python3 -m compileall -q scripts/ai_agent
-+            echo "scripts/ai_agent compiles."
-+          elif [ -f scripts/ai_agent.py ]; then
-+            python3 -m py_compile scripts/ai_agent.py
-+            echo "scripts/ai_agent.py compiles."
-+          else
-+            echo "::notice::scripts/ai_agent not present yet; ai-*.yml workflows run in deterministic fallback mode."
-+            exit 0
-+          fi
-+          if compgen -G "scripts/ai_agent/test_*.py" > /dev/null; then
-+            # stdlib-only module: unittest, no pip installs needed.
-+            python3 -m unittest discover scripts/ai_agent -v
-+          else
-+            echo "No ai_agent tests found; compile check only."
-+          fi
++          cargo fmt -p ai-agent -- --check
++          cargo clippy -p ai-agent --all-targets --locked -- -D warnings
++          cargo test -p ai-agent --locked
++      - name: Smoke ai_agent redact/gates/health (no secrets set)
++        run: |
++          set -euo pipefail
++          cargo build --locked -p ai-agent --bin ai_agent
++          printf 'hello\n' | ./target/debug/ai_agent redact
++          printf 'diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-x\n+y\n' \
++            | ./target/debug/ai_agent gates --mode ai-fix
++          ./target/debug/ai_agent health --health-file /tmp/ai-agent-health.json
