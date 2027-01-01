@@ -57,6 +57,13 @@ AegisTor core denies unwrap/expect/panic via clippy lints.
 | Release workflow Win/Linux/Android, checksums, SBOM, attestation | `.github/workflows/build-release.yml` | YAML VERIFIED; first runner build UNVERIFIED |
 | Dependabot (cargo/npm/go/actions, no auto-merge) | `.github/dependabot.yml` | YAML VERIFIED |
 | Hourly bot + `bridge/` preservation | no existing workflow modified; app CI path-filtered | VERIFIED by diff inspection |
+| AI autofix (redacted logs, circuit breakers, gated PR) | `.github/workflows/ai-autofix.yml` | strict YAML + `bash -n` VERIFIED locally; first runner cycle UNVERIFIED |
+| Cross-model review + capped auto-merge | `.github/workflows/ai-autonomous-review-merge.yml` | strict YAML + `bash -n` VERIFIED; guard logic SIMULATED (cheat diff flagged, clean diff passed); first merge UNVERIFIED |
+| Evolution optimizer (jittered, 1 PR) | `.github/workflows/ai-evolution-optimizer.yml` | strict YAML + `bash -n` VERIFIED; first cycle UNVERIFIED |
+| Rollback/bisect revert PR | `.github/workflows/ai-rollback-bisect.yml` | strict YAML + `bash -n` VERIFIED; first red-main attribution UNVERIFIED |
+| Weekly health + PAT expiry countdown | `.github/workflows/ai-weekly-health-report.yml` | strict YAML + `bash -n` VERIFIED; report logic SIMULATED (90 days to 2027-04-01 at authoring) |
+| Release `latest.json`/`android-metadata.json`/`.aegis` pack | `.github/workflows/build-release.yml` publish job | generation logic SIMULATED on fixture assets (unsigned platform omitted from `latest.json`); first release UNVERIFIED |
+| Strict workflow gate (dup keys, `bash -n` run blocks) + ai_agent job | `.github/workflows/ci-verify.yml` | VERIFIED locally: 22 workflows + dependabot strict-parse, 292 run blocks `bash -n` |
 
 ## Gate results (this branch, local)
 
@@ -79,3 +86,20 @@ Real local results on this branch (rustc/cargo 1.90.0, node v24.22.1):
   require rustc 1.92).
 - Go/Zig/ShellCheck/yamllint binaries absent on the authoring VM: NOT RUN
   locally, wired as CI jobs instead.
+
+## AI automation addition (2027-01-02)
+
+- Five new workflows (`ai-autofix`, `ai-autonomous-review-merge`,
+  `ai-evolution-optimizer`, `ai-rollback-bisect`,
+  `ai-weekly-health-report`) plus `ci-verify`/`build-release` extensions;
+  no existing collector workflow modified, hourly fusion and `[skip ci]`
+  preserved, no duplicate triggers (self-healing keeps diagnostics;
+  autofix adds only the gated PR path).
+- Secret audit: new workflows reference only the approved secret names,
+  always via `env:`; `ai-rollback-bisect` needs only `GH_PAT_AUTOFIX`
+  (deterministic revert, no provider keys). No force-push, no `--admin`.
+- Local validation: strict YAML (duplicate-key rejecting) 23/23 files
+  (22 workflows + dependabot), `bash -n` on 292 `run:` blocks, redactor /
+  anti-cheating guard / release-metadata / weekly-report logic simulated
+  on fixtures. GitHub-hosted execution of every new workflow: UNVERIFIED
+  until the owner applies `owner-apply-workflows.patch` (now 7 files).

@@ -45,19 +45,22 @@ Stage 3 = transport/TLS handshake — all labelled "not verified". CI/runner evi
 ## Owner-apply: CI/release workflows (required, one time)
 
 The GitHub App used to author this branch cannot push `.github/workflows/*`
-(GitHub returns 403 for workflow files), so `ci-verify.yml` and
-`build-release.yml` exist locally but are **not** in the remote PR until the
-repository owner applies them. `owner-apply-workflows.patch` (in this
-directory) creates exactly those two files and nothing else:
+(GitHub returns 403 for workflow files), so the seven AegisTor/AI workflow
+files exist locally but are **not** in the remote PR until the repository
+owner applies them. `owner-apply-workflows.patch` (in this directory)
+creates exactly these seven files and nothing else: `ci-verify.yml`,
+`build-release.yml`, `ai-autofix.yml`, `ai-autonomous-review-merge.yml`,
+`ai-evolution-optimizer.yml`, `ai-rollback-bisect.yml`,
+`ai-weekly-health-report.yml`.
 
 ```sh
 git checkout feat/aegistor
 git pull
-ls .github/workflows/ci-verify.yml .github/workflows/build-release.yml  # expect: No such file
+ls .github/workflows/ci-verify.yml .github/workflows/build-release.yml .github/workflows/ai-autofix.yml  # expect: No such file
 git apply --check docs/aegistor/owner-apply-workflows.patch
 git apply docs/aegistor/owner-apply-workflows.patch
-git add .github/workflows/ci-verify.yml .github/workflows/build-release.yml
-git commit -m "ci(aegistor): path-filtered verify + release workflows"
+git add .github/workflows/ci-verify.yml .github/workflows/build-release.yml .github/workflows/ai-autofix.yml .github/workflows/ai-autonomous-review-merge.yml .github/workflows/ai-evolution-optimizer.yml .github/workflows/ai-rollback-bisect.yml .github/workflows/ai-weekly-health-report.yml
+git commit -m "ci(aegistor): path-filtered verify + release + AI automation workflows"
 git push
 ```
 
@@ -65,6 +68,54 @@ If either file already exists, do not apply the patch (it creates new files
 and will fail); diff against the patch instead. After the push, app CI is
 path-filtered (`apps/aegistor/**`, `crates/aegistor-core/**`, …), so the
 hourly collector bot commits touching only `bridge/**` never trigger it.
+
+## AI automation workflows (owner-applied, gated, honest)
+
+Five workflows automate repair/review/evolution/rollback/reporting. They
+never push to `main`, never force-push, never merge with `--admin`
+(branch protection decides), never write bot-owned `bridge/**`, and never
+disturb the hourly collector fusion (`[skip ci]` commits). Putting
+`[skip ai]` in a commit message disables autofix/rollback for it; putting
+it in an AI PR title disables auto-merge. `ai_self_healing.yml` keeps its
+existing collector diagnostics role; these workflows add only the gated
+PR path.
+
+| Workflow | Trigger | Behaviour |
+|---|---|---|
+| `ai-autofix.yml` | failure of AegisTor CI Verify / Build & Release / TorShield-IR Bridge Intelligence, or dispatch | Redacts failed logs, routes a fix via `scripts/ai_agent`, local gates, opens `ai-fix/<run>-<slug>` PR via `GH_PAT_AUTOFIX`. Circuit breakers: max 2 attempts per error-hash, max 3 open AI PRs, diff ≤ 250. No patch ⇒ deduped `needs-human-review` issue, never an invented fix. |
+| `ai-autonomous-review-merge.yml` | AI PR events, CI Verify completion, or dispatch | Cross-model review preferring a different provider than the author. Auto-approve (bot) + squash-merge (PAT) ONLY if CI green, diff ≤ 250 (fix) / 400 (evolution/revert), no workflow/secret-policy/protection/updater-signing/`ai_agent`-self paths, anti-cheating checks pass, and review is APPROVE with zero CRITICAL/HIGH. Otherwise `needs-human-review` with reasons. |
+| `ai-evolution-optimizer.yml` | Tue/Fri 03:37 UTC + jitter, or dispatch | One bounded upgrade PR (`ai-evolution/<date>-<slug>`, diff ≤ 400); max 1 open evolution PR. Schedule avoids hourly collector minutes. |
+| `ai-rollback-bisect.yml` | CI Verify / Main CI failure on `main`, or dispatch | Attributes red `main` to an AI merge since last green (bisect with local gates when ambiguous) and opens an `ai-revert/<pr>-<sha>` PR. Unattributable ⇒ report only. |
+| `ai-weekly-health-report.yml` | Mon 04:41 UTC + jitter, or dispatch | Read-only: 7-day workflow success rates, AI PR counts, provider health, secret-presence inventory (names only), `GH_PAT_AUTOFIX` expiry countdown. Fails visibly only if the PAT is absent/expired. |
+
+`GH_PAT_AUTOFIX` is the existing fine-grained PAT (workflows read/write,
+**expires 2027-04-01**) already used by `ai_self_healing.yml`; it is used
+only to push `ai-*` branches and create/merge their PRs, because PRs
+opened with `GITHUB_TOKEN` do not trigger CI. Rotate it before expiry —
+the weekly report counts down and warns under 30 days.
+
+Secrets are wired via `env:` only, scoped to the steps that need them;
+values are never printed. Names: `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`,
+`GROQ_API_KEY`, `MISTRAL_API_KEY`, `HYPERBOLIC_API_KEY`,
+`HUGGINGFACE_API_KEY`, `CEREBRAS_API_KEY` (+`_1`..`_3`),
+`PORTKEY_API_KEY` (+`_1`..`_3`), `PORTKEY_GATEWAY_URL`,
+`PORTKEY_HEALTH_MODEL`, `PORTKEY_PROVIDER_KEY`, `CF_ACCOUNT_ID_1..11`,
+`CF_AI_GATEWAY_URL_1..11`, `CF_API_TOKEN_1..11`, `CF_WORKER_ACCOUNT_ID`,
+`CF_WORKER_API_TOKEN`, `GH_PAT_AUTOFIX`, `GH_REPO_OWNER`, `GH_REPO_NAME`,
+`PROBE_RELAY_URL`, `PROBE_RELAY_TOKEN`, `RIPE_ATLAS_API_KEY`. Absent
+secrets degrade honestly (fallback issue/report), never fake success.
+
+`scripts/ai_agent/` is called defensively (absent/failing ⇒ deterministic
+fallback, no auto-merge) via its documented CLI
+(`scripts/ai_agent/README.md`): `redact --file F`;
+`route --expect patch --prompt-file F [--log-file F]` (JSON
+`{provider, model, parsed:{summary, patch, files, risk, tests}}`);
+`review --prompt-file F` (JSON `{provider, model, parsed:{verdict,
+findings}}` — cross-model preference is enforced by removing the patch
+author's provider credentials from the review step environment, plus a
+same-provider refusal check); `gates --mode ai-fix|ai-upgrade
+--diff-file F`; `health`. Provider health memory
+(`.ai-agent-health.json`) is persisted between runs via `actions/cache`.
 
 ## App icons
 
@@ -97,9 +148,14 @@ tag) are in [`RELEASE-v1.0.0.md`](RELEASE-v1.0.0.md). Summary:
 4. The workflow builds Windows/Linux/Android in parallel, smoke-checks
    artifacts (required families: `.msi`, `-setup.exe`, portable `.exe`,
    `.AppImage`, `.deb`, per-ABI + universal `.apk`, `.aab`), generates
-   `SHA256SUMS.txt` + `sbom.cdx.json`, attaches build-provenance
-   attestations, and publishes to GitHub Releases. Nothing is pushed to
-   `main`.
+   `latest.json` (Tauri updater manifest; only platforms with a real
+   `.sig` are listed), `android-metadata.json` (per-ABI inventory with
+   SHA-256; `version_code` is `null`/UNVERIFIED until `gen/android` is
+   committed), the offline `aegistor-bridges-<version>.aegis` bridge pack
+   (manifest + `bridge/iran_likely_working_*.txt` at the tag commit;
+   likely-working is **not** Stage-4 VERIFIED), `SHA256SUMS.txt` +
+   `sbom.cdx.json`, attaches build-provenance attestations, and publishes
+   to GitHub Releases. Nothing is pushed to `main`.
 
 > Internal versions are already `1.0.0`, matching the `v1.0.0` tag.
 
@@ -121,6 +177,9 @@ The updater additionally needs the owner to set the real Ed25519 public key and
 - Live Stage-4 verification on an Iranian ISP; QR camera scanning.
 - `tauri android build` output layout and AAB signing on GitHub-hosted runners
   (first release run is the evidence).
+- AI automation workflows on GitHub-hosted runners (first real
+  failure/review/merge/rollback cycle is the evidence); `scripts/ai_agent`
+  live provider routing/review with real keys (module landed; workflows call its documented CLI).
 - Store signing / Play submission.
 
 See `AUDIT_AND_TRACEABILITY.md` for the requirement-by-requirement evidence map.
