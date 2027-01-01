@@ -124,13 +124,34 @@ pub(crate) fn is_reserved(ip: IpAddr) -> bool {
             if let Some(v4) = v6.to_ipv4() {
                 return is_reserved(IpAddr::V4(v4));
             }
-            let [s0, ..] = v6.segments();
+            let seg = v6.segments();
+            let [s0, s1, s2, ..] = seg;
+            // 6to4 (2002::/16) embeds an IPv4 address; a private embedded
+            // address must not smuggle past the v4 checks.
+            let six_to_four_private = s0 == 0x2002
+                && is_reserved(IpAddr::V4(std::net::Ipv4Addr::new(
+                    (s1 >> 8) as u8,
+                    (s1 & 0xff) as u8,
+                    (s2 >> 8) as u8,
+                    (s2 & 0xff) as u8,
+                )));
             v6.is_loopback()
                 || v6.is_unspecified()
                 || v6.is_multicast()
                 || (s0 & 0xfe00) == 0xfc00
                 || (s0 & 0xffc0) == 0xfe80
                 || (s0 & 0xffc0) == 0xfec0
+                // Discard-only 100::/64, Teredo 2001::/32, benchmarking
+                // 2001:2::/48, ORCHIDv2 2001:20::/28, NAT64 64:ff9b::/96
+                // and 64:ff9b:1::/48, SRv6 SIDs 5f00::/16: none of these is
+                // a directly diallable public bridge/DNS address.
+                || (s0 == 0x0100 && s1 == 0 && s2 == 0 && seg.get(3) == Some(&0))
+                || (s0 == 0x2001 && s1 == 0)
+                || (s0 == 0x2001 && s1 == 0x0002 && s2 == 0)
+                || (s0 == 0x2001 && (0x0020..=0x002f).contains(&s1))
+                || (s0 == 0x0064 && s1 == 0xff9b)
+                || s0 == 0x5f00
+                || six_to_four_private
                 || is_documentation(ip)
         }
     }
@@ -157,6 +178,15 @@ pub(crate) fn valid_hostname(host: &str, require_dot: bool) -> bool {
         }
     }
     if all_numeric {
+        return false;
+    }
+    // A numeric final label is a malformed IP literal, not a hostname
+    // (e.g. `bridge.example.123` must not be dialled as a name).
+    if host
+        .rsplit('.')
+        .next()
+        .is_some_and(|tld| tld.chars().all(|c| c.is_ascii_digit()))
+    {
         return false;
     }
     // Local-only names must never be dialled as bridge/front/DoH hosts.
@@ -254,6 +284,25 @@ fn valid_ice(v: &str) -> bool {
             };
             if !matches!(scheme, "stun" | "turn" | "turns") {
                 return false;
+            }
+            // turn/turns entries may carry `?transport=udp|tcp`.
+            let (hostport, query) = match hostport.split_once('?') {
+                Some((h, q)) => (h, Some(q)),
+                None => (hostport, None),
+            };
+            if query.is_some_and(|q| !matches!(q, "transport=udp" | "transport=tcp")) {
+                return false;
+            }
+            // Bracketed IPv6: stun:[2606:4700:4700::1111]:3478
+            if let Some(rest) = hostport.strip_prefix('[') {
+                return match rest.split_once("]:") {
+                    Some((h, port)) => {
+                        valid_port_str(port)
+                            && h.parse::<std::net::Ipv6Addr>()
+                                .is_ok_and(|ip| !is_reserved(IpAddr::V6(ip)))
+                    }
+                    None => false,
+                };
             }
             match hostport.rsplit_once(':') {
                 Some((host, port)) => {
@@ -461,6 +510,9 @@ pub fn parse_bridge_line(raw: &str) -> Result<BridgeLine, ParseError> {
     let port: u16 = port_s
         .parse()
         .map_err(|_| ParseError::BadPort(port_s.to_string()))?;
+    if port_s != port.to_string() {
+        healed = true; // e.g. leading-zero port spelling
+    }
     let mut host = host;
     if let Ok(ip) = host.parse::<IpAddr>() {
         if is_reserved(ip) && !is_documentation(ip) {
@@ -483,8 +535,20 @@ pub fn parse_bridge_line(raw: &str) -> Result<BridgeLine, ParseError> {
                 return Err(ParseError::ReservedAddress(host));
             }
         }
-    } else if !valid_hostname(&host, false) {
+    } else if !valid_hostname(&host, true) {
         return Err(ParseError::BadEndpoint(ep.to_string()));
+    }
+
+    // Canonical host spelling: expanded/upper-case IPv6 and upper-case
+    // hostnames are the same bridge as their canonical form, so dedupe
+    // and export identity must not treat them as distinct bridges.
+    let canonical_host = match host.parse::<IpAddr>() {
+        Ok(ip) => ip.to_string(),
+        Err(_) => host.to_ascii_lowercase(),
+    };
+    if canonical_host != host {
+        healed = true;
+        host = canonical_host;
     }
 
     let mut fingerprint: Option<String> = None;
@@ -593,12 +657,21 @@ impl BridgeLine {
             Transport::Vanilla => format!("{host}:{}", self.port),
             tr => format!("{} {host}:{}", tr.as_str(), self.port),
         };
-        if let Some(fp) = &self.fingerprint {
+        // Effective fingerprint (field, else `fingerprint=` param),
+        // upper-cased: a hand-built value carrying it only as a param
+        // must not lose it in the exported line.
+        let effective_fp = self.fingerprint.clone().or_else(|| {
+            self.params
+                .iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case("fingerprint"))
+                .map(|(_, v)| v.clone())
+        });
+        if let Some(fp) = &effective_fp {
             out.push(' ');
-            out.push_str(fp);
+            out.push_str(&fp.to_ascii_uppercase());
         }
         for (k, v) in &self.params {
-            if k == "fingerprint" {
+            if k.eq_ignore_ascii_case("fingerprint") {
                 continue;
             }
             out.push_str(&format!(" {k}={v}"));
@@ -606,24 +679,61 @@ impl BridgeLine {
         out
     }
     pub fn canonical_key(&self) -> String {
-        // Params are part of identity: same endpoint+fingerprint with a
-        // different cert/url is a different bridge, not a duplicate.
-        let mut key = format!(
-            "{}|{}|{}|{}",
-            self.transport.as_str(),
-            self.host.to_ascii_lowercase(),
-            self.port,
-            self.fingerprint.clone().unwrap_or_default()
-        );
+        // Length-prefixed components: a param value containing `|`/`=`
+        // must not forge the identity of a different bridge (the old
+        // `a=b|c=d` vs `a=b, c=d` collision). Host/fingerprint/param-key
+        // case and IPv6 spelling are normalised; param values are exact
+        // (certs and URL paths are case-sensitive).
+        fn push(key: &mut String, part: &str) {
+            key.push_str(&part.len().to_string());
+            key.push(':');
+            key.push_str(part);
+            key.push(';');
+        }
+        let host = match self.host.parse::<IpAddr>() {
+            Ok(ip) => ip.to_string(),
+            Err(_) => self.host.to_ascii_lowercase(),
+        };
+        // Effective fingerprint: the field, else a `fingerprint=` param
+        // (any key case). A param conflicting with the field is kept as a
+        // distinct component so re-validation rejects the corrupt value
+        // instead of silently exporting the field value.
+        let param_fp = self
+            .params
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case("fingerprint"))
+            .map(|(_, v)| v.to_ascii_uppercase());
+        let effective_fp = self
+            .fingerprint
+            .as_ref()
+            .map(|f| f.to_ascii_uppercase())
+            .or_else(|| param_fp.clone())
+            .unwrap_or_default();
+        let mut key = String::new();
+        push(&mut key, self.transport.as_str());
+        push(&mut key, &host);
+        push(&mut key, &self.port.to_string());
+        push(&mut key, &effective_fp);
         for (k, v) in &self.params {
-            if k != "fingerprint" {
-                key.push('|');
-                key.push_str(k);
-                key.push('=');
-                key.push_str(v);
+            let lk = k.to_ascii_lowercase();
+            if lk == "fingerprint"
+                && self
+                    .fingerprint
+                    .as_ref()
+                    .is_none_or(|f| f.eq_ignore_ascii_case(v))
+            {
+                continue;
             }
+            push(&mut key, &lk);
+            push(&mut key, v);
         }
         key
+    }
+    /// Re-validated canonical line, or `None` when this (possibly
+    /// hand-built/deserialised) value does not re-parse to itself.
+    fn validated_line(&self) -> Option<String> {
+        let reparsed = parse_bridge_line(&self.to_line()).ok()?;
+        (reparsed.canonical_key() == self.canonical_key()).then(|| reparsed.to_line())
     }
     /// Orbot line, or `None` when Orbot cannot represent this transport
     /// (conjure) or when this value fails re-validation (corrupt fields
@@ -632,14 +742,13 @@ impl BridgeLine {
         if !self.transport.orbot_supported() {
             return None;
         }
-        let line = self.to_line();
-        parse_bridge_line(&line)
-            .ok()
-            .filter(|b| b.canonical_key() == self.canonical_key())
-            .map(|_| line)
+        self.validated_line()
     }
-    pub fn torrc_line(&self) -> String {
-        format!("Bridge {}", self.to_line())
+    /// torrc `Bridge ...` line, or `None` when this value fails
+    /// re-validation. Previously this formatted fields unchecked, so a
+    /// corrupt host containing a newline injected arbitrary torrc lines.
+    pub fn torrc_line(&self) -> Option<String> {
+        self.validated_line().map(|line| format!("Bridge {line}"))
     }
 }
 
@@ -770,7 +879,9 @@ mod tests {
         let b = parse_bridge_line(&format!("conjure 1.2.3.4:443 {FP}"))
             .unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(b.orbot_line(), None);
-        assert!(b.torrc_line().starts_with("Bridge conjure "));
+        assert!(b
+            .torrc_line()
+            .is_some_and(|l| l.starts_with("Bridge conjure ")));
     }
 
     #[test]
@@ -886,5 +997,86 @@ mod tests {
         ] {
             assert!(parse_bridge_line(&bad).is_err(), "accepted: {bad}");
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests_audit2 {
+    use super::*;
+    const FP: &str = "0123456789ABCDEF0123456789ABCDEF01234567";
+    const CERT: &str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/abcd";
+    #[test]
+    fn equivalent_ipv6_and_hostname_spellings_dedupe() {
+        let a = parse_bridge_line(&format!(
+            "[2606:4700:4700:0000:0000:0000:0000:1111]:443 {FP}"
+        ))
+        .unwrap();
+        let b = parse_bridge_line(&format!("[2606:4700:4700::1111]:443 {FP}")).unwrap();
+        assert_eq!(a.host, "2606:4700:4700::1111");
+        assert_eq!(a.canonical_key(), b.canonical_key());
+        let (ok, _, dupes) = parse_bridge_list(&format!("{}\n{}\n", a.to_line(), b.to_line()));
+        assert_eq!((ok.len(), dupes), (1, 1));
+        let h = parse_bridge_line(&format!("Bridge.Example.COM:9001 {FP}")).unwrap();
+        assert_eq!(h.host, "bridge.example.com");
+        assert!(h.healed);
+        // Single-label / numeric-TLD hosts are not public bridge hosts.
+        assert!(parse_bridge_line(&format!("router:9001 {FP}")).is_err());
+        assert!(parse_bridge_line(&format!("bridge.example.123:9001 {FP}")).is_err());
+    }
+    #[test]
+    fn canonical_key_param_separator_collision_impossible() {
+        let a = parse_bridge_line(&format!("1.2.3.4:9001 {FP} note=b|c=d")).unwrap();
+        let b = parse_bridge_line(&format!("1.2.3.4:9001 {FP} note=b c=d")).unwrap();
+        assert_ne!(a.canonical_key(), b.canonical_key());
+        let (ok, _, dupes) = parse_bridge_list(&format!("{}\n{}\n", a.to_line(), b.to_line()));
+        assert_eq!((ok.len(), dupes), (2, 0));
+    }
+    #[test]
+    fn ice_ipv6_and_turn_transport_and_special_v6() {
+        assert!(parse_bridge_line(&format!(
+            "snowflake 192.0.2.3:80 {FP} url=https://b.example/ ice=stun:[2606:4700:4700::1111]:3478,turn:t.example:3478?transport=udp"
+        )).is_ok());
+        for bad in [
+            format!("[2001::1]:443 {FP}"),          // Teredo
+            format!("[64:ff9b::a9fe:a9fe]:443 {FP}"), // NAT64 embedding link-local
+            format!("[100::1]:443 {FP}"),            // discard-only
+            format!("[2002:c0a8:101::1]:443 {FP}"),  // 6to4 embedding 192.168.1.1
+            format!("snowflake 192.0.2.3:80 {FP} url=https://b.example/ ice=stun:[fe80::1]:3478"),
+            format!("snowflake 192.0.2.3:80 {FP} url=https://b.example/ ice=turn:t.example:3478?transport=sctp"),
+        ] {
+            assert!(parse_bridge_line(&bad).is_err(), "accepted: {bad}");
+        }
+    }
+    #[test]
+    fn torrc_line_validates_and_fingerprint_param_only_value_exports() {
+        let evil = BridgeLine {
+            transport: Transport::Vanilla,
+            host: "1.2.3.4:9001\nBridge 5.6.7.8:9001".to_string(),
+            port: 9001,
+            fingerprint: Some(FP.to_string()),
+            params: BTreeMap::new(),
+            healed: false,
+        };
+        assert_eq!(evil.torrc_line(), None);
+        // Fingerprint carried only as a param is not lost.
+        let mut params = BTreeMap::new();
+        params.insert("fingerprint".to_string(), FP.to_lowercase());
+        params.insert("cert".to_string(), CERT.to_string());
+        let b = BridgeLine {
+            transport: Transport::Obfs4,
+            host: "1.2.3.4".to_string(),
+            port: 443,
+            fingerprint: None,
+            params,
+            healed: false,
+        };
+        let line = b.orbot_line().unwrap();
+        assert!(line.contains(FP), "{line}");
+        // Conflicting field vs param fingerprint is rejected, not exported.
+        let mut conflict = b.clone();
+        conflict.fingerprint = Some("A".repeat(40));
+        assert_eq!(conflict.orbot_line(), None);
+        assert_eq!(conflict.torrc_line(), None);
     }
 }

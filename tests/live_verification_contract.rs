@@ -402,6 +402,37 @@ fn publishing_requires_fresh_live_verification_and_excludes_restricted() {
 }
 
 #[test]
+fn publishing_groups_by_line_transport_not_stored_label() {
+    // Regression: verified_snowflake.txt / verified_meek_lite.txt once
+    // contained webtunnel lines because publishing trusted the stored
+    // record label. The raw line is the only transport source.
+    let (mut e, d) = prod_engine("publish-mislabel");
+    let mut c = cand("mislabelled", "snowflake", "45.33.32.20");
+    c.raw_line = "webtunnel 45.33.32.20:443 \
+                  0123456789ABCDEF0123456789ABCDEF01234567 \
+                  url=https://example.com/path"
+        .to_string();
+    for i in 0..2 {
+        e.ingest_multistage_probe(
+            &proof_for(&c, true),
+            &healthy(),
+            Utc::now() - TimeDelta::minutes(120 - i * 40),
+        );
+    }
+    let doc = publish_verified(&e, &d, Utc::now(), TimeDelta::hours(12), 50).unwrap();
+    assert_eq!(doc["total"], 1);
+    assert_eq!(doc["counts"]["webtunnel"], 1);
+    assert_eq!(doc["counts"]["snowflake"], 0);
+    assert_eq!(doc["skipped_invalid"], 0);
+    let wt = std::fs::read_to_string(d.join("verified_webtunnel.txt")).unwrap();
+    assert!(wt.contains("webtunnel 45.33.32.20:443"), "{wt}");
+    assert_eq!(
+        std::fs::read_to_string(d.join("verified_snowflake.txt")).unwrap(),
+        ""
+    );
+}
+
+#[test]
 fn blackout_guard_prevents_mass_quarantine_when_a_whole_transport_fails() {
     let (mut e, _d) = prod_engine("blackout");
     let t0 = Utc::now();

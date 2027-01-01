@@ -20,6 +20,9 @@ const MAX_INPUT_BYTES: usize = 4 * 1024 * 1024;
 const MAX_INPUT_LINES: usize = 50_000;
 const MAX_QR_LINES: usize = 5_000;
 const MAX_LINE_BYTES: usize = 4096;
+/// Real QR chunks are <=700 payload chars plus the `AEGISTOR-QR i/total `
+/// header; anything longer is not a chunk this app produced.
+const MAX_QR_CHUNK_BYTES: usize = 2048;
 
 /// Thread-safe native state. Only real, measured-on-this-device facts live
 /// here (size of the last Stage-1 parse); nothing is persisted natively and
@@ -45,6 +48,8 @@ impl AppState {
 struct AppStatus {
     version: String,
     bridge_count: usize,
+    /// Unix time of the last Stage-1 parse on this device (0 = none yet).
+    last_parse_unix: i64,
     waterfall: Vec<String>,
     /// False until a trained on-device model exists. The LinUCB used for
     /// ranking is an untrained prior; claiming `ai_ready: true` would be a
@@ -98,6 +103,16 @@ fn transport_prior(t: Transport) -> f64 {
     }
 }
 
+/// A non-finite score would serialize as JSON `null` and crash the UI's
+/// `score.toFixed()`. Fall back to the documented transport prior.
+fn sanitize_score(score: f64, prior: f64) -> f64 {
+    if score.is_finite() {
+        score
+    } else {
+        prior
+    }
+}
+
 fn validate_text(text: &str) -> Result<(), String> {
     if text.len() > MAX_INPUT_BYTES {
         return Err(format!(
@@ -114,10 +129,14 @@ fn validate_text(text: &str) -> Result<(), String> {
 
 #[tauri::command]
 async fn app_status(state: State<'_, AppState>) -> Result<AppStatus, String> {
-    let bridge_count = state.lock().bridge_count;
+    let (bridge_count, last_parse_unix) = {
+        let inner = state.lock();
+        (inner.bridge_count, inner.last_parse_unix)
+    };
     Ok(AppStatus {
         version: env!("CARGO_PKG_VERSION").to_string(),
         bridge_count,
+        last_parse_unix,
         waterfall: default_waterfall()
             .iter()
             .map(|t| t.as_str().to_string())
@@ -141,8 +160,8 @@ async fn parse_bridges(text: String, state: State<'_, AppState>) -> Result<Parse
     // like measurements but are pure priors.
     let model = LinUcb::new(7, 0.5);
     let stats = BridgeStats::default();
-    let hour_utc = ((now_unix() / 3600) % 24) as usize;
     let observed_at_unix = now_unix();
+    let hour_utc = ((observed_at_unix / 3600) % 24) as usize;
     let infos = accepted
         .iter()
         .map(|b| {
@@ -159,7 +178,10 @@ async fn parse_bridges(text: String, state: State<'_, AppState>) -> Result<Parse
                 observed_at_unix,
             };
             let prior = transport_prior(b.transport);
-            let score = model.score(&context_features(&stats, hour_utc, prior));
+            let score = sanitize_score(
+                model.score(&context_features(&stats, hour_utc, prior)),
+                prior,
+            );
             BridgeInfo {
                 line: b.to_line(),
                 transport: b.transport.as_str().to_string(),
@@ -360,6 +382,9 @@ async fn qr_decode(text: String) -> Result<Vec<String>, String> {
     if chunks.is_empty() {
         return Err("no AEGISTOR-QR chunks found".to_string());
     }
+    if chunks.iter().any(|c| c.len() > MAX_QR_CHUNK_BYTES) {
+        return Err("QR chunk line too long".to_string());
+    }
     let armoured = qr_reassemble(&chunks)?;
     let raw = b64_decode(&armoured)?;
     let bundle_text =
@@ -430,6 +455,14 @@ mod tests {
         assert!(b64_decode("!!!=").is_err());
         assert!(b64_decode("abc").is_err());
         assert!(b64_decode("ab=c").is_err());
+    }
+
+    #[test]
+    fn non_finite_score_falls_back_to_prior() {
+        assert_eq!(sanitize_score(0.42, 0.9), 0.42);
+        assert_eq!(sanitize_score(f64::NAN, 0.9), 0.9);
+        assert_eq!(sanitize_score(f64::INFINITY, 0.3), 0.3);
+        assert_eq!(sanitize_score(f64::NEG_INFINITY, 0.3), 0.3);
     }
 
     #[test]

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
-  exportBridges, getStatus, inTauri, parseBridges, qrDecode, qrEncode, wipeCache,
+  APP_VERSION, exportBridges, getStatus, inTauri, MAX_INPUT_BYTES, MAX_INPUT_LINES,
+  parseBridges, qrDecode, qrEncode, wipeCache,
   TRANSPORTS, type AppStatus, type BridgeInfo,
 } from "./ipc";
 import {
-  copyText, DEFAULT_SETTINGS, downloadText, emptyStats, ISP_PROFILES, loadLang, loadLogs,
+  copyText, DEFAULT_SETTINGS, downloadText, emptyStats, isHttpsUrl, ISP_PROFILES, loadLang, loadLogs,
   loadNumberArray, loadSettings, loadStats, loadString, loadStringArray, recordRun,
   retrain, save, wipeLocal, type Lang, type LocalStats, type LogEntry, type Settings,
   type Severity, type Tab,
@@ -75,8 +76,9 @@ export default function App() {
   const isp = ISP_PROFILES.find((p) => p.id === ispId) ?? { id: "generic", labelFa: "عمومی", labelEn: "Generic", waterfall: [...TRANSPORTS] };
   const active = bridges.find((b) => b.line === activeLine) ?? null;
   // Real local throughput samples only (written by a future native engine);
-  // absent => honest no-data state, never a fabricated sparkline.
-  const throughput = useMemo(() => loadNumberArray("throughput"), []);
+  // absent => honest no-data state, never a fabricated sparkline. State (not
+  // memo) so Quick Wipe actually clears the displayed samples too.
+  const [throughput, setThroughput] = useState<number[]>(() => loadNumberArray("throughput"));
 
   const log = useCallback((severity: Severity, message: string) => {
     setLogs((prev) => {
@@ -115,13 +117,24 @@ export default function App() {
     let cancelled = false;
     getStatus()
       .then((st) => { if (!cancelled) setStatus(st); })
-      .catch(() => { if (!cancelled) setStatus(null); });
+      .catch((e) => {
+        if (cancelled) return;
+        // Never swallow a native IPC failure silently or show a guessed
+        // version: surface it and leave the version badge as "—".
+        setStatus(null);
+        const message = e instanceof Error ? e.message : String(e);
+        log("ERROR", `native app_status failed: ${message}`);
+        setMsg(`Native status unavailable: ${message}`);
+      });
     const catalog = loadString("catalog");
     if (catalog.trim()) {
       parseBridges(catalog).then((r) => {
         if (cancelled) return;
         setBridges(r.accepted);
         setCounts({ rejected: r.rejected, duplicates: r.duplicates });
+        // No phantom active bridge: drop a persisted selection that is no
+        // longer in the catalog.
+        setActiveLine((prev) => (r.accepted.some((b) => b.line === prev) ? prev : ""));
         log("INFO", `restored local catalog: ${r.accepted.length} syntax-valid, ${r.rejected} rejected, ${r.duplicates} duplicates`);
       }).catch((e) => { if (!cancelled) log("ERROR", `catalog restore failed: ${e instanceof Error ? e.message : String(e)}`); });
     } else {
@@ -145,14 +158,17 @@ export default function App() {
     try {
       r = await parseBridges(source);
     } catch (e) {
+      if (seq !== parseSeq.current) return null; // superseded: stay silent
       const message = e instanceof Error ? e.message : String(e);
       log("ERROR", `Stage-1 validation failed: ${message}`);
       setMsg(`Stage-1 validation failed: ${message}`);
       return null;
     }
-    if (seq !== parseSeq.current) return r; // superseded by a newer parse
+    if (seq !== parseSeq.current) return null; // superseded by a newer parse
     setBridges(r.accepted);
     setCounts({ rejected: r.rejected, duplicates: r.duplicates });
+    setActiveLine((prev) => (r.accepted.some((b) => b.line === prev) ? prev : ""));
+    setExplain(""); // explanation referred to the previous catalog
     save("catalog", r.accepted.map((b) => b.line).join("\n"));
     if (record) {
       setStats((s) => recordRun(s, r.accepted.map((b) => b.line), r.rejected, r.duplicates));
@@ -177,8 +193,9 @@ export default function App() {
     const best = [...bridges].sort((a, b) => rank(b) - rank(a))[0];
     if (!best) return;
     setActiveLine(best.line);
+    const wfIndex = isp.waterfall.indexOf(best.transport);
     const why = `${best.transport} ${best.host}:${best.port} — model score ${best.score.toFixed(3)}, ` +
-      `waterfall rank ${isp.waterfall.indexOf(best.transport) + 1}/${isp.waterfall.length} for profile "${isp.id}"` +
+      `waterfall rank ${wfIndex >= 0 ? `${wfIndex + 1}/${isp.waterfall.length}` : "not in profile"} for profile "${isp.id}"` +
       `${pins.includes(best.line) ? ", pinned by you" : ""}, local Stage-1 passes: ${stats.perLine[best.line] ?? 0}. ${best.explanation}`;
     setExplain(why);
     setMsg(t.selectedOnly);
@@ -201,7 +218,7 @@ export default function App() {
         <button className={`${btn} hidden md:inline-block`} aria-label={t.collapse} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>☰</button>
         <h1 className="text-lg font-bold">{t.title}</h1>
         <span className={`${badge} ${inTauri ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100" : "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100"}`}>
-          {inTauri ? "Tauri native" : "PREVIEW — NO LIVE DATA"} v{status?.version ?? "0.1.0"}
+          {inTauri ? "Tauri native" : "PREVIEW — NO LIVE DATA"} v{status?.version ?? (inTauri ? "—" : APP_VERSION)}
         </span>
         <div className="ms-auto flex gap-2">
           <button className={btn} onClick={() => setPalette(true)}>{t.paletteHint}</button>
@@ -229,9 +246,9 @@ export default function App() {
             <>
               <section className={card}>
                 <div className="flex flex-wrap items-center gap-5">
-                  <div className={`flex h-28 w-28 shrink-0 flex-col items-center justify-center rounded-full border-8 text-center ${ringColor}`} aria-label="protection ring">
+                  <div className={`flex h-28 w-28 shrink-0 flex-col items-center justify-center rounded-full border-8 text-center ${ringColor}`} role="img" aria-label={`protection state: ${ringLabel}`}>
                     <span className="text-2xl" aria-hidden>🛡</span>
-                    <span className="px-1 text-[10px] font-bold">{ringLabel}</span>
+                    <span className="px-1 text-[10px] font-bold" aria-hidden>{ringLabel}</span>
                   </div>
                   <div className="min-w-0 flex-1">
                     <button className="rounded-xl bg-emerald-700 px-6 py-3 font-bold text-white hover:bg-emerald-800" onClick={smartConnect}>{t.connect}</button>
@@ -257,7 +274,7 @@ export default function App() {
                 {throughput.length >= 2 ? (
                   <svg viewBox="0 0 100 30" className="mt-2 h-16 w-full" role="img" aria-label="throughput sparkline from local samples">
                     <polyline fill="none" stroke="currentColor" strokeWidth="1.5"
-                      points={throughput.map((v, i) => `${(i / (throughput.length - 1)) * 100},${30 - (v / Math.max(...throughput, 1)) * 28}`).join(" ")} />
+                      points={throughput.map((v, i) => `${(i / (throughput.length - 1)) * 100},${30 - (v / throughput.reduce((a, b) => Math.max(a, b), 1)) * 28}`).join(" ")} />
                   </svg>
                 ) : <p className="mt-1 text-sm opacity-80">{t.throughputNone}</p>}
               </section>
@@ -291,9 +308,17 @@ export default function App() {
                 wipeLocal();
                 setBridges([]); setCounts({ rejected: 0, duplicates: 0 }); setPins([]);
                 setActiveLine(""); setStats(emptyStats()); setLogs([]); setText(""); setExplain("");
+                setThroughput([]);
                 setSettings({ ...DEFAULT_SETTINGS, mirrors: [] }); setLang("fa"); setIspId("generic");
-                const r = await wipeCache().catch((e) => String(e));
-                setMsg(`Quick wipe done (local only): ${r}`);
+                try {
+                  const r = await wipeCache();
+                  setMsg(`Quick wipe done (local only): ${r}`);
+                  // Refresh native status so bridge_count/version are not stale.
+                  setStatus(await getStatus().catch(() => null));
+                } catch (e) {
+                  const message = e instanceof Error ? e.message : String(e);
+                  setMsg(`Local state wiped, but native wipe failed: ${message}`);
+                }
               }} />
           )}
         </main>
@@ -396,11 +421,17 @@ function AiDashboard(props: {
           <button className={btn} onClick={() => { const s = retrain(stats); props.setStats(s); log("HEAL", `local model retrained from ${stats.runs.length} run(s); EWMA=${s.ewmaAcceptRate?.toFixed(3) ?? "—"}`); setMsg("Local model retrained from recorded runs (offline)."); }}>Retrain (local)</button>
           <button className={btn} onClick={() => { props.setStats(emptyStats()); log("WARN", "local AI stats reset by user"); setMsg("Local AI stats reset."); }}>Reset stats</button>
           <button className={btn} onClick={async () => {
-            const payload = JSON.stringify({ exported_at: new Date().toISOString(), note: "local Stage-1 stats only; no connectivity evidence", stats }, null, 2);
-            const ok = await copyText(payload);
-            if (!ok) downloadText("aegistor-stats.json", payload);
-            log("INFO", `AI stats exported locally (${ok ? "clipboard" : "download"})`);
-            setMsg(ok ? "Stats copied to clipboard." : "Stats downloaded as aegistor-stats.json.");
+            try {
+              const payload = JSON.stringify({ exported_at: new Date().toISOString(), note: "local Stage-1 stats only; no connectivity evidence", stats }, null, 2);
+              const ok = await copyText(payload);
+              if (!ok) downloadText("aegistor-stats.json", payload);
+              log("INFO", `AI stats exported locally (${ok ? "clipboard" : "download"})`);
+              setMsg(ok ? "Stats copied to clipboard." : "Stats downloaded as aegistor-stats.json.");
+            } catch (e) {
+              const message = e instanceof Error ? e.message : String(e);
+              log("ERROR", `AI stats export failed: ${message}`);
+              setMsg(`Stats export failed: ${message}`);
+            }
           }}>Export stats</button>
         </div>
       </section>
@@ -462,10 +493,23 @@ function CommandPalette(props: {
     ...props.actions,
   ].filter((i) => i.label.toLowerCase().includes(query.toLowerCase())), [props, query]);
   const choose = (i: number) => { const item = items[i]; if (item) { item.run(); props.onClose(); } };
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // aria-modal must be real: trap Tab inside the dialog.
+  const trapTab = (e: ReactKeyboardEvent) => {
+    if (e.key !== "Tab") return;
+    const focusable = dialogRef.current?.querySelectorAll<HTMLElement>("input, button:not([disabled])");
+    if (!focusable?.length) return;
+    const first = focusable[0] as HTMLElement;
+    const last = focusable[focusable.length - 1] as HTMLElement;
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
   return (
-    <div className="fixed inset-0 z-20 flex items-start justify-center bg-black/50 p-4 pt-20" role="dialog" aria-modal="true" aria-label={props.placeholder} onClick={props.onClose}>
-      <div className="w-full max-w-lg rounded-2xl bg-white p-3 shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-20 flex items-start justify-center bg-black/50 p-4 pt-20" role="dialog" aria-modal="true" aria-label={props.placeholder} onClick={props.onClose} onKeyDown={trapTab}>
+      <div ref={dialogRef} className="w-full max-w-lg rounded-2xl bg-white p-3 shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
         <input ref={inputRef} className={`${input} w-full`} aria-label={props.placeholder} placeholder={props.placeholder} value={query}
+          role="combobox" aria-expanded="true" aria-controls="aegistor-palette-list"
+          aria-activedescendant={items[index] ? `aegistor-palette-item-${index}` : undefined}
           onChange={(e) => { setQuery(e.target.value); setIndex(0); }}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") { e.preventDefault(); setIndex((i) => Math.min(i + 1, items.length - 1)); }
@@ -473,9 +517,9 @@ function CommandPalette(props: {
             else if (e.key === "Enter") choose(index);
             else if (e.key === "Escape") props.onClose();
           }} />
-        <ul className="mt-2 max-h-72 overflow-auto">
+        <ul className="mt-2 max-h-72 overflow-auto" role="listbox" id="aegistor-palette-list" aria-label={props.placeholder}>
           {items.map((item, i) => (
-            <li key={item.label}>
+            <li key={item.label} role="option" id={`aegistor-palette-item-${i}`} aria-selected={i === index}>
               <button className={`w-full rounded-lg px-3 py-2 text-start text-sm ${i === index ? "bg-emerald-700 text-white" : "hover:bg-slate-100 dark:hover:bg-slate-800"}`}
                 onMouseEnter={() => setIndex(i)} onClick={() => choose(i)}>{item.label}</button>
             </li>
@@ -528,6 +572,14 @@ function BridgeExplorer(props: {
     if (busy) return;
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     if (!lines.length) { setMsg("Nothing to test — paste bridge lines first."); return; }
+    // Enforce the same caps up front: chunked parses would each pass while
+    // the authoritative full parse rejects, wasting the whole batch run.
+    const bytes = new TextEncoder().encode(text).length;
+    if (bytes > MAX_INPUT_BYTES || lines.length > MAX_INPUT_LINES) {
+      setMsg(`Input too large: ${bytes} bytes / ${lines.length} lines (limits ${MAX_INPUT_BYTES} bytes / ${MAX_INPUT_LINES} lines).`);
+      log("WARN", `batch Stage-1 test refused: input exceeds caps (${bytes} bytes, ${lines.length} lines)`);
+      return;
+    }
     setBusy(true);
     try {
       let accepted = 0, rejected = 0, duplicates = 0;
@@ -543,7 +595,12 @@ function BridgeExplorer(props: {
       }
       const full = await props.applyParse(text); // authoritative full-list parse + record run
       if (full) {
-        log("INFO", `batch Stage-1 test finished: ${accepted} accepted, ${rejected} rejected, ${duplicates} duplicates across ${lines.length} lines (syntax only)`);
+        // Report the full-list counts, not chunk sums: duplicates spanning
+        // chunk boundaries are invisible to per-chunk parses.
+        if (mountedRef.current) {
+          setBatch({ done: lines.length, total: lines.length, accepted: full.accepted.length, rejected: full.rejected, duplicates: full.duplicates });
+        }
+        log("INFO", `batch Stage-1 test finished: ${full.accepted.length} accepted, ${full.rejected} rejected, ${full.duplicates} duplicates across ${lines.length} lines (syntax only)`);
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
@@ -556,20 +613,18 @@ function BridgeExplorer(props: {
 
   async function doExport(format: string) {
     const source = bridges.map((b) => b.line).join("\n") || text;
-    let r;
     try {
-      r = await exportBridges(source, format);
+      const r = await exportBridges(source, format);
+      const copied = r.text ? await copyText(r.text) : false;
+      if (r.text && !copied) downloadText(`aegistor-${format}.txt`, r.text);
+      const note = `${format}: ${r.delivered} delivered, ${r.skipped} skipped (unsupported)${r.text ? (copied ? " — copied to clipboard" : " — downloaded (clipboard unavailable)") : ""}`;
+      setMsg(note);
+      log(r.skipped ? "WARN" : "INFO", `export ${note}`);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       log("ERROR", `export ${format} failed: ${message}`);
       setMsg(`Export failed: ${message}`);
-      return;
     }
-    const copied = r.text ? await copyText(r.text) : false;
-    if (r.text && !copied) downloadText(`aegistor-${format}.txt`, r.text);
-    const note = `${format}: ${r.delivered} delivered, ${r.skipped} skipped (unsupported)${r.text ? (copied ? " — copied to clipboard" : " — downloaded (clipboard unavailable)") : ""}`;
-    setMsg(note);
-    log(r.skipped ? "WARN" : "INFO", `export ${note}`);
   }
 
   return (
@@ -828,9 +883,9 @@ function SettingsView(props: {
         </select>
       </div>
       <div className={row}><span className="w-48">DoH URL</span>
-        <input className={`${input} min-w-64 flex-1`} dir="ltr" aria-label="DoH URL" aria-invalid={s.dohUrl !== "" && !s.dohUrl.startsWith("https://")} placeholder="https://…/dns-query (empty = system)" value={s.dohUrl} onChange={(e) => set({ dohUrl: e.target.value })} />{s.dohUrl !== "" && !s.dohUrl.startsWith("https://") && <span className="text-sm text-red-700 dark:text-red-400">DoH URL must start with https:// (stored locally only, not contacted)</span>}</div>
+        <input className={`${input} min-w-64 flex-1`} dir="ltr" aria-label="DoH URL" aria-invalid={s.dohUrl !== "" && !isHttpsUrl(s.dohUrl)} placeholder="https://…/dns-query (empty = system)" value={s.dohUrl} onChange={(e) => set({ dohUrl: e.target.value })} />{s.dohUrl !== "" && !isHttpsUrl(s.dohUrl) && <span className="text-sm text-red-700 dark:text-red-400">DoH URL must be a valid https:// URL (stored locally only, not contacted)</span>}</div>
       <div className={row}><span className="w-48">DoT host</span>
-        <input className={`${input} min-w-64 flex-1`} dir="ltr" aria-label="DoT host" placeholder="dns.example:853 (empty = system)" value={s.dotHost} onChange={(e) => set({ dotHost: e.target.value })} /></div>
+        <input className={`${input} min-w-64 flex-1`} dir="ltr" aria-label="DoT host" aria-invalid={s.dotHost !== "" && !/^[A-Za-z0-9.-]+(?::\d{1,5})?$/.test(s.dotHost)} placeholder="dns.example:853 (empty = system)" value={s.dotHost} onChange={(e) => set({ dotHost: e.target.value })} />{s.dotHost !== "" && !/^[A-Za-z0-9.-]+(?::\d{1,5})?$/.test(s.dotHost) && <span className="text-sm text-red-700 dark:text-red-400">DoT host must be hostname or hostname:port (stored locally only, not contacted)</span>}</div>
 
       <div className={row}>
         <label className="flex items-center gap-2"><input type="checkbox" checked={s.killSwitch} onChange={(e) => set({ killSwitch: e.target.checked })} /> Kill-switch</label>
@@ -850,7 +905,7 @@ function SettingsView(props: {
         <h3 className="font-semibold">Custom mirrors (local list)</h3>
         <div className="mt-1 flex gap-2">
           <input className={`${input} flex-1`} dir="ltr" aria-label="custom mirror URL" placeholder="https://mirror.example/bridge/" value={mirror} onChange={(e) => setMirror(e.target.value)} />
-          <button className={btn} disabled={!mirror.trim()} onClick={() => { const m = mirror.trim(); if (s.mirrors.includes(m)) { props.setMsg("Mirror already in the local list."); return; } set({ mirrors: [...s.mirrors, m] }); setMirror(""); props.log("INFO", "custom mirror added locally"); }}>Add</button>
+          <button className={btn} disabled={!mirror.trim()} onClick={() => { const m = mirror.trim(); if (!isHttpsUrl(m)) { props.setMsg("Mirror must be a valid https:// URL — not added."); return; } if (s.mirrors.includes(m)) { props.setMsg("Mirror already in the local list."); return; } if (s.mirrors.length >= 100) { props.setMsg("Mirror list is full (100)."); return; } set({ mirrors: [...s.mirrors, m] }); setMirror(""); props.log("INFO", "custom mirror added locally"); }}>Add</button>
         </div>
         {s.mirrors.length === 0 ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">No custom mirrors — none are contacted automatically.</p> : (
           <ul className="mt-1 space-y-1 text-sm" dir="ltr">
@@ -862,7 +917,7 @@ function SettingsView(props: {
         )}
       </div>
 
-      <button className="mt-6 rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-500" onClick={props.onWipe}>
+      <button className="mt-6 rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700" onClick={props.onWipe}>
         {props.lang === "fa" ? "پاک‌سازی سریع (کاتالوگ، آمار، لاگ، تنظیمات محلی)" : "Quick wipe (catalog, stats, logs, local settings)"}
       </button>
       <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Wipes on-device state only. There is no telemetry to delete server-side because none is sent.</p>

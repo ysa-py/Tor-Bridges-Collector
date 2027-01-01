@@ -5,6 +5,8 @@
 //! on-device Iran-ISP evidence are distinct vantage labels and are never
 //! conflated. All AI here is local, deterministic and offline (<5 MB state).
 
+#![forbid(unsafe_code)]
+
 pub mod ai;
 pub mod antidpi;
 pub mod bridge;

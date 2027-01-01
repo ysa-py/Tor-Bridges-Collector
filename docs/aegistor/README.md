@@ -82,16 +82,26 @@ npx tauri icon src-tauri/icons/icon.svg --output src-tauri/icons
 Edit the SVG, not the generated files, then re-run that command locally and
 commit the regenerated set.
 
-## Trigger the first release
+## Trigger the first release (v1.0.0)
 
-1. Merge the AegisTor PR into `main` (owner action; branch protection respected,
-   never force-push).
-2. Tag and push: `git tag v0.1.0 && git push origin v0.1.0` — or run the
+Full draft notes and the exact owner command sequence (apply patch, then
+tag) are in [`RELEASE-v1.0.0.md`](RELEASE-v1.0.0.md). Summary:
+
+1. Apply the owner patch above and push it (one time).
+2. Merge the AegisTor PR into `main` (owner action; branch protection
+   respected, never force-push), and confirm the **AegisTor CI Verify**
+   workflow is green on `main`.
+3. Tag and push: `git tag v1.0.0 && git push origin v1.0.0` — or run the
    **AegisTor Build & Release** workflow manually (`workflow_dispatch`, set
    `publish=true` to publish instead of drafting).
-3. The workflow builds Windows/Linux/Android in parallel, smoke-checks artifacts,
-   generates `SHA256SUMS.txt` + `sbom.cdx.json`, attaches build-provenance
-   attestations, and publishes to GitHub Releases. Nothing is pushed to `main`.
+4. The workflow builds Windows/Linux/Android in parallel, smoke-checks
+   artifacts (required families: `.msi`, `-setup.exe`, portable `.exe`,
+   `.AppImage`, `.deb`, per-ABI + universal `.apk`, `.aab`), generates
+   `SHA256SUMS.txt` + `sbom.cdx.json`, attaches build-provenance
+   attestations, and publishes to GitHub Releases. Nothing is pushed to
+   `main`.
+
+> Internal versions are already `1.0.0`, matching the `v1.0.0` tag.
 
 ## Optional signing secrets (owner-set; absent = honestly labelled unsigned)
 

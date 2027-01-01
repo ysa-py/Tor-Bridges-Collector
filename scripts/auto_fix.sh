@@ -49,13 +49,15 @@ fi
 
 # Run cargo fix only if needed
 # We'll run it and detect if any files changed
-PRE_HASH=$(git ls-files -s | shasum -a 1 | awk '{print $1}') || PRE_HASH=""
+# Hash the working-tree diff, not `git ls-files -s` (index entries do not
+# change when cargo fix edits unstaged files, so that hash never moved).
+PRE_HASH=$(git diff --binary | shasum -a 1 | awk '{print $1}') || PRE_HASH=""
 set +e
 "${FIX_CMD[@]}" 2>&1 | tee "${DIAG_DIR}/cargo-fix.log"
 # shellcheck disable=SC2034
 FIX_RC=$?
 set -e
-POST_HASH=$(git ls-files -s | shasum -a 1 | awk '{print $1}') || POST_HASH=""
+POST_HASH=$(git diff --binary | shasum -a 1 | awk '{print $1}') || POST_HASH=""
 if [ "${PRE_HASH}" != "${POST_HASH}" ]; then
   echo "[auto-fix] cargo fix made changes"
   git add -A

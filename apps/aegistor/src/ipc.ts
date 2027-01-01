@@ -1,5 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 
+/** Single frontend copy of the app version (preview badge/status only; the
+ * native side reports CARGO_PKG_VERSION). Keep in sync with package.json,
+ * src-tauri/Cargo.toml and src-tauri/tauri.conf.json: bump all four
+ * together and regenerate package-lock.json / Cargo.lock in the same
+ * change. (Importing package.json would need resolveJsonModule.) */
+export const APP_VERSION = "1.0.0";
+
 /** True only inside the compiled Tauri app. In a plain browser this is an
  * offline UI preview and must be labelled as such — never as live data.
  * Preview fallbacks do REAL local computation (Stage-1 syntax parse, export
@@ -13,8 +20,8 @@ export interface BridgeInfo {
   verdict: string; score: number; explanation: string;
 }
 export interface AppStatus {
-  version: string; bridge_count: number; waterfall: string[];
-  ai_ready: boolean; preview: boolean;
+  version: string; bridge_count: number; last_parse_unix: number;
+  waterfall: string[]; ai_ready: boolean; preview: boolean;
 }
 export interface ParseResult { accepted: BridgeInfo[]; rejected: number; duplicates: number }
 export interface ExportResult { text: string; delivered: number; skipped: number }
@@ -32,12 +39,14 @@ export const MAX_INPUT_LINES = 50_000;
 function validateText(text: string): void {
   const bytes = new TextEncoder().encode(text).length;
   if (bytes > MAX_INPUT_BYTES) throw new Error(`input too large: ${bytes} bytes (limit ${MAX_INPUT_BYTES})`);
-  const lines = text === "" ? 0 : text.split("\n").length;
+  // Match Rust `str::lines().count()`: a trailing newline does not add a
+  // line, so preview and native accept exactly the same inputs.
+  const lines = text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
   if (lines > MAX_INPUT_LINES) throw new Error(`too many lines: ${lines} (limit ${MAX_INPUT_LINES})`);
 }
 
 export async function getStatus(): Promise<AppStatus> {
-  if (!inTauri) return { version: "0.1.0", bridge_count: 0, waterfall: [...TRANSPORTS], ai_ready: false, preview: true };
+  if (!inTauri) return { version: APP_VERSION, bridge_count: 0, last_parse_unix: 0, waterfall: [...TRANSPORTS], ai_ready: false, preview: true };
   return invoke<AppStatus>("app_status");
 }
 
@@ -151,7 +160,11 @@ function previewParse(text: string): ParseResult {
 
 export async function parseBridges(text: string): Promise<ParseResult> {
   if (!inTauri) return previewParse(text);
-  return invoke<ParseResult>("parse_bridges", { text });
+  const r = await invoke<ParseResult>("parse_bridges", { text });
+  // Defence in depth: a non-finite score would serialize as null and crash
+  // score.toFixed() in the UI. Native already sanitizes; never trust IPC.
+  for (const b of r.accepted) if (!Number.isFinite(b.score)) b.score = 0;
+  return r;
 }
 
 export async function exportBridges(text: string, format: string): Promise<ExportResult> {
@@ -206,6 +219,15 @@ export async function qrEncode(lines: string[]): Promise<string[]> {
   if (inTauri) return invoke<string[]>("qr_encode", { lines });
   if (!lines.length) throw new Error("nothing to encode: no bridge lines");
   if (lines.length > 5000) throw new Error(`too many lines: ${lines.length} (limit 5000)`);
+  // Same per-line/total caps as native qr_encode, so preview cannot build
+  // a payload the native side would have refused to create.
+  let totalBytes = 0;
+  for (const line of lines) {
+    const n = new TextEncoder().encode(line).length;
+    if (!line.trim() || n > 4096) throw new Error("bridge line empty or longer than 4096 bytes");
+    totalBytes += n;
+    if (totalBytes > MAX_INPUT_BYTES) throw new Error("payload too large");
+  }
   const json = JSON.stringify({ created_at_unix: Math.floor(Date.now() / 1000), source: "aegistor-preview", lines });
   const bundle = `AEGISTOR-BUNDLE-v1\n${await sha256Hex(json)}\n${json}`;
   const armoured = b64EncodeUtf8(bundle);
@@ -219,6 +241,9 @@ export async function qrDecode(text: string): Promise<string[]> {
   const parts: [number, number, string][] = [];
   for (const raw of text.split(/\r?\n/)) {
     if (!raw.trim()) continue;
+    // Real chunks are <=700 payload chars + header; cap before regex work
+    // (mirrors native MAX_QR_CHUNK_BYTES).
+    if (raw.length > 2048) throw new Error("QR chunk line too long");
     const m = raw.match(/^AEGISTOR-QR (\d+)\/(\d+) (\S+)$/);
     if (!m) throw new Error("bad QR chunk header (every non-empty line must be an AEGISTOR-QR chunk)");
     parts.push([Number(m[1]), Number(m[2]), m[3] ?? ""]);

@@ -112,18 +112,27 @@ impl Ewma {
     }
     /// Stored value, sanitised (a deserialised NaN reads as 0, not poison).
     pub fn sanitized_value(&self) -> f64 {
-        finite_or(self.value, 0.0)
+        finite_or(self.value, 0.0).clamp(-1e6, 1e6)
+    }
+    /// Repair stored state in place. A deserialised NaN serialises back
+    /// as JSON `null` and then fails to load at all, so stored floats
+    /// must be made finite/bounded even when no new sample arrives.
+    pub fn sanitize(&mut self) {
+        self.alpha = finite_or(self.alpha, 0.2).clamp(0.01, 1.0);
+        self.value = self.sanitized_value();
     }
     pub fn update(&mut self, x: f64) -> f64 {
+        self.sanitize();
         if !x.is_finite() {
-            // A non-finite sample is no sample; it must not poison the EWMA.
-            return self.sanitized_value();
+            // A non-finite sample is no sample; it must not poison the
+            // EWMA, but the stored state is still repaired above.
+            return self.value;
         }
-        self.alpha = finite_or(self.alpha, 0.2).clamp(0.01, 1.0);
-        if self.samples == 0 || !self.value.is_finite() {
+        let x = x.clamp(-1e6, 1e6);
+        if self.samples == 0 {
             self.value = x;
         } else {
-            self.value = finite_or(self.value + self.alpha * (x - self.value), x);
+            self.value = finite_or(self.value + self.alpha * (x - self.value), x).clamp(-1e6, 1e6);
         }
         self.samples = self.samples.saturating_add(1);
         self.value
@@ -162,6 +171,21 @@ impl Default for BridgeStats {
 }
 
 impl BridgeStats {
+    /// Repair all stored floats/timestamps in place (see `Ewma::sanitize`):
+    /// after this, serde round-trips deterministically and no NaN/Inf or
+    /// far-future timestamp survives in persisted state.
+    pub fn sanitize(&mut self) {
+        self.successes = sane_count(self.successes);
+        self.failures = sane_count(self.failures);
+        self.rtt_ewma_ms.sanitize();
+        self.jitter_ewma_ms.sanitize();
+        self.loss_ewma_pct.sanitize();
+        self.reset_rate_ewma.sanitize();
+        for slot in &mut self.hourly_success {
+            *slot = clamp_prob(*slot);
+        }
+        self.last_seen_unix = self.last_seen_unix.clamp(0, 4_102_444_800);
+    }
     /// Record an outcome; old evidence decays so ISP crackdowns are learned.
     pub fn record(
         &mut self,
@@ -186,6 +210,7 @@ impl BridgeStats {
         now_unix: i64,
     ) {
         const DECAY: f64 = 0.98;
+        self.sanitize();
         self.successes = sane_count(self.successes) * DECAY;
         self.failures = sane_count(self.failures) * DECAY;
         if success {
@@ -217,8 +242,9 @@ impl BridgeStats {
         if let Some(count) = self.hourly_samples.get_mut(h) {
             *count = count.saturating_add(1);
         }
-        // Time never moves backwards in learned state.
-        self.last_seen_unix = self.last_seen_unix.max(now_unix);
+        // Time never moves backwards in learned state, and a corrupt
+        // far-future clock cannot pin it there forever.
+        self.last_seen_unix = self.last_seen_unix.max(now_unix.clamp(0, 4_102_444_800));
     }
     pub fn success_rate(&self) -> f64 {
         let (s, f) = (sane_count(self.successes), sane_count(self.failures));
@@ -243,7 +269,13 @@ impl BridgeStats {
         clamp_prob((centre - margin) / denom)
     }
     pub fn thompson_sample(&self, rng: &mut Rng) -> f64 {
-        rng.beta(sane_count(self.successes), sane_count(self.failures))
+        let (s, f) = (sane_count(self.successes), sane_count(self.failures));
+        if s <= 0.0 && f <= 0.0 {
+            // No evidence at all is a uniform prior, not Beta(0.1, 0.1)
+            // extreme samples near 0/1.
+            return rng.beta(1.0, 1.0);
+        }
+        rng.beta(s, f)
     }
     /// 24h forecast: predicted success probability per hour with confidence.
     pub fn forecast_24h(&self) -> Vec<HourForecast> {
@@ -384,10 +416,24 @@ impl LinUcb {
         let x = self.sane_x(x);
         let reward = finite_or(reward, 0.0).clamp(-10.0, 10.0);
         // A^{-1} -= (A^{-1} x x^T A^{-1}) / (1 + x^T A^{-1} x)
-        let ax: Vec<f64> = (0..dim)
-            .map(|i| x.iter().enumerate().map(|(j, xj)| self.a(i, j) * xj).sum())
-            .collect();
-        let denom = 1.0 + x.iter().zip(&ax).map(|(xi, axi)| xi * axi).sum::<f64>();
+        let compute_ax = |m: &Self| -> Vec<f64> {
+            (0..dim)
+                .map(|i| x.iter().enumerate().map(|(j, xj)| m.a(i, j) * xj).sum())
+                .collect()
+        };
+        let mut ax = compute_ax(self);
+        let mut denom = 1.0 + x.iter().zip(&ax).map(|(xi, axi)| xi * axi).sum::<f64>();
+        if !denom.is_finite() || denom <= 1e-12 {
+            // Corrupt non-PSD A^-1: reset to identity instead of skipping
+            // the A update forever while `b` keeps growing.
+            for (i, row) in self.a_inv.iter_mut().enumerate() {
+                for (j, cell) in row.iter_mut().enumerate() {
+                    *cell = if i == j { 1.0 } else { 0.0 };
+                }
+            }
+            ax = compute_ax(self);
+            denom = 1.0 + x.iter().zip(&ax).map(|(xi, axi)| xi * axi).sum::<f64>();
+        }
         if denom.is_finite() && denom > 1e-12 {
             for (i, row) in self.a_inv.iter_mut().enumerate() {
                 for (j, cell) in row.iter_mut().enumerate() {
@@ -413,7 +459,13 @@ pub fn context_features(stats: &BridgeStats, hour: usize, transport_prior: f64) 
         stats.wilson_lower(),
         (1.0 - (stats.rtt_ewma_ms.sanitized_value().max(0.0) / 2000.0)).clamp(0.0, 1.0),
         (1.0 - clamp_prob(stats.reset_rate_ewma.sanitized_value())).clamp(0.0, 1.0),
-        clamp_prob(stats.hourly_success.get(hour % 24).copied().unwrap_or(0.5)),
+        // No samples in this hour: the stored slot is a prior, not a
+        // measurement; use the overall rate like `forecast_24h` does.
+        if stats.hourly_samples.get(hour % 24).copied().unwrap_or(0) > 0 {
+            clamp_prob(stats.hourly_success.get(hour % 24).copied().unwrap_or(0.5))
+        } else {
+            stats.success_rate()
+        },
         clamp_prob(transport_prior),
     ]
 }
@@ -429,7 +481,7 @@ pub struct Explanation {
 
 pub fn explain(stats: &BridgeStats, score: f64) -> Explanation {
     let confidence = (stats.wilson_lower() * 100.0).clamp(0.0, 100.0);
-    let rtt = stats.rtt_ewma_ms.sanitized_value().max(0.0);
+    let rtt = stats.rtt_ewma_ms.sanitized_value().clamp(0.0, 600_000.0);
     let reset_risk = clamp_prob(stats.reset_rate_ewma.sanitized_value()) * 100.0;
     let recent = stats.success_rate() * 100.0;
     Explanation {
@@ -439,7 +491,7 @@ pub fn explain(stats: &BridgeStats, score: f64) -> Explanation {
         recent_success_pct: recent,
         reason: format!(
             "score {:.3}; recent success {:.0}%, Wilson confidence {:.0}%, predicted RTT {:.0} ms, reset risk {:.0}%",
-            finite_or(score, 0.0),
+            finite_or(score, 0.0).clamp(-1e6, 1e6),
             recent,
             confidence,
             rtt,
@@ -474,7 +526,9 @@ impl Cusum {
         self.baseline_success = clamp_prob(self.baseline_success);
         self.slack = finite_or(self.slack, 0.05).clamp(0.0, 0.5);
         self.threshold = finite_or(self.threshold, 2.0).clamp(0.1, 100.0);
-        self.s_down = finite_or(self.s_down, 0.0).max(0.0);
+        // Cap stored s_down at the threshold: a corrupt huge value
+        // would otherwise alarm even on success.
+        self.s_down = finite_or(self.s_down, 0.0).clamp(0.0, self.threshold);
         let x = if success { 1.0 } else { 0.0 };
         self.s_down = (self.s_down + (self.baseline_success - self.slack - x)).max(0.0);
         if self.s_down >= self.threshold {
@@ -721,5 +775,82 @@ mod tests {
         stats.record_with_metrics(true, None, Some(f64::NAN), Some(500.0), false, 1, 11);
         assert_eq!(stats.jitter_ewma_ms.sanitized_value(), 5.0);
         assert_eq!(stats.loss_ewma_pct.sanitized_value(), 2.0);
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests_audit2 {
+    use super::*;
+    #[test]
+    fn sanitize_repairs_persisted_nan_state_for_serde() {
+        let mut stats = BridgeStats {
+            successes: f64::NAN,
+            failures: f64::INFINITY,
+            hourly_success: [f64::NAN; 24],
+            last_seen_unix: i64::MAX,
+            ..Default::default()
+        };
+        stats.rtt_ewma_ms.value = f64::NAN;
+        stats.jitter_ewma_ms.alpha = f64::NAN;
+        // Recording without jitter/loss samples must still repair them:
+        // NaN would serialise as null and fail to load back.
+        stats.record(true, Some(100.0), false, 3, 100);
+        let json = serde_json::to_string(&stats).unwrap();
+        assert!(!json.contains("null"), "{json}");
+        let back: BridgeStats = serde_json::from_str(&json).unwrap();
+        assert_eq!(serde_json::to_string(&back).unwrap(), json);
+        assert!(stats.last_seen_unix <= 4_102_444_800);
+        let mut e = Ewma {
+            value: f64::NAN,
+            alpha: f64::INFINITY,
+            samples: 5,
+        };
+        e.update(f64::NAN);
+        assert_eq!(e.value, 0.0);
+        assert!(e.alpha.is_finite());
+        assert_eq!(e.samples, 5);
+    }
+    #[test]
+    fn thompson_no_evidence_is_uniform_not_extreme() {
+        let stats = BridgeStats {
+            successes: 0.0,
+            failures: 0.0,
+            ..Default::default()
+        };
+        let mut rng = Rng::new(99);
+        let samples: Vec<f64> = (0..200).map(|_| stats.thompson_sample(&mut rng)).collect();
+        let mean = samples.iter().sum::<f64>() / samples.len() as f64;
+        assert!((0.35..0.65).contains(&mean), "mean {mean}");
+        assert!(samples.iter().all(|x| (0.0..=1.0).contains(x)));
+    }
+    #[test]
+    fn cusum_huge_stored_s_down_does_not_alarm_on_success() {
+        let mut c = Cusum {
+            baseline_success: 0.9,
+            slack: 0.05,
+            threshold: 2.0,
+            s_down: 1e308,
+            alarms: 0,
+        };
+        assert!(!c.observe(true));
+        assert!(c.s_down.is_finite() && c.s_down <= 2.0);
+    }
+    #[test]
+    fn linucb_non_psd_state_is_reset_not_stuck() {
+        let mut m = LinUcb {
+            dim: 2,
+            a_inv: vec![vec![-5.0, 0.0], vec![0.0, -5.0]],
+            b: vec![0.0, 0.0],
+            alpha: 0.5,
+        };
+        m.update(&[1.0, 0.0], 1.0);
+        assert!(m.a_inv[0][0] > 0.0 && m.a_inv[0][0] < 1.0, "{:?}", m.a_inv);
+        assert!(m.score(&[1.0, 0.0]).is_finite());
+        // Context feature for an unsampled hour uses overall rate.
+        let mut stats = BridgeStats::default();
+        stats.hourly_success[5] = 0.0;
+        let feats = context_features(&stats, 5, 0.5);
+        assert!((feats[5] - stats.success_rate()).abs() < 1e-12);
     }
 }

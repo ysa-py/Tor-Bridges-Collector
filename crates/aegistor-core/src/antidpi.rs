@@ -61,14 +61,14 @@ impl FragmentationProfile {
 /// Plan fragment sizes for a ClientHello of `len` bytes. Never produces an
 /// empty fragment and never splits past the record.
 pub fn fragmentation_plan(len: usize, profile: &FragmentationProfile) -> Vec<usize> {
-    if !profile.enabled || len == 0 {
+    // No split when disabled, empty, misconfigured (split_size 0), or the
+    // record is no longer than the split point: clamping to `len - 1`
+    // would emit a fingerprintable 1-byte tail fragment that is not
+    // inside the SNI at all.
+    if !profile.enabled || len == 0 || profile.split_size == 0 || profile.split_size >= len {
         return vec![len];
     }
-    let split = profile.split_size.clamp(1, len.saturating_sub(1).max(1));
-    if split >= len {
-        return vec![len];
-    }
-    vec![split, len - split]
+    vec![profile.split_size, len - profile.split_size]
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -110,12 +110,121 @@ impl DohConfig {
                 _ => return Err(format!("pinned fallback is not a public IP: {ip}")),
             }
         }
+        // Duplicates (including IPv4-mapped spellings of a pinned IPv4)
+        // waste the bounded failover budget on the same endpoint.
+        let mut seen = std::collections::BTreeSet::new();
+        for e in &self.endpoints {
+            if !seen.insert(e.to_ascii_lowercase()) {
+                return Err(format!("duplicate DoH endpoint: {e}"));
+            }
+        }
+        let mut seen_ips = std::collections::BTreeSet::new();
+        for ip in &self.pinned_ips {
+            if let Ok(parsed) = ip.parse::<std::net::IpAddr>() {
+                let canon = match parsed {
+                    std::net::IpAddr::V6(v6) => match v6.to_ipv4() {
+                        Some(v4) => std::net::IpAddr::V4(v4).to_string(),
+                        None => parsed.to_string(),
+                    },
+                    v4 => v4.to_string(),
+                };
+                if !seen_ips.insert(canon) {
+                    return Err(format!("duplicate pinned fallback IP: {ip}"));
+                }
+            }
+        }
         Ok(())
     }
     /// Poisoning heuristic: any reserved/private/documentation answer for a
     /// public name is suspicious, even mixed with public answers.
+    /// Call only for a name expected to resolve: an empty answer set is
+    /// itself a poisoning/blocking signal, not a clean result.
     pub fn answers_look_poisoned(&self, answers: &[std::net::IpAddr]) -> bool {
-        self.detect_poisoning && answers.iter().any(|ip| crate::bridge::is_reserved(*ip))
+        self.detect_poisoning
+            && (answers.is_empty() || answers.iter().any(|ip| crate::bridge::is_reserved(*ip)))
+    }
+}
+
+/// DNS-over-TLS bootstrap config (the DoH counterpart): `host` or
+/// `host:port` endpoints (default 853), optional pinned IPs for when
+/// system DNS is poisoned, same poisoning heuristic as DoH. Socket/TLS
+/// work lives in the app; this is the shared validation logic.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DotConfig {
+    pub endpoints: Vec<String>,
+    pub pinned_ips: Vec<String>,
+    pub detect_poisoning: bool,
+}
+
+impl Default for DotConfig {
+    fn default() -> Self {
+        Self {
+            endpoints: vec!["one.one.one.one".to_string(), "dns.google".to_string()],
+            pinned_ips: vec!["1.1.1.1".to_string(), "8.8.8.8".to_string()],
+            detect_poisoning: true,
+        }
+    }
+}
+
+impl DotConfig {
+    pub fn validate(&self) -> Result<(), String> {
+        if self.endpoints.is_empty() || self.endpoints.len() > 8 {
+            return Err("1..=8 DoT endpoints are required".to_string());
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for e in &self.endpoints {
+            // Bracketed IPv6 with optional port, or host[:port].
+            let (host, port) = if let Some(rest) = e.strip_prefix('[') {
+                match rest.split_once(']') {
+                    Some((h, tail)) => (
+                        h.to_string(),
+                        if tail.is_empty() {
+                            None
+                        } else {
+                            tail.strip_prefix(':').map(str::to_string)
+                        },
+                    ),
+                    None => return Err(format!("invalid DoT endpoint: {e}")),
+                }
+            } else {
+                match e.rsplit_once(':') {
+                    Some((h, p)) if p.chars().all(|c| c.is_ascii_digit()) => {
+                        (h.to_string(), Some(p.to_string()))
+                    }
+                    _ => (e.clone(), None),
+                }
+            };
+            if port
+                .as_deref()
+                .is_some_and(|p| !matches!(p.parse::<u16>(), Ok(n) if n > 0))
+            {
+                return Err(format!("invalid DoT port in endpoint: {e}"));
+            }
+            let host_ok = match host.parse::<std::net::IpAddr>() {
+                Ok(ip) => !crate::bridge::is_reserved(ip),
+                Err(_) => crate::bridge::valid_hostname(&host, true),
+            };
+            if !host_ok {
+                return Err(format!("DoT endpoint must be a public host: {e}"));
+            }
+            if !seen.insert(e.to_ascii_lowercase()) {
+                return Err(format!("duplicate DoT endpoint: {e}"));
+            }
+        }
+        if self.pinned_ips.len() > 8 {
+            return Err("at most 8 pinned fallback IPs".to_string());
+        }
+        for ip in &self.pinned_ips {
+            match ip.parse::<std::net::IpAddr>() {
+                Ok(parsed) if !crate::bridge::is_reserved(parsed) => {}
+                _ => return Err(format!("pinned fallback is not a public IP: {ip}")),
+            }
+        }
+        Ok(())
+    }
+    pub fn answers_look_poisoned(&self, answers: &[std::net::IpAddr]) -> bool {
+        self.detect_poisoning
+            && (answers.is_empty() || answers.iter().any(|ip| crate::bridge::is_reserved(*ip)))
     }
 }
 
@@ -127,18 +236,25 @@ pub fn happy_eyeballs_order(
     v6_rtt_ms: Option<f64>,
     v4_rtt_ms: Option<f64>,
 ) -> Vec<String> {
-    let sane = |r: Option<f64>| r.filter(|x| x.is_finite() && *x >= 0.0);
+    // Absurd RTTs are unknown, not measurements (a finite 1e308 would
+    // otherwise win every comparison through `b + 50.0 == inf`).
+    let sane = |r: Option<f64>| r.filter(|x| x.is_finite() && (0.0..=600_000.0).contains(x));
     let (v6_rtt_ms, v4_rtt_ms) = (sane(v6_rtt_ms), sane(v4_rtt_ms));
     let v6_first = match (v6_rtt_ms, v4_rtt_ms) {
         (Some(a), Some(b)) => a <= b + 50.0,
         (Some(_), None) => true,
-        _ => !v6.is_empty(),
+        // Only IPv4 measured: it goes first. Previously this fell through
+        // to IPv6-first, ignoring the one real measurement.
+        (None, Some(_)) => false,
+        (None, None) => !v6.is_empty(),
     };
     let (first, second) = if v6_first { (v6, v4) } else { (v4, v6) };
     let mut out: Vec<String> = Vec::with_capacity(v6.len().saturating_add(v4.len()));
+    // Set-based dedupe: `out.contains` made this O(n^2) on large lists.
+    let mut seen = std::collections::BTreeSet::new();
     for i in 0..first.len().max(second.len()) {
         for cand in [first.get(i), second.get(i)].into_iter().flatten() {
-            if !out.contains(cand) {
+            if seen.insert(cand.as_str()) {
                 out.push(cand.clone());
             }
         }
@@ -189,7 +305,14 @@ pub fn failover_decision(s: &HealthSignals, sensitivity: f64) -> FailoverDecisio
     if !signals_sane {
         return FailoverDecision::MigratePreemptive;
     }
-    if s.baseline_throughput_kbps > 0.0 && s.throughput_kbps < 0.15 * s.baseline_throughput_kbps {
+    // A zero baseline is "not measured", not proof the current path is
+    // healthy: without it neither collapse nor RTT spike can be ruled out.
+    if s.baseline_rtt_ms <= 0.0 || s.baseline_throughput_kbps <= 0.0 {
+        return FailoverDecision::MigratePreemptive;
+    }
+    // Sensitivity scales the collapse threshold too: higher sensitivity
+    // migrates sooner on every signal, not only RST/RTT.
+    if s.throughput_kbps < 0.15 * sens * s.baseline_throughput_kbps {
         return FailoverDecision::MigrateNow;
     }
     if s.baseline_rtt_ms > 0.0 && s.rtt_ms > 3.0 * s.baseline_rtt_ms / sens {
@@ -222,7 +345,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(fragmentation_plan(200, &p), vec![32, 168]);
-        assert_eq!(fragmentation_plan(10, &p), vec![9, 1]);
+        assert_eq!(fragmentation_plan(10, &p), vec![10]); // split past record: no 1-byte tail
         assert_eq!(fragmentation_plan(0, &p), vec![0]);
     }
     #[test]
@@ -282,25 +405,33 @@ mod tests {
 /// measured ones; a transport measured at 0% sinks last but is never
 /// removed, so recovery stays possible.
 pub fn adaptive_waterfall(success_rate: &[(Transport, f64)]) -> Vec<Transport> {
+    // Last measurement wins for a duplicated transport; non-finite rates
+    // are unknown, not 0% and not 100%.
+    let rate = |t: &Transport| {
+        success_rate
+            .iter()
+            .rev()
+            .find(|(x, _)| x == t)
+            .map(|(_, r)| *r)
+            .filter(|r| r.is_finite())
+            .map(|r| r.clamp(0.0, 1.0))
+    };
+    // Tiers: measured-positive (best first), then unknown in default
+    // order, then measured-0% last (never removed, so recovery stays
+    // possible). Previously a 0% transport sorted ahead of unknowns.
+    let tier = |t: &Transport| match rate(t) {
+        Some(r) if r > 0.0 => 0,
+        None => 1,
+        Some(_) => 2,
+    };
     let mut out = default_waterfall();
     out.sort_by(|a, b| {
-        // Non-finite rates are unknown, not 0% and not 100%.
-        let rate = |t: &Transport| {
-            success_rate
-                .iter()
-                .find(|(x, _)| x == t)
-                .map(|(_, r)| *r)
-                .filter(|r| r.is_finite())
-                .map(|r| r.clamp(0.0, 1.0))
-        };
-        let ra = rate(a);
-        let rb = rate(b);
-        match (ra, rb) {
-            (Some(x), Some(y)) => y.partial_cmp(&x).unwrap_or(std::cmp::Ordering::Equal),
-            (Some(_), None) => std::cmp::Ordering::Less,
-            (None, Some(_)) => std::cmp::Ordering::Greater,
-            (None, None) => std::cmp::Ordering::Equal,
-        }
+        tier(a)
+            .cmp(&tier(b))
+            .then_with(|| match (rate(a), rate(b)) {
+                (Some(x), Some(y)) => y.partial_cmp(&x).unwrap_or(std::cmp::Ordering::Equal),
+                _ => std::cmp::Ordering::Equal,
+            })
     });
     out
 }
@@ -349,28 +480,73 @@ pub enum TrafficDecision {
     BlockedByKillSwitch,
 }
 
+fn parse_cidr(cidr: &str) -> Option<(std::net::IpAddr, u32)> {
+    let (net, prefix) = cidr.split_once('/')?;
+    // Strict prefix spelling: no `+16`, no leading zeros.
+    if prefix.is_empty()
+        || !prefix.chars().all(|c| c.is_ascii_digit())
+        || (prefix.len() > 1 && prefix.starts_with('0'))
+    {
+        return None;
+    }
+    let mut prefix: u32 = prefix.parse().ok()?;
+    let net: std::net::IpAddr = net.parse().ok()?;
+    // Normalise IPv4-mapped networks to IPv4 (prefix shifts by 96).
+    let net = match net {
+        std::net::IpAddr::V6(v6) => match v6.to_ipv4() {
+            Some(v4) if prefix >= 96 => {
+                prefix -= 96;
+                std::net::IpAddr::V4(v4)
+            }
+            _ => net,
+        },
+        v4 => v4,
+    };
+    let max = match net {
+        std::net::IpAddr::V4(_) => 32,
+        std::net::IpAddr::V6(_) => 128,
+    };
+    // A default route as a "bypass" route disables the kill switch for
+    // all traffic; it is never a valid split-tunnel entry.
+    if prefix == 0 || prefix > max {
+        return None;
+    }
+    // Host bits must be zero: 192.168.1.5/16 is not a network address.
+    let host_bits_set = match net {
+        std::net::IpAddr::V4(n) => {
+            let mask = u32::MAX << (32 - prefix);
+            u32::from(n) & !mask != 0
+        }
+        std::net::IpAddr::V6(n) => {
+            let mask = u128::MAX << (128 - prefix);
+            u128::from(n) & !mask != 0
+        }
+    };
+    if host_bits_set {
+        return None;
+    }
+    Some((net, prefix))
+}
+
 fn cidr_contains(cidr: &str, ip: std::net::IpAddr) -> bool {
-    let Some((net, prefix)) = cidr.split_once('/') else {
+    let Some((net, prefix)) = parse_cidr(cidr) else {
         return false;
     };
-    let Ok(prefix) = prefix.parse::<u32>() else {
-        return false;
+    // An IPv4-mapped destination matches IPv4 bypass routes (LAN).
+    let ip = match ip {
+        std::net::IpAddr::V6(v6) => match v6.to_ipv4() {
+            Some(v4) => std::net::IpAddr::V4(v4),
+            None => ip,
+        },
+        v4 => v4,
     };
-    match (net.parse::<std::net::IpAddr>(), ip) {
-        (Ok(std::net::IpAddr::V4(n)), std::net::IpAddr::V4(a)) if prefix <= 32 => {
-            let mask = if prefix == 0 {
-                0
-            } else {
-                u32::MAX << (32 - prefix)
-            };
+    match (net, ip) {
+        (std::net::IpAddr::V4(n), std::net::IpAddr::V4(a)) => {
+            let mask = u32::MAX << (32 - prefix);
             u32::from(n) & mask == u32::from(a) & mask
         }
-        (Ok(std::net::IpAddr::V6(n)), std::net::IpAddr::V6(a)) if prefix <= 128 => {
-            let mask = if prefix == 0 {
-                0
-            } else {
-                u128::MAX << (128 - prefix)
-            };
+        (std::net::IpAddr::V6(n), std::net::IpAddr::V6(a)) => {
+            let mask = u128::MAX << (128 - prefix);
             u128::from(n) & mask == u128::from(a) & mask
         }
         _ => false,
@@ -382,23 +558,32 @@ impl TrafficPolicy {
         if self.bypass_apps.len() > 256 || self.bypass_routes.len() > 256 {
             return Err("bypass lists are capped at 256 entries".to_string());
         }
-        if self.bypass_apps.iter().any(|a| a.trim().is_empty()) {
-            return Err("bypass app id must not be empty".to_string());
+        let mut seen_apps = std::collections::BTreeSet::new();
+        for app in &self.bypass_apps {
+            // Exact-match ids only: surrounding whitespace/control would
+            // silently never match, and duplicates waste the cap.
+            if app.trim() != app
+                || app.is_empty()
+                || app.len() > 256
+                || app.chars().any(|c| c.is_control() || c.is_whitespace())
+            {
+                return Err(format!("invalid bypass app id: {app:?}"));
+            }
+            if !seen_apps.insert(app.as_str()) {
+                return Err(format!("duplicate bypass app id: {app}"));
+            }
         }
         for route in &self.bypass_routes {
-            // A route is valid iff it contains its own network address.
-            let valid = route
-                .split_once('/')
-                .and_then(|(net, _)| net.parse::<std::net::IpAddr>().ok())
-                .is_some_and(|ip| cidr_contains(route, ip));
-            if !valid {
+            if parse_cidr(route).is_none() {
                 return Err(format!("invalid bypass route CIDR: {route}"));
             }
         }
         Ok(())
     }
     /// Route-aware decision: bypass CIDRs (e.g. LAN) bypass even with the
-    /// tunnel down; everything else follows the kill-switch rule.
+    /// tunnel down; everything else follows the kill-switch rule. Invalid
+    /// routes (including a default-route bypass) never match, even if
+    /// `validate()` was not called first.
     pub fn decide_route(
         &self,
         app: Option<&str>,
@@ -585,5 +770,144 @@ mod tests_ext {
         let out =
             happy_eyeballs_order(&["v6a".into()], &["v4a".into()], Some(f64::NAN), Some(10.0));
         assert_eq!(out.len(), 2);
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests_audit2 {
+    use super::*;
+    #[test]
+    fn waterfall_zero_sinks_below_unknown_and_last_duplicate_wins() {
+        let w = adaptive_waterfall(&[(Transport::WebTunnel, 0.0), (Transport::Vanilla, 0.5)]);
+        assert_eq!(w.first(), Some(&Transport::Vanilla));
+        assert_eq!(w.last(), Some(&Transport::WebTunnel));
+        let w = adaptive_waterfall(&[
+            (Transport::Obfs4, 0.1),
+            (Transport::Obfs4, 0.9),
+            (Transport::WebTunnel, 0.5),
+        ]);
+        assert_eq!(w.first(), Some(&Transport::Obfs4));
+    }
+    #[test]
+    fn happy_eyeballs_only_v4_measured_and_failover_unknown_baseline() {
+        let out = happy_eyeballs_order(&["v6a".into()], &["v4a".into()], None, Some(10.0));
+        assert_eq!(out, vec!["v4a", "v6a"]);
+        let out = happy_eyeballs_order(&["v6a".into()], &["v4a".into()], Some(1e308), Some(10.0));
+        assert_eq!(out.first().map(String::as_str), Some("v4a"));
+        let s = HealthSignals {
+            rst_count_window: 0,
+            rtt_ms: 100.0,
+            baseline_rtt_ms: 0.0,
+            throughput_kbps: 500.0,
+            baseline_throughput_kbps: 500.0,
+        };
+        assert_eq!(
+            failover_decision(&s, 1.0),
+            FailoverDecision::MigratePreemptive
+        );
+        // Sensitivity scales throughput collapse: 25% of baseline migrates
+        // at sensitivity 2 but not at 0.5.
+        let s = HealthSignals {
+            baseline_rtt_ms: 100.0,
+            throughput_kbps: 125.0,
+            ..s
+        };
+        assert_eq!(failover_decision(&s, 2.0), FailoverDecision::MigrateNow);
+        assert_eq!(failover_decision(&s, 0.5), FailoverDecision::Stay);
+    }
+    #[test]
+    fn default_route_bypass_never_disables_kill_switch() {
+        for route in [
+            "0.0.0.0/0",
+            "::/0",
+            "192.168.1.5/16",
+            "192.168.0.0/+16",
+            "192.168.0.0/016",
+        ] {
+            let p = TrafficPolicy {
+                bypass_routes: vec![route.into()],
+                ..Default::default()
+            };
+            assert!(p.validate().is_err(), "{route}");
+            assert_eq!(
+                p.decide_route(None, "8.8.8.8".parse().unwrap(), false),
+                TrafficDecision::BlockedByKillSwitch,
+                "{route}"
+            );
+        }
+        // IPv4-mapped LAN destination matches the IPv4 bypass route.
+        let p = TrafficPolicy::default();
+        assert_eq!(
+            p.decide_route(None, "::ffff:192.168.1.5".parse().unwrap(), false),
+            TrafficDecision::Bypass
+        );
+        let bad = TrafficPolicy {
+            bypass_apps: vec![" bank.app".into()],
+            ..Default::default()
+        };
+        assert!(bad.validate().is_err());
+    }
+    #[test]
+    fn doh_duplicates_and_empty_answers() {
+        let cfg = DohConfig::default();
+        assert!(cfg.answers_look_poisoned(&[]));
+        let dup = DohConfig {
+            pinned_ips: vec!["1.1.1.1".into(), "::ffff:1.1.1.1".into()],
+            ..Default::default()
+        };
+        assert!(dup.validate().is_err());
+        let p = FragmentationProfile {
+            enabled: true,
+            split_size: 0,
+            ..Default::default()
+        };
+        assert_eq!(fragmentation_plan(200, &p), vec![200]);
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests_dot {
+    use super::*;
+    #[test]
+    fn dot_validation_and_poisoning() {
+        assert!(DotConfig::default().validate().is_ok());
+        for bad in [
+            DotConfig {
+                endpoints: vec!["192.168.1.1".into()],
+                ..Default::default()
+            },
+            DotConfig {
+                endpoints: vec!["dns.example:0".into()],
+                ..Default::default()
+            },
+            DotConfig {
+                endpoints: vec!["dns.example:99999".into()],
+                ..Default::default()
+            },
+            DotConfig {
+                endpoints: vec!["localhost".into()],
+                ..Default::default()
+            },
+            DotConfig {
+                endpoints: vec!["dns.google".into(), "DNS.GOOGLE".into()],
+                ..Default::default()
+            },
+            DotConfig {
+                pinned_ips: vec!["10.0.0.1".into()],
+                ..Default::default()
+            },
+        ] {
+            assert!(bad.validate().is_err(), "{bad:?}");
+        }
+        let cfg = DotConfig {
+            endpoints: vec!["[2606:4700:4700::1111]:853".into()],
+            ..Default::default()
+        };
+        assert!(cfg.validate().is_ok());
+        assert!(cfg.answers_look_poisoned(&[]));
+        assert!(cfg.answers_look_poisoned(&["192.168.1.1".parse().unwrap()]));
+        assert!(!cfg.answers_look_poisoned(&["8.8.8.8".parse().unwrap()]));
     }
 }

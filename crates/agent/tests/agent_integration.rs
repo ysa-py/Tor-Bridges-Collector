@@ -125,9 +125,16 @@ async fn engine_reports_non_reachable_for_a_bogus_dns_name() {
     // (RFC 2606) names to a fake-IP range and accept the TCP connect, so the
     // name is not bogus there. Where the premise holds (CI, real resolvers)
     // the assertions below run unchanged.
-    if tokio::net::lookup_host(("nonexistent.invalid", 443))
-        .await
-        .is_ok_and(|mut addrs| addrs.next().is_some())
+    // Bounded: a blackholed resolver must not hang the whole test suite.
+    let premise = tokio::time::timeout(
+        Duration::from_secs(5),
+        tokio::net::lookup_host(("nonexistent.invalid", 443)),
+    )
+    .await;
+    if premise
+        .ok()
+        .and_then(|r| r.ok())
+        .is_some_and(|mut addrs| addrs.next().is_some())
     {
         eprintln!("skipping: resolver wildcard-resolves .invalid in this environment");
         return;

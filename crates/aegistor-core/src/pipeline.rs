@@ -117,8 +117,10 @@ impl Evidence {
     /// metrics claimed for a syntax check) are evidence of nothing and are
     /// ignored by every verdict function — never a fake pass.
     pub fn validate(&self) -> Result<(), &'static str> {
-        if self.observed_at_unix < 0 {
-            return Err("observed_at_unix is negative");
+        // Far-future timestamps (year > 2100) are corrupt/forged: one
+        // would poison latest-success/failure ordering forever.
+        if !(0..=4_102_444_800).contains(&self.observed_at_unix) {
+            return Err("observed_at_unix is negative or far-future");
         }
         for (v, max) in [
             (self.rtt_ms, 600_000.0),
@@ -170,6 +172,12 @@ pub fn verdict(evidence: &[Evidence]) -> Verdict {
     let mut best: Option<Stage> = None;
     let mut any_failure = false;
     for e in evidence {
+        // Imported evidence is provenance only: a bundle claiming Stage-4
+        // success must never verify a bridge here, and an imported
+        // failure must not fail one either.
+        if e.vantage == Vantage::Imported {
+            continue;
+        }
         if let Some(effective) = e.effective_stage() {
             if best.is_none_or(|b| effective > b) {
                 best = Some(effective);
@@ -205,22 +213,40 @@ pub fn verified_on_device(evidence: &[Evidence]) -> bool {
     verdict_for_vantage(evidence, Vantage::OnDevice) == Verdict::Verified
 }
 
-/// Current-state verdict: a consistent failure newer than every success
-/// means the bridge is failing *now*, however good its history was.
-pub fn verdict_current(evidence: &[Evidence]) -> Verdict {
-    let latest_success = evidence
+/// Current-state verdict for one vantage: a consistent failure at or
+/// after every success means the bridge is failing *now* (same-second
+/// ordering is unknowable, so it resolves conservatively), however good
+/// its history was.
+pub fn verdict_current_for_vantage(evidence: &[Evidence], vantage: Vantage) -> Verdict {
+    let pool: Vec<&Evidence> = evidence.iter().filter(|e| e.vantage == vantage).collect();
+    let latest_success = pool
         .iter()
         .filter(|e| e.effective_stage().is_some())
         .map(|e| e.observed_at_unix)
         .max();
-    let latest_failure = evidence
+    let latest_failure = pool
         .iter()
         .filter(|e| !e.success && e.is_consistent())
         .map(|e| e.observed_at_unix)
         .max();
     match (latest_success, latest_failure) {
-        (Some(s), Some(f)) if f > s => Verdict::Failed,
-        _ => verdict(evidence),
+        (Some(s), Some(f)) if f >= s => Verdict::Failed,
+        _ => verdict_for_vantage(evidence, vantage),
+    }
+}
+
+/// Current-state verdict. On-device evidence, when present, decides:
+/// a newer CI-runner success must not mask a failure on the user's Iran
+/// ISP, and vice versa a CI failure does not override on-device success.
+/// Imported evidence never decides anything.
+pub fn verdict_current(evidence: &[Evidence]) -> Verdict {
+    let has_consistent = |v: Vantage| evidence.iter().any(|e| e.vantage == v && e.is_consistent());
+    if has_consistent(Vantage::OnDevice) {
+        verdict_current_for_vantage(evidence, Vantage::OnDevice)
+    } else if has_consistent(Vantage::CiRunner) {
+        verdict_current_for_vantage(evidence, Vantage::CiRunner)
+    } else {
+        Verdict::Unverified
     }
 }
 
@@ -268,7 +294,10 @@ impl StageDeadlines {
     /// as failed). `None` means even Stage 1+2 do not fit.
     pub fn for_candidate(&self, remaining_run_ms: u64) -> Option<StageDeadlines> {
         let d = self.bounded();
-        if remaining_run_ms < d.s1_ms.saturating_add(d.s2_ms) {
+        if remaining_run_ms == 0
+            || d.s1_ms.saturating_add(d.s2_ms) == 0
+            || remaining_run_ms < d.s1_ms.saturating_add(d.s2_ms)
+        {
             return None;
         }
         let mut left = remaining_run_ms;
@@ -392,16 +421,18 @@ pub fn probe_stats(samples_ms: &[Option<f64>]) -> ProbeStats {
         }
         Some(m)
     };
+    // Incremental mean of successive diffs: a plain sum overflows to
+    // infinity on very long sample lists.
     let jitter = if got.len() >= 2 {
-        let mut diffs = 0.0;
+        let mut m = 0.0;
         let mut n = 0usize;
         for w in got.windows(2) {
             if let [a, b] = w {
-                diffs += (b - a).abs();
                 n += 1;
+                m += ((b - a).abs() - m) / n as f64;
             }
         }
-        (n > 0).then(|| diffs / n as f64)
+        (n > 0).then_some(m)
     } else {
         None
     };
@@ -593,5 +624,70 @@ mod tests_ext {
             ..Default::default()
         };
         assert_eq!(classify_handshake(&s), Some(FailureMode::DnsPoisoning));
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests_audit2 {
+    use super::*;
+    fn ev(vantage: Vantage, success: bool, at: i64) -> Evidence {
+        Evidence {
+            stage: Stage::S4DataTransfer,
+            vantage,
+            success,
+            rtt_ms: Some(100.0),
+            jitter_ms: None,
+            packet_loss_pct: None,
+            bytes_transferred: if success { 1024 } else { 0 },
+            circuit_built: success,
+            failure: if success {
+                None
+            } else {
+                Some(FailureMode::Timeout)
+            },
+            observed_at_unix: at,
+        }
+    }
+    #[test]
+    fn imported_evidence_never_verifies_or_fails() {
+        let imp = ev(Vantage::Imported, true, 100);
+        assert_eq!(verdict(std::slice::from_ref(&imp)), Verdict::Unverified);
+        assert_eq!(verdict_current(&[imp]), Verdict::Unverified);
+        assert!(!verified_on_device(&[ev(Vantage::Imported, true, 100)]));
+        assert_eq!(
+            verdict(&[ev(Vantage::Imported, false, 100)]),
+            Verdict::Unverified
+        );
+    }
+    #[test]
+    fn ci_success_does_not_mask_on_device_failure_currently() {
+        let device_fail = ev(Vantage::OnDevice, false, 100);
+        let ci_ok = ev(Vantage::CiRunner, true, 200);
+        assert_eq!(
+            verdict_current(&[device_fail.clone(), ci_ok.clone()]),
+            Verdict::Failed
+        );
+        // And a CI failure does not override on-device success.
+        let device_ok = ev(Vantage::OnDevice, true, 100);
+        let ci_fail = ev(Vantage::CiRunner, false, 200);
+        assert_eq!(verdict_current(&[device_ok, ci_fail]), Verdict::Verified);
+        let _ = (device_fail, ci_ok);
+    }
+    #[test]
+    fn same_second_failure_and_far_future_evidence() {
+        let ok = ev(Vantage::OnDevice, true, 100);
+        let bad = ev(Vantage::OnDevice, false, 100);
+        assert_eq!(verdict_current(&[ok, bad]), Verdict::Failed);
+        let future = ev(Vantage::OnDevice, true, i64::MAX);
+        assert_eq!(verdict(&[future]), Verdict::Unverified);
+        let zero = StageDeadlines {
+            s1_ms: 0,
+            s2_ms: 0,
+            s3_ms: 0,
+            s4_ms: 0,
+        };
+        assert!(zero.for_candidate(0).is_none());
+        assert!(zero.for_candidate(1_000).is_none());
     }
 }

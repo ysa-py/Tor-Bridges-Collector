@@ -21,16 +21,13 @@ pub struct ExportResult {
     pub skipped_duplicate: usize,
 }
 
-/// A line is exportable only if it re-parses to the same bridge identity.
+/// A line is exportable only if it re-parses to the same bridge identity;
+/// the delivered text is the re-parsed canonical line, never the raw
+/// hand-built spelling (upper-case host, expanded IPv6, lower-case
+/// fingerprint all deliver in canonical form).
 fn validated_line(b: &BridgeLine) -> Option<String> {
-    let line = b.to_line();
-    let reparsed = parse_bridge_line(&line).ok()?;
-    (reparsed.transport == b.transport
-        && reparsed.host.eq_ignore_ascii_case(&b.host)
-        && reparsed.port == b.port
-        && reparsed.fingerprint == b.fingerprint
-        && reparsed.canonical_key() == b.canonical_key())
-    .then_some(line)
+    let reparsed = parse_bridge_line(&b.to_line()).ok()?;
+    (reparsed.canonical_key() == b.canonical_key()).then(|| reparsed.to_line())
 }
 
 fn export(bridges: &[BridgeLine], limit: Option<usize>, orbot: bool, torrc: bool) -> ExportResult {
@@ -155,5 +152,46 @@ mod tests {
                 assert!(parse_bridge_line(line).is_ok(), "{line}");
             }
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests_audit2 {
+    use super::*;
+    use crate::bridge::Transport;
+    use std::collections::BTreeMap;
+    const FP: &str = "0123456789ABCDEF0123456789ABCDEF01234567";
+    #[test]
+    fn export_delivers_canonical_spelling_and_rejects_fp_conflict() {
+        // Lower-case fingerprint + upper-case host: valid, delivered canonical.
+        let b = BridgeLine {
+            transport: Transport::Vanilla,
+            host: "Bridge.Example.COM".to_string(),
+            port: 9001,
+            fingerprint: Some(FP.to_lowercase()),
+            params: BTreeMap::new(),
+            healed: false,
+        };
+        let r = export_plain(&[b]);
+        assert_eq!(r.delivered, 1);
+        assert_eq!(r.text, format!("bridge.example.com:9001 {FP}"));
+        // Equivalent IPv6 spellings are duplicates, delivered once.
+        let a = parse_bridge_line(&format!("[2606:4700:4700:0:0:0:0:1111]:443 {FP}")).unwrap();
+        let c = parse_bridge_line(&format!("[2606:4700:4700::1111]:443 {FP}")).unwrap();
+        let r = export_plain(&[a, c]);
+        assert_eq!((r.delivered, r.skipped_duplicate), (1, 1));
+        // Field/param fingerprint conflict never reaches a config.
+        let mut params = BTreeMap::new();
+        params.insert("fingerprint".to_string(), "A".repeat(40));
+        let bad = BridgeLine {
+            transport: Transport::Vanilla,
+            host: "1.2.3.4".to_string(),
+            port: 9001,
+            fingerprint: Some(FP.to_string()),
+            params,
+            healed: false,
+        };
+        assert_eq!(export_torrc(&[bad]).delivered, 0);
     }
 }

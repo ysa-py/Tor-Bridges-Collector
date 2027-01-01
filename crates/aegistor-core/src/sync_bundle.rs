@@ -34,11 +34,44 @@ pub struct ManifestFile {
 /// write by this name), the hash must be 64 hex chars, size is capped,
 /// and a declared non-empty-line count must match the actual bytes.
 pub fn verify_manifest_file(entry: &ManifestFile, bytes: &[u8]) -> Result<(), String> {
+    // Plain file name only: `.`/`C:evil`/`CON` previously passed and a
+    // caller writing by this name would hit a directory, a drive-relative
+    // path or a Windows device name.
+    let stem = entry.name.split('.').next().unwrap_or_default();
     if entry.name.is_empty()
-        || entry.name.contains('/')
-        || entry.name.contains('\\')
+        || entry.name.len() > 255
+        || entry.name.starts_with('.')
+        || entry.name.ends_with('.')
         || entry.name.contains("..")
-        || entry.name.chars().any(|c| c.is_control())
+        || !entry
+            .name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        || matches!(
+            stem.to_ascii_uppercase().as_str(),
+            "CON"
+                | "PRN"
+                | "AUX"
+                | "NUL"
+                | "COM1"
+                | "COM2"
+                | "COM3"
+                | "COM4"
+                | "COM5"
+                | "COM6"
+                | "COM7"
+                | "COM8"
+                | "COM9"
+                | "LPT1"
+                | "LPT2"
+                | "LPT3"
+                | "LPT4"
+                | "LPT5"
+                | "LPT6"
+                | "LPT7"
+                | "LPT8"
+                | "LPT9"
+        )
     {
         return Err(format!("unsafe manifest file name: {:?}", entry.name));
     }
@@ -63,11 +96,13 @@ pub fn verify_manifest_file(entry: &ManifestFile, bytes: &[u8]) -> Result<(), St
     if !got.eq_ignore_ascii_case(&entry.sha256) {
         return Err(format!("{}: sha256 mismatch", entry.name));
     }
+    // Bridge/manifest files are text: invalid UTF-8 is a hard reject,
+    // not lossy-decoded into something parseable. Counted on the
+    // borrowed bytes, without copying up to 64 MiB.
+    let text =
+        std::str::from_utf8(bytes).map_err(|_| format!("{}: not valid UTF-8", entry.name))?;
     if let Some(want) = entry.non_empty_lines {
-        let actual = String::from_utf8_lossy(bytes)
-            .lines()
-            .filter(|l| !l.trim().is_empty())
-            .count() as u64;
+        let actual = text.lines().filter(|l| !l.trim().is_empty()).count() as u64;
         if actual != want {
             return Err(format!(
                 "{}: non-empty lines {actual} != manifest {want}",
@@ -99,7 +134,16 @@ pub fn validate_mirrors(mirrors: &[String]) -> Result<Vec<String>, String> {
     let mut out: Vec<String> = Vec::new();
     for m in mirrors {
         let trimmed = m.trim().trim_end_matches('/');
-        if !crate::bridge::valid_https_url(trimmed) {
+        // A query/fragment or `..` path segment would make
+        // `mirror_urls` append the file name in the wrong place or
+        // escape the intended base path on the CDN.
+        let lower = trimmed.to_ascii_lowercase();
+        if trimmed.contains(['?', '#'])
+            || lower
+                .split('/')
+                .any(|seg| seg == ".." || seg.contains("%2e"))
+            || !crate::bridge::valid_https_url(trimmed)
+        {
             return Err(format!("mirror must be a public https URL: {m}"));
         }
         if !out.iter().any(|x| x == trimmed) {
@@ -137,17 +181,33 @@ pub struct OfflineBundle {
 
 impl OfflineBundle {
     fn validate_shape(&self) -> Result<(), String> {
-        if self.created_at_unix < 0 {
-            return Err("bundle created_at_unix is negative".to_string());
+        if !(0..=4_102_444_800).contains(&self.created_at_unix) {
+            return Err("bundle created_at_unix is negative or far-future".to_string());
         }
-        if self.source.len() > 256 {
-            return Err("bundle source label too long".to_string());
+        if self.source.len() > 256 || self.source.chars().any(|c| c.is_control()) {
+            return Err("bundle source label too long or contains controls".to_string());
         }
         if self.lines.len() > MAX_BUNDLE_LINES {
             return Err("bundle has too many lines".to_string());
         }
-        if self.lines.iter().any(|l| l.len() > 4096) {
-            return Err("bundle line exceeds 4096 bytes".to_string());
+        // Total-size bound checked before any join/serialise: per-line
+        // caps alone allowed 100k x 4096 bytes (~400 MB) to be built
+        // before the encoded-size cap rejected it. A line also may not
+        // smuggle embedded newlines/controls past the line count.
+        let mut total: usize = 0;
+        for l in &self.lines {
+            if l.len() > 4096 {
+                return Err("bundle line exceeds 4096 bytes".to_string());
+            }
+            if l.chars().any(|c| c.is_control() && c != '\t') {
+                return Err("bundle line contains control characters".to_string());
+            }
+            total = total
+                .checked_add(l.len().saturating_add(1))
+                .ok_or("bundle exceeds size cap")?;
+            if total > MAX_BUNDLE_BYTES {
+                return Err("bundle exceeds size cap".to_string());
+            }
         }
         Ok(())
     }
@@ -155,6 +215,10 @@ impl OfflineBundle {
     /// A checksummed bundle can still contain garbage lines — checksum is
     /// integrity, not validity.
     pub fn validate_lines(&self) -> (usize, usize, usize) {
+        // Never join an unbounded hand-built/deserialised bundle.
+        if self.validate_shape().is_err() {
+            return (0, self.lines.len(), 0);
+        }
         let (ok, bad, dupes) = crate::bridge::parse_bridge_list(&self.lines.join("\n"));
         (ok.len(), bad.len(), dupes)
     }
@@ -164,7 +228,9 @@ impl OfflineBundle {
             line.zeroize();
         }
         self.lines.clear();
+        self.lines.shrink_to_fit();
         self.source.zeroize();
+        self.created_at_unix = 0;
     }
 }
 
@@ -233,9 +299,10 @@ pub fn qr_chunks(text: &str, max_chunk: usize) -> Vec<String> {
 }
 
 pub fn qr_reassemble(chunks: &[String]) -> Result<String, String> {
-    if chunks.len() > MAX_QR_CHUNKS
-        || chunks.iter().map(|c| c.len()).sum::<usize>() > MAX_BUNDLE_BYTES
-    {
+    let total_bytes = chunks
+        .iter()
+        .try_fold(0usize, |acc, c| acc.checked_add(c.len()));
+    if chunks.len() > MAX_QR_CHUNKS || total_bytes.is_none_or(|n| n > MAX_BUNDLE_BYTES) {
         return Err("QR chunk set exceeds size cap".to_string());
     }
     let mut parts: Vec<(usize, usize, String)> = Vec::new();
@@ -245,9 +312,18 @@ pub fn qr_reassemble(chunks: &[String]) -> Result<String, String> {
             .ok_or("bad QR chunk header")?;
         let (idx, rest) = rest.split_once('/').ok_or("bad QR chunk header")?;
         let (total, payload) = rest.split_once(' ').ok_or("bad QR chunk header")?;
+        // Canonical numerals only: `01`/`+1` spellings of an index are
+        // not chunks this encoder emits.
+        let parse_canonical = |v: &str| -> Result<usize, String> {
+            let n: usize = v.parse().map_err(|_| "bad QR number".to_string())?;
+            if v != n.to_string() {
+                return Err("bad QR number".to_string());
+            }
+            Ok(n)
+        };
         parts.push((
-            idx.parse().map_err(|_| "bad QR index")?,
-            total.parse().map_err(|_| "bad QR total")?,
+            parse_canonical(idx)?,
+            parse_canonical(total)?,
             payload.to_string(),
         ));
     }
@@ -296,24 +372,42 @@ pub struct LastKnownGood {
 impl LastKnownGood {
     /// Promote a measured bundle. Returns true if it became current.
     /// `current_rate` is the verified rate of the bundle being replaced.
+    /// Invalid-shape or older-than-current (replayed) candidates are
+    /// rejected and wiped; a displaced previous bundle is wiped, not
+    /// merely dropped with its bridge lines intact in freed memory.
     pub fn promote(
         &mut self,
-        candidate: OfflineBundle,
+        mut candidate: OfflineBundle,
         current_rate: f64,
         candidate_rate: f64,
         samples: u64,
     ) -> bool {
-        if self.current.is_some() && should_rollback(current_rate, candidate_rate, samples) {
+        let replayed = self
+            .current
+            .as_ref()
+            .is_some_and(|c| candidate.created_at_unix < c.created_at_unix);
+        if candidate.validate_shape().is_err()
+            || replayed
+            || (self.current.is_some() && should_rollback(current_rate, candidate_rate, samples))
+        {
+            candidate.wipe();
             return false;
+        }
+        if let Some(mut old_previous) = self.previous.take() {
+            old_previous.wipe();
         }
         self.previous = self.current.take();
         self.current = Some(candidate);
         true
     }
     /// Restore the previous bundle as current. Returns true if one existed.
+    /// The displaced current bundle is wiped.
     pub fn rollback(&mut self) -> bool {
         match self.previous.take() {
             Some(prev) => {
+                if let Some(mut displaced) = self.current.take() {
+                    displaced.wipe();
+                }
                 self.current = Some(prev);
                 true
             }
@@ -450,6 +544,12 @@ impl SignedSnapshot {
     }
     /// Trusted + fresh: rejects replayed old snapshots and future-dated
     /// ones (beyond 300 s clock skew).
+    /// Zeroize bundle lines and key/signature strings in memory.
+    pub fn wipe(&mut self) {
+        self.bundle.wipe();
+        self.public_key_hex.zeroize();
+        self.signature_hex.zeroize();
+    }
     pub fn verify_trusted_fresh(
         &self,
         trusted_public_key_hex: &str,
@@ -612,5 +712,89 @@ mod tests_ed25519 {
         let chunks = qr_chunks(&text, 64);
         assert!(chunks.len() <= MAX_QR_CHUNKS);
         assert_eq!(qr_reassemble(&chunks).unwrap(), text);
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod tests_audit2 {
+    use super::*;
+    #[test]
+    fn manifest_plain_name_and_utf8() {
+        let bytes = b"a\n";
+        for name in [
+            ".",
+            "C:evil.txt",
+            "CON.txt",
+            ".hidden.txt",
+            "a..b.txt",
+            "trailing.",
+        ] {
+            let entry = ManifestFile {
+                name: name.into(),
+                sha256: sha256_hex(bytes),
+                size_bytes: bytes.len() as u64,
+                non_empty_lines: Some(1),
+            };
+            assert!(verify_manifest_file(&entry, bytes).is_err(), "{name}");
+        }
+        let bad = [0xff, 0xfe, b'\n'];
+        let entry = ManifestFile {
+            name: "ok.txt".into(),
+            sha256: sha256_hex(&bad),
+            size_bytes: bad.len() as u64,
+            non_empty_lines: None,
+        };
+        assert!(verify_manifest_file(&entry, &bad).is_err());
+    }
+    #[test]
+    fn mirror_query_and_traversal_rejected() {
+        for m in [
+            "https://a.example/bridge?x=1",
+            "https://a.example/../bridge",
+            "https://a.example/%2e%2e/bridge",
+        ] {
+            assert!(validate_mirrors(&[m.to_string()]).is_err(), "{m}");
+        }
+    }
+    #[test]
+    fn bundle_total_cap_and_embedded_newline() {
+        // 5000 lines x 4000 bytes: each line legal, total over the cap;
+        // rejected by shape before any huge join/serialise.
+        let big = OfflineBundle {
+            created_at_unix: 1,
+            source: "t".into(),
+            lines: vec!["x".repeat(4000); 5000],
+        };
+        assert!(encode_bundle(&big).is_err());
+        assert_eq!(big.validate_lines(), (0, 5000, 0));
+        let smuggled = OfflineBundle {
+            created_at_unix: 1,
+            source: "t".into(),
+            lines: vec!["1.2.3.4:9001 A\n5.6.7.8:9001 B".into()],
+        };
+        assert!(encode_bundle(&smuggled).is_err());
+    }
+    #[test]
+    fn lkg_replay_and_invalid_candidate_rejected() {
+        let bundle = |at: i64, src: &str| OfflineBundle {
+            created_at_unix: at,
+            source: src.into(),
+            lines: vec![],
+        };
+        let mut lkg = LastKnownGood::default();
+        assert!(lkg.promote(bundle(200, "v2"), 0.0, 0.8, 30));
+        // Older (replayed) bundle never replaces a newer current.
+        assert!(!lkg.promote(bundle(100, "v1-replay"), 0.8, 0.9, 30));
+        assert_eq!(lkg.current.as_ref().unwrap().source, "v2");
+        let invalid = OfflineBundle {
+            created_at_unix: -5,
+            source: "x".into(),
+            lines: vec!["secret".into()],
+        };
+        assert!(!lkg.promote(invalid, 0.8, 0.9, 30));
+        // Non-canonical QR numerals are not our chunks.
+        assert!(qr_reassemble(&["AEGISTOR-QR 01/1 x".to_string()]).is_err());
+        assert!(qr_reassemble(&["AEGISTOR-QR +1/1 x".to_string()]).is_err());
     }
 }

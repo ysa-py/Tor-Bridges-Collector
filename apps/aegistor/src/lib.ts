@@ -99,13 +99,25 @@ export function loadString(key: string): string {
 }
 export function loadStringArray(key: string): string[] {
   const v = load<unknown>(key, []);
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  // Bounded: persisted state is untrusted and must not grow without limit.
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(-5000) : [];
 }
 export function loadNumberArray(key: string): number[] {
   const v = load<unknown>(key, []);
+  // Bounded (throughput sparkline): an unbounded array would also break
+  // Math.max(...samples) with a stack overflow in the UI.
   return Array.isArray(v)
-    ? v.filter((x): x is number => typeof x === "number" && Number.isFinite(x) && x >= 0)
+    ? v.filter((x): x is number => typeof x === "number" && Number.isFinite(x) && x >= 0).slice(-1000)
     : [];
+}
+
+/** True only for a syntactically valid https URL (mirrors / DoH endpoints
+ * must never be plain http; they are stored locally and not contacted). */
+export function isHttpsUrl(value: string): boolean {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && u.hostname.length > 0;
+  } catch { return false; }
 }
 export function loadLogs(): LogEntry[] {
   const v = load<unknown>("logs", []);
@@ -127,15 +139,15 @@ export function loadSettings(): Settings {
     fragDelayMs: Math.round(num(v.fragDelayMs, d.fragDelayMs, 0, 1000)),
     tlsProfile: v.tlsProfile === "firefox" || v.tlsProfile === "safari" || v.tlsProfile === "randomized"
       ? v.tlsProfile : "chrome",
-    dohUrl: str(v.dohUrl, ""),
-    dotHost: str(v.dotHost, ""),
+    dohUrl: str(v.dohUrl, "").slice(0, 2048),
+    dotHost: str(v.dotHost, "").slice(0, 512),
     killSwitch: bool(v.killSwitch, d.killSwitch),
     failoverSensitivity: num(v.failoverSensitivity, d.failoverSensitivity, 0, 1),
     batterySaver: bool(v.batterySaver, d.batterySaver),
     probeBudgetPerHour: Math.round(num(v.probeBudgetPerHour, d.probeBudgetPerHour, 0, 10000)),
     updateCadenceHours: Math.round(num(v.updateCadenceHours, d.updateCadenceHours, 1, 168)),
     mirrors: Array.isArray(v.mirrors)
-      ? [...new Set(v.mirrors.filter((x): x is string => typeof x === "string"))]
+      ? [...new Set(v.mirrors.filter((x): x is string => typeof x === "string" && isHttpsUrl(x)))].slice(0, 100)
       : [],
   };
 }
@@ -159,8 +171,10 @@ export function loadStats(): LocalStats {
     }
   }
   if (isRecord(v.perLine)) {
+    let kept = 0;
     for (const [k, n] of Object.entries(v.perLine)) {
-      if (typeof n === "number" && Number.isFinite(n) && n > 0) out.perLine[k] = n;
+      if (kept >= 5000) break;
+      if (typeof n === "number" && Number.isFinite(n) && n > 0) { out.perLine[k] = n; kept++; }
     }
   }
   out.ewmaAcceptRate = typeof v.ewmaAcceptRate === "number" && Number.isFinite(v.ewmaAcceptRate)
