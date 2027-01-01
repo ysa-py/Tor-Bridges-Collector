@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2027-01-01T11:31:15.338Z",
+  "generatedAt": "2027-01-01T11:36:04.392Z",
   "file": "export/orbot/orbot_iran_antidpi.txt",
   "total": 60,
   "rotationBucket": 5,
   "rotationBuckets": 6,
   "nextRotation": "2027-01-01T12:00:00.000Z",
-  "poolSize": 7933,
+  "poolSize": 7922,
   "perTransport": {
     "obfs4": 30,
     "webtunnel": 27,
@@ -90,8 +90,19 @@
       ]
     },
     {
+      "line": "obfs4 109.199.107.20:8443 D55656DEA4AB88F801AC439F1009A39681EE88AC cert=0qHQTBX1Hx32QAdjbHVQiGoB/q72mIJ0Q1uifN3hsJcsMhz+7+/vT2cniDN9njj6xTwBIA iat-mode=1",
+      "score": 130.7,
+      "bucket": 5,
+      "why": [
+        "obfs4+15",
+        "tls-like-port+8",
+        "ipv4+6",
+        "pinned-fingerprint+6"
+      ]
+    },
+    {
       "line": "webtunnel [2001:db8:2ce3:75bd:2da:f69f:d97a:7874]:443 CFB5DD5A5CC4AAB0435C1C5B27D46C0E2AB54C6E url=https://sexgrueselbox.ch/Tha8Iequ4Goo9ku ver=0.0.3",
-      "score": 131.7,
+      "score": 130.7,
       "bucket": 5,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
@@ -102,24 +113,13 @@
     },
     {
       "line": "webtunnel [2001:db8:4bf5:5825:626a:b253:3a97:7231]:443 4FA98FE9568D850B675CB828B9E84DE2E2B3B45C url=https://tor.kwe-private.net/E45hEt4K3GQCChZ4B7jfrQ2b ver=0.0.4",
-      "score": 131.7,
+      "score": 130.7,
       "bucket": 5,
       "why": [
         "webtunnel(HTTPS mimics real traffic)+24",
         "port443+12",
         "pinned-fingerprint+6",
         "https-url+4"
-      ]
-    },
-    {
-      "line": "obfs4 109.199.107.20:8443 D55656DEA4AB88F801AC439F1009A39681EE88AC cert=0qHQTBX1Hx32QAdjbHVQiGoB/q72mIJ0Q1uifN3hsJcsMhz+7+/vT2cniDN9njj6xTwBIA iat-mode=1",
-      "score": 130.7,
-      "bucket": 5,
-      "why": [
-        "obfs4+15",
-        "tls-like-port+8",
-        "ipv4+6",
-        "pinned-fingerprint+6"
       ]
     }
   ]
