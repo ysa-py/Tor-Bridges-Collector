@@ -90,30 +90,266 @@ impl std::error::Error for ParseError {}
 
 const MAX_LINE_LEN: usize = 4096;
 
-fn is_reserved(ip: IpAddr) -> bool {
+/// Documentation ranges (TEST-NET-1/2/3, 2001:db8::/32): the only reserved
+/// addresses a placeholder-address transport may legitimately list.
+pub(crate) fn is_documentation(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => matches!(
+            v4.octets(),
+            [192, 0, 2, _] | [198, 51, 100, _] | [203, 0, 113, _]
+        ),
+        IpAddr::V6(v6) => matches!(v6.segments(), [0x2001, 0x0db8, ..]),
+    }
+}
+
+pub(crate) fn is_reserved(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => {
+            let [a, b, ..] = v4.octets();
             v4.is_private()
                 || v4.is_loopback()
                 || v4.is_link_local()
                 || v4.is_multicast()
                 || v4.is_broadcast()
                 || v4.is_unspecified()
-                || v4.octets()[0] == 0
-                || (v4.octets()[0] == 192 && v4.octets()[1] == 0 && v4.octets()[2] == 2)
-                || (v4.octets()[0] == 198 && v4.octets()[1] == 51 && v4.octets()[2] == 100)
-                || (v4.octets()[0] == 203 && v4.octets()[1] == 0 && v4.octets()[2] == 113)
-                || (v4.octets()[0] == 100 && (64..=127).contains(&v4.octets()[1]))
+                || a == 0
+                || a >= 240
+                || (a == 100 && (64..=127).contains(&b))
+                || (a == 192 && b == 0)
+                || (a == 198 && (b == 18 || b == 19))
+                || is_documentation(ip)
         }
         IpAddr::V6(v6) => {
+            // IPv4-mapped/compatible forms must not smuggle a private v4.
+            if let Some(v4) = v6.to_ipv4() {
+                return is_reserved(IpAddr::V4(v4));
+            }
+            let [s0, ..] = v6.segments();
             v6.is_loopback()
                 || v6.is_unspecified()
                 || v6.is_multicast()
-                || (v6.segments()[0] & 0xfe00) == 0xfc00
-                || (v6.segments()[0] & 0xffc0) == 0xfe80
-                || (v6.segments()[0] == 0x2001 && v6.segments()[1] == 0x0db8)
+                || (s0 & 0xfe00) == 0xfc00
+                || (s0 & 0xffc0) == 0xfe80
+                || (s0 & 0xffc0) == 0xfec0
+                || is_documentation(ip)
         }
     }
+}
+
+/// Strict DNS hostname: labels of alphanumerics/hyphens, no leading or
+/// trailing hyphen/dot, no all-numeric dotted form (a malformed IPv4).
+pub(crate) fn valid_hostname(host: &str, require_dot: bool) -> bool {
+    if host.is_empty() || host.len() > 253 || (require_dot && !host.contains('.')) {
+        return false;
+    }
+    let mut all_numeric = true;
+    for label in host.split('.') {
+        if label.is_empty()
+            || label.len() > 63
+            || label.starts_with('-')
+            || label.ends_with('-')
+            || !label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+        {
+            return false;
+        }
+        if !label.chars().all(|c| c.is_ascii_digit()) {
+            all_numeric = false;
+        }
+    }
+    if all_numeric {
+        return false;
+    }
+    // Local-only names must never be dialled as bridge/front/DoH hosts.
+    let lower = host.to_ascii_lowercase();
+    if lower == "localhost"
+        || [".local", ".internal", ".lan", ".intranet", ".home.arpa"]
+            .iter()
+            .any(|suffix| lower.ends_with(suffix))
+    {
+        return false;
+    }
+    true
+}
+
+fn valid_port_str(p: &str) -> bool {
+    !p.is_empty()
+        && p.len() <= 5
+        && p.chars().all(|c| c.is_ascii_digit())
+        && p.parse::<u16>().is_ok_and(|n| n > 0)
+}
+
+/// `https://` URL with a real public host: no userinfo, no fragment, no
+/// reserved/documentation host, valid optional port and %-escapes.
+pub(crate) fn valid_https_url(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else {
+        return false;
+    };
+    if rest.is_empty() || rest.contains('#') {
+        return false;
+    }
+    let authority = rest.split(['/', '?']).next().unwrap_or_default();
+    // '@' in the authority is userinfo (forbidden); in the path it is a
+    // legitimate character (e.g. jsdelivr gh/user/repo@branch mirrors).
+    if authority.is_empty() || authority.contains('@') {
+        return false;
+    }
+    let host_ok = if let Some(bracketed) = authority.strip_prefix('[') {
+        match bracketed.split_once(']') {
+            Some((h, tail)) => {
+                (tail.is_empty() || tail.strip_prefix(':').is_some_and(valid_port_str))
+                    && h.parse::<std::net::Ipv6Addr>()
+                        .is_ok_and(|ip| !is_reserved(IpAddr::V6(ip)))
+            }
+            None => false,
+        }
+    } else {
+        let (host, port) = match authority.rsplit_once(':') {
+            Some((h, p)) => (h, Some(p)),
+            None => (authority, None),
+        };
+        port.is_none_or(valid_port_str)
+            && match host.parse::<IpAddr>() {
+                Ok(ip) => !is_reserved(ip),
+                Err(_) => valid_hostname(host, true),
+            }
+    };
+    if !host_ok {
+        return false;
+    }
+    // Path/query: printable ASCII, valid %-escapes, no quote/backslash.
+    let bytes = rest.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let c = match bytes.get(i) {
+            Some(c) => *c,
+            None => break,
+        };
+        if !(0x21..=0x7e).contains(&c)
+            || matches!(
+                c,
+                b'"' | b'<' | b'>' | b'\\' | b'^' | b'`' | b'{' | b'|' | b'}'
+            )
+        {
+            return false;
+        }
+        if c == b'%' {
+            let hex = |j: usize| bytes.get(j).is_some_and(|b| b.is_ascii_hexdigit());
+            if !hex(i + 1) || !hex(i + 2) {
+                return false;
+            }
+            i += 2;
+        }
+        i += 1;
+    }
+    true
+}
+
+fn valid_ice(v: &str) -> bool {
+    let entries: Vec<&str> = v.split(',').collect();
+    !entries.is_empty()
+        && entries.len() <= 16
+        && entries.iter().all(|e| {
+            let Some((scheme, hostport)) = e.split_once(':') else {
+                return false;
+            };
+            if !matches!(scheme, "stun" | "turn" | "turns") {
+                return false;
+            }
+            match hostport.rsplit_once(':') {
+                Some((host, port)) => {
+                    valid_port_str(port)
+                        && match host.parse::<IpAddr>() {
+                            Ok(ip) => !is_reserved(ip),
+                            Err(_) => valid_hostname(host, true),
+                        }
+                }
+                None => false,
+            }
+        })
+}
+
+fn valid_cert(cert: &str) -> bool {
+    if !(40..=128).contains(&cert.len()) || cert.len() % 4 == 1 {
+        return false;
+    }
+    let body = cert.trim_end_matches('=');
+    cert.len() - body.len() <= 2
+        && body
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/')
+}
+
+/// Validate known parameter values wherever they appear, on any transport.
+/// Unknown parameters are kept (forward compatibility) but their key/value
+/// shape is still checked by the caller.
+fn validate_params(
+    transport: Transport,
+    params: &BTreeMap<String, String>,
+) -> Result<(), ParseError> {
+    for (k, v) in params {
+        match k.as_str() {
+            "cert" => {
+                if transport != Transport::Obfs4 || !valid_cert(v) {
+                    return Err(ParseError::BadParam("cert"));
+                }
+            }
+            "iat-mode" => {
+                if transport != Transport::Obfs4 || !matches!(v.as_str(), "0" | "1" | "2") {
+                    return Err(ParseError::BadParam("iat-mode"));
+                }
+            }
+            "url" | "ampcache" => {
+                if !valid_https_url(v) {
+                    return Err(ParseError::BadParam("url"));
+                }
+            }
+            "front" | "sni" => {
+                // `front=` is sometimes a comma list, like `fronts=`.
+                let parts: Vec<&str> = v.split(',').collect();
+                if parts.is_empty()
+                    || parts.len() > 16
+                    || !parts.iter().all(|h| valid_hostname(h, true))
+                {
+                    return Err(ParseError::BadParam("front"));
+                }
+            }
+            "fronts" => {
+                let parts: Vec<&str> = v.split(',').collect();
+                if parts.is_empty()
+                    || parts.len() > 16
+                    || !parts.iter().all(|h| valid_hostname(h, true))
+                {
+                    return Err(ParseError::BadParam("fronts"));
+                }
+            }
+            "ice" => {
+                if !valid_ice(v) {
+                    return Err(ParseError::BadParam("ice"));
+                }
+            }
+            "ver" => {
+                let parts: Vec<&str> = v.split('.').collect();
+                if !(2..=4).contains(&parts.len())
+                    || !parts.iter().all(|p| {
+                        !p.is_empty() && p.len() <= 3 && p.chars().all(|c| c.is_ascii_digit())
+                    })
+                {
+                    return Err(ParseError::BadParam("ver"));
+                }
+            }
+            "utls" | "utls-imitate" | "covertdtls-config" => {
+                if v.len() > 128
+                    || !v
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+                {
+                    return Err(ParseError::BadParam("utls"));
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 fn valid_fingerprint(s: &str) -> bool {
@@ -129,11 +365,20 @@ fn looks_like_endpoint(tok: &str) -> bool {
 
 /// Parse (and conservatively heal) one bridge line.
 pub fn parse_bridge_line(raw: &str) -> Result<BridgeLine, ParseError> {
-    let original = raw;
     let mut healed = false;
-    let mut t = raw.trim().trim_matches(|c| c == '"' || c == '\'').trim();
-    if t != original.trim() {
-        healed = true;
+    let mut t = raw.trim();
+    // Strip one matched pair of wrapping quotes only; mismatched or inner
+    // quotes are malformed input, not healing material.
+    if t.len() >= 2 {
+        let bytes = t.as_bytes();
+        let (first, last) = (bytes.first().copied(), bytes.last().copied());
+        if matches!(
+            (first, last),
+            (Some(b'"'), Some(b'"')) | (Some(b'\''), Some(b'\''))
+        ) {
+            t = t.get(1..t.len() - 1).unwrap_or_default().trim();
+            healed = true;
+        }
     }
     while let Some(stripped) = t.strip_suffix(|c| c == ',' || c == ';') {
         t = stripped.trim_end();
@@ -145,22 +390,29 @@ pub fn parse_bridge_line(raw: &str) -> Result<BridgeLine, ParseError> {
     if t.len() > MAX_LINE_LEN {
         return Err(ParseError::TooLong);
     }
-    if t.chars().any(|c| c.is_control() || !c.is_ascii()) {
+    if t.chars()
+        .any(|c| (c.is_control() && c != '\t') || !c.is_ascii())
+    {
         return Err(ParseError::ControlOrNonAscii);
     }
-    if let Some(rest) = t
-        .strip_prefix("Bridge ")
-        .or_else(|| t.strip_prefix("bridge "))
+    let mut tokens: Vec<&str> = t.split_whitespace().collect();
+    // Optional `Bridge` prefix token (any case, any whitespace).
+    if tokens.len() > 1
+        && tokens
+            .first()
+            .is_some_and(|w| w.eq_ignore_ascii_case("bridge"))
     {
-        t = rest.trim();
+        tokens.remove(0);
         healed = true;
     }
-    let tokens: Vec<&str> = t.split_whitespace().collect();
     let first = tokens.first().copied().ok_or(ParseError::Empty)?;
     let (transport, ep_idx) = if looks_like_endpoint(first) {
         (Transport::Vanilla, 0usize)
     } else {
         let name = first.to_ascii_lowercase();
+        if name != first {
+            healed = true;
+        }
         let tr = match name.as_str() {
             "obfs4" => Transport::Obfs4,
             "webtunnel" => Transport::WebTunnel,
@@ -185,45 +437,89 @@ pub fn parse_bridge_line(raw: &str) -> Result<BridgeLine, ParseError> {
         let (h, p) = rest
             .split_once("]:")
             .ok_or_else(|| ParseError::BadEndpoint(ep.to_string()))?;
+        // Brackets are IPv6 syntax only; [hostname]:port is malformed.
+        if h.parse::<std::net::Ipv6Addr>().is_err() {
+            return Err(ParseError::BadEndpoint(ep.to_string()));
+        }
         (h.to_string(), p)
     } else {
         let (h, p) = ep
             .rsplit_once(':')
             .ok_or_else(|| ParseError::BadEndpoint(ep.to_string()))?;
+        if h.contains(':') {
+            // Unbracketed IPv6 is ambiguous with the port; require brackets.
+            return Err(ParseError::BadEndpoint(ep.to_string()));
+        }
         (h.to_string(), p)
     };
     if host.is_empty() {
         return Err(ParseError::BadEndpoint(ep.to_string()));
     }
+    if !valid_port_str(port_s) {
+        return Err(ParseError::BadPort(port_s.to_string()));
+    }
     let port: u16 = port_s
         .parse()
         .map_err(|_| ParseError::BadPort(port_s.to_string()))?;
-    if port == 0 {
-        return Err(ParseError::BadPort(port_s.to_string()));
-    }
+    let mut host = host;
     if let Ok(ip) = host.parse::<IpAddr>() {
-        if is_reserved(ip) && !transport.uses_placeholder_address() {
-            return Err(ParseError::ReservedAddress(host));
+        if is_reserved(ip) && !is_documentation(ip) {
+            if transport.uses_placeholder_address() {
+                // The listed address is a dummy the PT never dials (real
+                // material is url/front/ice), and some sources use private
+                // dummies (e.g. snowflake 10.0.3.1). Heal to the equivalent
+                // documentation address, preserving the last octet so
+                // distinct dummy endpoints stay distinct for tor, instead
+                // of discarding a usable bridge or dialling a private IP.
+                host = match ip {
+                    IpAddr::V4(v4) => {
+                        let last = v4.octets().last().copied().unwrap_or(1).max(1);
+                        format!("192.0.2.{last}")
+                    }
+                    IpAddr::V6(_) => "2001:db8::1".to_string(),
+                };
+                healed = true;
+            } else {
+                return Err(ParseError::ReservedAddress(host));
+            }
         }
-    } else if !host
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_')
-    {
+    } else if !valid_hostname(&host, false) {
         return Err(ParseError::BadEndpoint(ep.to_string()));
     }
 
     let mut fingerprint: Option<String> = None;
     let mut params = BTreeMap::new();
-    for tok in &tokens[ep_idx + 1..] {
+    let rest_tokens = tokens.get(ep_idx + 1..).unwrap_or_default();
+    for tok in rest_tokens {
         if let Some((k, v)) = tok.split_once('=') {
-            if k.is_empty() || v.is_empty() {
+            let key = k.to_ascii_lowercase();
+            if key.is_empty()
+                || v.is_empty()
+                || v.len() > 1024
+                || !key
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+                || key.starts_with('-')
+                || key.ends_with('-')
+                || v.chars()
+                    .any(|c| matches!(c, '"' | '\'' | '\\' | '<' | '>'))
+            {
                 return Err(ParseError::MalformedParam((*tok).to_string()));
             }
-            if params
-                .insert(k.to_ascii_lowercase(), v.to_string())
-                .is_some()
-            {
-                return Err(ParseError::DuplicateParam(k.to_string()));
+            if key != k {
+                healed = true;
+            }
+            let value = if key == "fingerprint" {
+                let up = v.to_ascii_uppercase();
+                if up != v {
+                    healed = true;
+                }
+                up
+            } else {
+                v.to_string()
+            };
+            if params.insert(key.clone(), value).is_some() {
+                return Err(ParseError::DuplicateParam(key));
             }
         } else if fingerprint.is_none() {
             if !valid_fingerprint(tok) {
@@ -243,48 +539,33 @@ pub fn parse_bridge_line(raw: &str) -> Result<BridgeLine, ParseError> {
             return Err(ParseError::BadFingerprint(fp.clone()));
         }
         match &fingerprint {
-            None => fingerprint = Some(fp.to_ascii_uppercase()),
-            Some(existing) if !existing.eq_ignore_ascii_case(fp) => {
+            None => fingerprint = Some(fp.clone()),
+            Some(existing) if existing != fp => {
                 return Err(ParseError::BadFingerprint(fp.clone()));
             }
             _ => {}
         }
     }
+    validate_params(transport, &params)?;
     // Per-transport required material. Never invent it.
     match transport {
         Transport::Obfs4 => {
-            let cert = params.get("cert").ok_or(ParseError::MissingParam("cert"))?;
-            if cert.len() < 40
-                || !cert
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/' || c == '=')
-            {
-                return Err(ParseError::BadParam("cert"));
-            }
-            if let Some(iat) = params.get("iat-mode") {
-                if !matches!(iat.as_str(), "0" | "1" | "2") {
-                    return Err(ParseError::BadParam("iat-mode"));
-                }
+            if !params.contains_key("cert") {
+                return Err(ParseError::MissingParam("cert"));
             }
             if fingerprint.is_none() {
                 return Err(ParseError::MissingFingerprint);
             }
         }
         Transport::WebTunnel | Transport::Snowflake | Transport::MeekLite => {
-            let url = params.get("url").ok_or(ParseError::MissingParam("url"))?;
-            if !url.starts_with("https://") {
-                return Err(ParseError::BadParam("url"));
+            if !params.contains_key("url") {
+                return Err(ParseError::MissingParam("url"));
             }
             if transport != Transport::MeekLite && fingerprint.is_none() {
                 return Err(ParseError::MissingFingerprint);
             }
         }
-        Transport::Conjure => {
-            if fingerprint.is_none() {
-                return Err(ParseError::MissingFingerprint);
-            }
-        }
-        Transport::Vanilla => {
+        Transport::Conjure | Transport::Vanilla => {
             if fingerprint.is_none() {
                 return Err(ParseError::MissingFingerprint);
             }
@@ -325,17 +606,37 @@ impl BridgeLine {
         out
     }
     pub fn canonical_key(&self) -> String {
-        format!(
+        // Params are part of identity: same endpoint+fingerprint with a
+        // different cert/url is a different bridge, not a duplicate.
+        let mut key = format!(
             "{}|{}|{}|{}",
             self.transport.as_str(),
             self.host.to_ascii_lowercase(),
             self.port,
             self.fingerprint.clone().unwrap_or_default()
-        )
+        );
+        for (k, v) in &self.params {
+            if k != "fingerprint" {
+                key.push('|');
+                key.push_str(k);
+                key.push('=');
+                key.push_str(v);
+            }
+        }
+        key
     }
-    /// Orbot line, or `None` when Orbot cannot represent this transport.
+    /// Orbot line, or `None` when Orbot cannot represent this transport
+    /// (conjure) or when this value fails re-validation (corrupt fields
+    /// must not reach an Orbot config).
     pub fn orbot_line(&self) -> Option<String> {
-        self.transport.orbot_supported().then(|| self.to_line())
+        if !self.transport.orbot_supported() {
+            return None;
+        }
+        let line = self.to_line();
+        parse_bridge_line(&line)
+            .ok()
+            .filter(|b| b.canonical_key() == self.canonical_key())
+            .map(|_| line)
     }
     pub fn torrc_line(&self) -> String {
         format!("Bridge {}", self.to_line())
@@ -350,9 +651,18 @@ pub fn parse_bridge_list(text: &str) -> (Vec<BridgeLine>, Vec<(String, ParseErro
     let mut rejected = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     let mut dupes = 0usize;
+    const MAX_LIST_LINES: usize = 200_000;
+    let mut seen_lines = 0usize;
     for line in text.lines() {
         let line = line.trim();
         if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        seen_lines += 1;
+        if seen_lines > MAX_LIST_LINES {
+            // Bounded memory: excess lines are rejected, never silently
+            // dropped, so counts still reconcile.
+            rejected.push((line.chars().take(256).collect(), ParseError::TooLong));
             continue;
         }
         match parse_bridge_line(line) {
@@ -363,7 +673,7 @@ pub fn parse_bridge_list(text: &str) -> (Vec<BridgeLine>, Vec<(String, ParseErro
                     dupes += 1;
                 }
             }
-            Err(e) => rejected.push((line.to_string(), e)),
+            Err(e) => rejected.push((line.chars().take(256).collect(), e)),
         }
     }
     (accepted, rejected, dupes)
@@ -469,5 +779,112 @@ mod tests {
             format!("1.2.3.4:9001 {FP}\n1.2.3.4:9001 {FP}\ngarbage line here\n\n# comment\n");
         let (ok, bad, dupes) = parse_bridge_list(&text);
         assert_eq!((ok.len(), bad.len(), dupes), (1, 1, 1));
+    }
+
+    #[test]
+    fn malformed_endpoints_rejected() {
+        for bad in [
+            format!("[example.com]:443 {FP}"),        // brackets are IPv6-only
+            format!("2001:4860::8888:443 {FP}"),      // unbracketed IPv6
+            format!("[::ffff:192.168.1.1]:443 {FP}"), // v4-mapped private
+            format!("[fe80::1]:443 {FP}"),            // link-local
+            format!("999.1.1.1:443 {FP}"),            // malformed dotted quad
+            format!("-bad-.example.com:443 {FP}"),
+            format!("a..b.example.com:443 {FP}"),
+            format!("under_score.example.com:443 {FP}"),
+            format!("1.2.3.4:+443 {FP}"),
+            format!("1.2.3.4:0 {FP}"),
+            format!("1.2.3.4:65536 {FP}"),
+            format!("1.2.3.4:443 {FP} extra-token"),
+        ] {
+            assert!(parse_bridge_line(&bad).is_err(), "accepted: {bad}");
+        }
+        // Public IPv6 bracketed and documentation placeholder still work.
+        assert!(parse_bridge_line(&format!("[2606:4700:4700::1111]:443 {FP}")).is_ok());
+        assert!(parse_bridge_line(&format!(
+            "webtunnel [2001:db8::2]:443 {FP} url=https://h.example/p"
+        ))
+        .is_ok());
+        // Placeholder dummy private endpoints heal to documentation range.
+        let healed = parse_bridge_line(&format!(
+            "snowflake 10.0.3.2:80 {FP} url=https://b.example/ front=a.example,b.example"
+        ))
+        .unwrap();
+        assert!(healed.healed);
+        assert_eq!(healed.host, "192.0.2.2");
+    }
+
+    #[test]
+    fn malformed_params_rejected() {
+        for bad in [
+            format!("obfs4 1.2.3.4:443 {FP} cert={CERT} iat-mode=3"),
+            format!("obfs4 1.2.3.4:443 {FP} cert={CERT} iat-mode="),
+            format!("obfs4 1.2.3.4:443 {FP} cert=short"),
+            format!("obfs4 1.2.3.4:443 {FP} cert={}===", &CERT[..60]),
+            format!("obfs4 1.2.3.4:443 {FP} cert={CERT} cert={CERT}"),
+            format!("snowflake 192.0.2.3:80 {FP} url=https://"),
+            format!("snowflake 192.0.2.3:80 {FP} url=https://user@b.example/"),
+            format!("snowflake 192.0.2.3:80 {FP} url=https://192.168.1.1/"),
+            format!("snowflake 192.0.2.3:80 {FP} url=http://b.example/"),
+            format!("snowflake 192.0.2.3:80 {FP} url=https://b.example/ front=!!!"),
+            format!("snowflake 192.0.2.3:80 {FP} url=https://b.example/ front=https://x.example/"),
+            format!("snowflake 192.0.2.3:80 {FP} url=https://b.example/ ice=garbage"),
+            format!("snowflake 192.0.2.3:80 {FP} url=https://b.example/ ice=stun:s.example:99999"),
+            format!("snowflake 192.0.2.3:80 {FP} url=https://b.example/ ice=stun:s.example:3478,,stun:t.example:3478"),
+            format!("webtunnel 1.2.3.4:443 {FP} url=https://h.example/%zz"),
+            format!("webtunnel 1.2.3.4:443 {FP} url=https://h.example/p ver=abc"),
+            format!("1.2.3.4:9001 {FP} cert={CERT}"), // cert on vanilla
+            format!("obfs4 1.2.3.4:443 {FP} cert={CERT} =value"),
+            format!("obfs4 1.2.3.4:443 {FP} cert={CERT} Bad_Key!=v"),
+        ] {
+            assert!(parse_bridge_line(&bad).is_err(), "accepted: {bad}");
+        }
+        // Real-world snowflake/meek shapes from the collector still parse.
+        assert!(parse_bridge_line(&format!(
+            "snowflake 192.0.2.3:80 {FP} fingerprint={FP} url=https://broker.example/ fronts=a.example,b.example ice=stun:s.example:3478,stun:t.example:3478 utls-imitate=hellorandomizedalpn"
+        ))
+        .is_ok());
+        assert!(parse_bridge_line(
+            "meek_lite 192.0.2.20:80 url=https://cdn.example/ front=a.example ampcache=https://amp.example/"
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn healing_case_and_prefix_and_roundtrip() {
+        let b = parse_bridge_line(&format!(
+            "BRIDGE\tOBFS4 1.2.3.4:443 {} CERT={CERT} IAT-MODE=2",
+            FP.to_lowercase()
+        ))
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert!(b.healed);
+        let line = b.to_line();
+        let reparsed = parse_bridge_line(&line).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(reparsed.canonical_key(), b.canonical_key());
+        assert!(!reparsed.healed);
+        // Mismatched quotes are not healed away.
+        assert!(parse_bridge_line(&format!("\"1.2.3.4:9001 {FP}'")).is_err());
+    }
+
+    #[test]
+    fn canonical_key_distinguishes_cert() {
+        let a = parse_bridge_line(&format!("obfs4 1.2.3.4:443 {FP} cert={CERT}")).unwrap();
+        let other_cert = format!("B{}", &CERT[1..]);
+        let b = parse_bridge_line(&format!("obfs4 1.2.3.4:443 {FP} cert={other_cert}")).unwrap();
+        assert_ne!(a.canonical_key(), b.canonical_key());
+        let (ok, bad, dupes) = parse_bridge_list(&format!("{}\n{}\n", a.to_line(), b.to_line()));
+        assert_eq!((ok.len(), bad.len(), dupes), (2, 0, 0));
+    }
+
+    #[test]
+    fn local_names_rejected() {
+        for bad in [
+            format!("localhost:9001 {FP}"),
+            format!("bridge.local:9001 {FP}"),
+            format!("snowflake 192.0.2.3:80 {FP} url=https://x.local/"),
+            format!("obfs4 1.2.3.4:443 {FP} cert={CERT} note=a\"b"),
+        ] {
+            assert!(parse_bridge_line(&bad).is_err(), "accepted: {bad}");
+        }
     }
 }

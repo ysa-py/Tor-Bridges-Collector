@@ -4,7 +4,8 @@ import {
   TRANSPORTS, type AppStatus, type BridgeInfo,
 } from "./ipc";
 import {
-  copyText, DEFAULT_SETTINGS, downloadText, EMPTY_STATS, ISP_PROFILES, load, recordRun,
+  copyText, DEFAULT_SETTINGS, downloadText, emptyStats, ISP_PROFILES, loadLang, loadLogs,
+  loadNumberArray, loadSettings, loadStats, loadString, loadStringArray, recordRun,
   retrain, save, wipeLocal, type Lang, type LocalStats, type LogEntry, type Settings,
   type Severity, type Tab,
 } from "./lib";
@@ -48,13 +49,14 @@ const T = {
 
 const card = "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900";
 const btn = "rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800";
-const btnPrimary = "rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50";
+const btnPrimary = "rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50";
+const btnOn = "rounded-lg border border-emerald-700 bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white";
 const input = "rounded-lg border border-slate-300 bg-transparent px-2 py-1.5 text-sm dark:border-slate-700";
 const badge = "rounded-full px-2 py-0.5 text-xs font-semibold";
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>(() => load<Lang>("lang", "fa"));
-  const [settings, setSettings] = useState<Settings>(() => ({ ...DEFAULT_SETTINGS, ...load("settings", {}) }));
+  const [lang, setLang] = useState<Lang>(loadLang);
+  const [settings, setSettings] = useState<Settings>(loadSettings);
   const [tab, setTab] = useState<Tab>("home");
   const [collapsed, setCollapsed] = useState(false);
   const [palette, setPalette] = useState(false);
@@ -62,19 +64,19 @@ export default function App() {
   const [bridges, setBridges] = useState<BridgeInfo[]>([]);
   const [counts, setCounts] = useState({ rejected: 0, duplicates: 0 });
   const [text, setText] = useState("");
-  const [pins, setPins] = useState<string[]>(() => load("pins", []));
-  const [activeLine, setActiveLine] = useState<string>(() => load("active", ""));
-  const [ispId, setIspId] = useState<string>(() => load("isp", "generic"));
-  const [stats, setStats] = useState<LocalStats>(() => ({ ...EMPTY_STATS, ...load("stats", {}) }));
-  const [logs, setLogs] = useState<LogEntry[]>(() => load("logs", []));
+  const [pins, setPins] = useState<string[]>(() => loadStringArray("pins"));
+  const [activeLine, setActiveLine] = useState<string>(() => loadString("active"));
+  const [ispId, setIspId] = useState<string>(() => loadString("isp") || "generic");
+  const [stats, setStats] = useState<LocalStats>(loadStats);
+  const [logs, setLogs] = useState<LogEntry[]>(loadLogs);
   const [msg, setMsg] = useState("");
   const [explain, setExplain] = useState("");
   const t = T[lang];
-  const isp = ISP_PROFILES.find((p) => p.id === ispId) ?? ISP_PROFILES[0];
+  const isp = ISP_PROFILES.find((p) => p.id === ispId) ?? { id: "generic", labelFa: "عمومی", labelEn: "Generic", waterfall: [...TRANSPORTS] };
   const active = bridges.find((b) => b.line === activeLine) ?? null;
   // Real local throughput samples only (written by a future native engine);
   // absent => honest no-data state, never a fabricated sparkline.
-  const throughput = useMemo(() => load<number[]>("throughput", []), []);
+  const throughput = useMemo(() => loadNumberArray("throughput"), []);
 
   const log = useCallback((severity: Severity, message: string) => {
     setLogs((prev) => {
@@ -93,8 +95,12 @@ export default function App() {
   useEffect(() => {
     save("settings", settings);
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => document.documentElement.classList.toggle(
-      "dark", settings.theme === "dark" || (settings.theme === "system" && mq.matches));
+    const apply = () => {
+      const dark = settings.theme === "dark" || (settings.theme === "system" && mq.matches);
+      document.documentElement.classList.toggle("dark", dark);
+      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      document.documentElement.style.backgroundColor = dark ? "#020617" : "#f8fafc";
+    };
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
@@ -106,19 +112,23 @@ export default function App() {
   useEffect(() => { save("stats", stats); }, [stats]);
 
   useEffect(() => {
-    getStatus().then(setStatus).catch(() => setStatus(null));
-    const catalog = load<string>("catalog", "");
+    let cancelled = false;
+    getStatus()
+      .then((st) => { if (!cancelled) setStatus(st); })
+      .catch(() => { if (!cancelled) setStatus(null); });
+    const catalog = loadString("catalog");
     if (catalog.trim()) {
       parseBridges(catalog).then((r) => {
+        if (cancelled) return;
         setBridges(r.accepted);
         setCounts({ rejected: r.rejected, duplicates: r.duplicates });
         log("INFO", `restored local catalog: ${r.accepted.length} syntax-valid, ${r.rejected} rejected, ${r.duplicates} duplicates`);
-      }).catch((e) => log("ERROR", `catalog restore failed: ${String(e)}`));
+      }).catch((e) => { if (!cancelled) log("ERROR", `catalog restore failed: ${e instanceof Error ? e.message : String(e)}`); });
     } else {
       log("INFO", "AegisTor started with empty local catalog (no data)");
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => { cancelled = true; };
+  }, [log]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -128,8 +138,19 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const parseSeq = useRef(0);
   const applyParse = useCallback(async (source: string, record = true) => {
-    const r = await parseBridges(source);
+    const seq = ++parseSeq.current;
+    let r;
+    try {
+      r = await parseBridges(source);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      log("ERROR", `Stage-1 validation failed: ${message}`);
+      setMsg(`Stage-1 validation failed: ${message}`);
+      return null;
+    }
+    if (seq !== parseSeq.current) return r; // superseded by a newer parse
     setBridges(r.accepted);
     setCounts({ rejected: r.rejected, duplicates: r.duplicates });
     save("catalog", r.accepted.map((b) => b.line).join("\n"));
@@ -154,6 +175,7 @@ export default function App() {
       return b.score + (pins.includes(b.line) ? 0.05 : 0) + (wf >= 0 ? (isp.waterfall.length - wf) * 0.01 : 0);
     };
     const best = [...bridges].sort((a, b) => rank(b) - rank(a))[0];
+    if (!best) return;
     setActiveLine(best.line);
     const why = `${best.transport} ${best.host}:${best.port} — model score ${best.score.toFixed(3)}, ` +
       `waterfall rank ${isp.waterfall.indexOf(best.transport) + 1}/${isp.waterfall.length} for profile "${isp.id}"` +
@@ -170,20 +192,20 @@ export default function App() {
   ];
 
   const ringState = !bridges.length ? "none" : active ? "selected" : "catalog";
-  const ringColor = ringState === "none" ? "border-red-400" : ringState === "selected" ? "border-amber-400" : "border-slate-400";
+  const ringColor = ringState === "none" ? "border-red-600 dark:border-red-400" : ringState === "selected" ? "border-amber-600 dark:border-amber-400" : "border-slate-500 dark:border-slate-400";
   const ringLabel = ringState === "none" ? t.noData : ringState === "selected" ? "SELECTED · UNVERIFIED" : `${bridges.length} · ${t.syntaxValid}`;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-3 dark:border-slate-800">
-        <button className={`${btn} hidden md:inline-block`} aria-label={t.collapse} onClick={() => setCollapsed(!collapsed)}>☰</button>
+        <button className={`${btn} hidden md:inline-block`} aria-label={t.collapse} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>☰</button>
         <h1 className="text-lg font-bold">{t.title}</h1>
         <span className={`${badge} ${inTauri ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100" : "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100"}`}>
           {inTauri ? "Tauri native" : "PREVIEW — NO LIVE DATA"} v{status?.version ?? "0.1.0"}
         </span>
         <div className="ms-auto flex gap-2">
           <button className={btn} onClick={() => setPalette(true)}>{t.paletteHint}</button>
-          <button className={btn} onClick={() => setLang(lang === "fa" ? "en" : "fa")}>{lang === "fa" ? "EN" : "فارسی"}</button>
+          <button className={btn} aria-label={lang === "fa" ? "Switch to English" : "تغییر به فارسی"} onClick={() => setLang(lang === "fa" ? "en" : "fa")}>{lang === "fa" ? "EN" : "فارسی"}</button>
         </div>
       </header>
       {!inTauri && <div className="bg-amber-100 px-4 py-2 text-sm text-amber-900 dark:bg-amber-900 dark:text-amber-100">{t.preview} {t.honest}</div>}
@@ -193,14 +215,15 @@ export default function App() {
         <nav className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-1 p-3 md:flex ${collapsed ? "w-16" : "w-60"}`} aria-label="modules">
           {tabs.map((x) => (
             <button key={x.id} onClick={() => setTab(x.id)} title={x.label}
-              className={`rounded-lg px-3 py-2 text-start ${tab === x.id ? "bg-emerald-600 text-white" : "hover:bg-slate-200 dark:hover:bg-slate-800"}`}>
+              aria-current={tab === x.id ? "page" : undefined} aria-label={collapsed ? x.label : undefined}
+              className={`rounded-lg px-3 py-2 text-start ${tab === x.id ? "bg-emerald-700 text-white" : "hover:bg-slate-200 dark:hover:bg-slate-800"}`}>
               <span aria-hidden>{x.glyph}</span>{!collapsed && <span className="ms-2">{x.label}</span>}
             </button>
           ))}
         </nav>
 
-        <main className="min-w-0 flex-1 space-y-4 p-4 pb-24 md:pb-4">
-          {msg && <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm dark:border-emerald-800 dark:bg-emerald-950" role="status">{msg}</div>}
+        <main className="min-w-0 flex-1 space-y-4 p-4 pb-28 md:pb-4">
+          {msg && <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm dark:border-emerald-800 dark:bg-emerald-950" role="status" aria-live="polite">{msg}</div>}
 
           {tab === "home" && (
             <>
@@ -211,7 +234,7 @@ export default function App() {
                     <span className="px-1 text-[10px] font-bold">{ringLabel}</span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <button className="rounded-xl bg-emerald-600 px-6 py-3 font-bold text-white hover:bg-emerald-500" onClick={smartConnect}>{t.connect}</button>
+                    <button className="rounded-xl bg-emerald-700 px-6 py-3 font-bold text-white hover:bg-emerald-800" onClick={smartConnect}>{t.connect}</button>
                     <p className="mt-2 text-sm opacity-80">{t.selectedOnly}</p>
                     <p className="mt-1 text-sm">{t.catalog}: <b>{bridges.length}</b> {t.syntaxValid} · {counts.rejected} rejected · {counts.duplicates} duplicates</p>
                     <span className={`${badge} mt-2 inline-block bg-violet-100 text-violet-900 dark:bg-violet-900 dark:text-violet-100`}>
@@ -241,11 +264,11 @@ export default function App() {
 
               <section className={card}>
                 <h2 className="font-bold">{t.ispProfile}</h2>
-                <select className={`${input} mt-2`} value={ispId} onChange={(e) => { setIspId(e.target.value); log("INFO", `ISP/anti-DPI profile set locally: ${e.target.value} (preset, UNVERIFIED)`); }}>
+                <select className={`${input} mt-2`} aria-label={t.ispProfile} value={ispId} onChange={(e) => { setIspId(e.target.value); log("INFO", `ISP/anti-DPI profile set locally: ${e.target.value} (preset, UNVERIFIED)`); }}>
                   {ISP_PROFILES.map((p) => <option key={p.id} value={p.id}>{lang === "fa" ? p.labelFa : p.labelEn}</option>)}
                 </select>
                 <p className="mt-2 text-sm" dir="ltr">{t.waterfall}: {isp.waterfall.join(" → ")}</p>
-                <p className="text-xs opacity-70">Preset order stored on this device only — {t.unverified} against any real ISP.</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">Preset order stored on this device only — {t.unverified} against any real ISP.</p>
               </section>
             </>
           )}
@@ -267,7 +290,8 @@ export default function App() {
               onWipe={async () => {
                 wipeLocal();
                 setBridges([]); setCounts({ rejected: 0, duplicates: 0 }); setPins([]);
-                setActiveLine(""); setStats(EMPTY_STATS); setLogs([]); setText(""); setExplain("");
+                setActiveLine(""); setStats(emptyStats()); setLogs([]); setText(""); setExplain("");
+                setSettings({ ...DEFAULT_SETTINGS, mirrors: [] }); setLang("fa"); setIspId("generic");
                 const r = await wipeCache().catch((e) => String(e));
                 setMsg(`Quick wipe done (local only): ${r}`);
               }} />
@@ -277,8 +301,9 @@ export default function App() {
 
       <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-slate-200 bg-white/95 py-1 dark:border-slate-800 dark:bg-slate-900/95 md:hidden" aria-label="modules mobile">
         {tabs.map((x) => (
-          <button key={x.id} onClick={() => setTab(x.id)} title={x.label}
-            className={`flex flex-col items-center rounded-lg px-2 py-1 text-[10px] ${tab === x.id ? "text-emerald-600 dark:text-emerald-400" : "opacity-70"}`}>
+          <button key={x.id} onClick={() => setTab(x.id)} title={x.label} aria-label={x.label}
+              aria-current={tab === x.id ? "page" : undefined}
+              className={`flex min-h-11 flex-col items-center justify-center rounded-lg px-2 py-2 text-[11px] ${tab === x.id ? "font-bold text-emerald-700 dark:text-emerald-400" : "text-slate-600 dark:text-slate-400"}`}>
             <span className="text-base" aria-hidden>{x.glyph}</span>{x.label.split(" ")[0]}
           </button>
         ))}
@@ -312,7 +337,7 @@ function AiDashboard(props: {
   if (bridges.length > 0 && !bridges.some((b) => b.transport === "webtunnel" || b.transport === "snowflake"))
     anomalies.push("Catalog has no webtunnel/snowflake bridges (usually strongest vs DPI) — consider importing more transports.");
   if (bridges.length > 1 && new Set(bridges.map((b) => b.transport)).size === 1)
-    anomalies.push(`All ${bridges.length} catalog bridges use one transport (${bridges[0].transport}) — single point of DPI failure.`);
+    anomalies.push(`All ${bridges.length} catalog bridges use one transport (${bridges[0]?.transport ?? "?"}) — single point of DPI failure.`);
   const maxHour = Math.max(1, ...stats.hourly.map((h) => h.samples));
 
   return (
@@ -341,7 +366,7 @@ function AiDashboard(props: {
         <div className="mt-3 grid grid-cols-6 gap-1 sm:grid-cols-12" dir="ltr">
           {stats.hourly.map((h, i) => (
             <div key={i} className="rounded bg-slate-100 p-1 text-center text-xs dark:bg-slate-800">
-              {i}:00<br />{h.samples ? `${Math.round((h.ok / h.samples) * 100)}%` : "—%"}<br /><span className="opacity-60">n={h.samples}</span>
+              {i}:00<br />{h.samples ? `${Math.round((h.ok / h.samples) * 100)}%` : "—%"}<br /><span className="text-slate-600 dark:text-slate-400">n={h.samples}</span>
             </div>
           ))}
         </div>
@@ -350,9 +375,9 @@ function AiDashboard(props: {
       <section className={card}>
         <h2 className="font-bold">ISP / hour heatmap (local only)</h2>
         {totalSamples === 0 ? <p className="mt-1 text-sm opacity-80">Empty state: no local samples recorded. Nothing is uploaded; this heatmap can only ever reflect this device.</p> : (
-          <div className="mt-2 flex items-end gap-0.5" dir="ltr" aria-label="local samples per hour">
+          <div className="mt-2 flex items-end gap-0.5" dir="ltr" role="img" aria-label={`local samples per hour, total ${totalSamples}`}>
             {stats.hourly.map((h, i) => (
-              <div key={i} title={`${i}:00 n=${h.samples}`} className="flex-1 rounded-t bg-emerald-500/70" style={{ height: `${4 + (h.samples / maxHour) * 56}px` }} />
+              <div key={i} aria-hidden title={`${i}:00 n=${h.samples}`} className="flex-1 rounded-t bg-emerald-500/70" style={{ height: `${4 + (h.samples / maxHour) * 56}px` }} />
             ))}
           </div>
         )}
@@ -369,7 +394,7 @@ function AiDashboard(props: {
           : <ul className="mt-1 list-disc space-y-1 ps-5 text-sm">{anomalies.map((a) => <li key={a}>{a}</li>)}</ul>}
         <div className="mt-3 flex flex-wrap gap-2">
           <button className={btn} onClick={() => { const s = retrain(stats); props.setStats(s); log("HEAL", `local model retrained from ${stats.runs.length} run(s); EWMA=${s.ewmaAcceptRate?.toFixed(3) ?? "—"}`); setMsg("Local model retrained from recorded runs (offline)."); }}>Retrain (local)</button>
-          <button className={btn} onClick={() => { props.setStats(EMPTY_STATS); log("WARN", "local AI stats reset by user"); setMsg("Local AI stats reset."); }}>Reset stats</button>
+          <button className={btn} onClick={() => { props.setStats(emptyStats()); log("WARN", "local AI stats reset by user"); setMsg("Local AI stats reset."); }}>Reset stats</button>
           <button className={btn} onClick={async () => {
             const payload = JSON.stringify({ exported_at: new Date().toISOString(), note: "local Stage-1 stats only; no connectivity evidence", stats }, null, 2);
             const ok = await copyText(payload);
@@ -421,16 +446,26 @@ function CommandPalette(props: {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    inputRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") props.onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      previouslyFocused?.focus?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const items = useMemo(() => [
     ...props.tabs.map((x) => ({ label: x.label, run: () => props.onTab(x.id) })),
     ...props.actions,
   ].filter((i) => i.label.toLowerCase().includes(query.toLowerCase())), [props, query]);
   const choose = (i: number) => { const item = items[i]; if (item) { item.run(); props.onClose(); } };
   return (
-    <div className="fixed inset-0 z-20 flex items-start justify-center bg-black/50 p-4 pt-20" role="dialog" aria-modal="true" onClick={props.onClose}>
+    <div className="fixed inset-0 z-20 flex items-start justify-center bg-black/50 p-4 pt-20" role="dialog" aria-modal="true" aria-label={props.placeholder} onClick={props.onClose}>
       <div className="w-full max-w-lg rounded-2xl bg-white p-3 shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
-        <input ref={inputRef} className={`${input} w-full`} placeholder={props.placeholder} value={query}
+        <input ref={inputRef} className={`${input} w-full`} aria-label={props.placeholder} placeholder={props.placeholder} value={query}
           onChange={(e) => { setQuery(e.target.value); setIndex(0); }}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") { e.preventDefault(); setIndex((i) => Math.min(i + 1, items.length - 1)); }
@@ -438,14 +473,14 @@ function CommandPalette(props: {
             else if (e.key === "Enter") choose(index);
             else if (e.key === "Escape") props.onClose();
           }} />
-        <ul className="mt-2 max-h-72 overflow-auto" role="listbox">
+        <ul className="mt-2 max-h-72 overflow-auto">
           {items.map((item, i) => (
             <li key={item.label}>
-              <button className={`w-full rounded-lg px-3 py-2 text-start text-sm ${i === index ? "bg-emerald-600 text-white" : "hover:bg-slate-100 dark:hover:bg-slate-800"}`}
+              <button className={`w-full rounded-lg px-3 py-2 text-start text-sm ${i === index ? "bg-emerald-700 text-white" : "hover:bg-slate-100 dark:hover:bg-slate-800"}`}
                 onMouseEnter={() => setIndex(i)} onClick={() => choose(i)}>{item.label}</button>
             </li>
           ))}
-          {items.length === 0 && <li className="px-3 py-2 text-sm opacity-70">—</li>}
+          {items.length === 0 && <li className="px-3 py-2 text-sm text-slate-600 dark:text-slate-400">—</li>}
         </ul>
       </div>
     </div>
@@ -457,7 +492,7 @@ function BridgeExplorer(props: {
   text: string; setText: (s: string) => void;
   pins: string[]; setPins: (p: string[]) => void;
   activeLine: string; setActiveLine: (s: string) => void;
-  applyParse: (source: string, record?: boolean) => Promise<{ accepted: BridgeInfo[]; rejected: number; duplicates: number }>;
+  applyParse: (source: string, record?: boolean) => Promise<{ accepted: BridgeInfo[]; rejected: number; duplicates: number } | null>;
   log: (s: Severity, m: string) => void; setMsg: (m: string) => void;
 }) {
   const { bridges, counts, text, setText, pins, setPins, log, setMsg } = props;
@@ -467,7 +502,13 @@ function BridgeExplorer(props: {
   const [batch, setBatch] = useState<{ done: number; total: number; accepted: number; rejected: number; duplicates: number } | null>(null);
   const [qrOut, setQrOut] = useState("");
   const [qrIn, setQrIn] = useState("");
+  const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const visible = useMemo(() => {
     const q = search.toLowerCase();
@@ -484,23 +525,46 @@ function BridgeExplorer(props: {
   }, [bridges, search, transport, sort, pins]);
 
   async function batchTest() {
+    if (busy) return;
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     if (!lines.length) { setMsg("Nothing to test — paste bridge lines first."); return; }
-    let accepted = 0, rejected = 0, duplicates = 0;
-    const chunk = 50;
-    for (let i = 0; i < lines.length; i += chunk) {
-      const r = await parseBridges(lines.slice(i, i + chunk).join("\n"));
-      accepted += r.accepted.length; rejected += r.rejected; duplicates += r.duplicates;
-      setBatch({ done: Math.min(i + chunk, lines.length), total: lines.length, accepted, rejected, duplicates });
-      await new Promise((res) => setTimeout(res, 0)); // let progress paint
+    setBusy(true);
+    try {
+      let accepted = 0, rejected = 0, duplicates = 0;
+      const chunk = 50;
+      for (let i = 0; i < lines.length; i += chunk) {
+        if (!mountedRef.current) return; // tab switched away: stop work
+        const r = await parseBridges(lines.slice(i, i + chunk).join("\n"));
+        accepted += r.accepted.length; rejected += r.rejected; duplicates += r.duplicates;
+        if (mountedRef.current) {
+          setBatch({ done: Math.min(i + chunk, lines.length), total: lines.length, accepted, rejected, duplicates });
+        }
+        await new Promise((res) => setTimeout(res, 0)); // let progress paint
+      }
+      const full = await props.applyParse(text); // authoritative full-list parse + record run
+      if (full) {
+        log("INFO", `batch Stage-1 test finished: ${accepted} accepted, ${rejected} rejected, ${duplicates} duplicates across ${lines.length} lines (syntax only)`);
+      }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      log("ERROR", `batch Stage-1 test failed: ${message}`);
+      setMsg(`Batch test failed: ${message}`);
+    } finally {
+      if (mountedRef.current) setBusy(false);
     }
-    await props.applyParse(text); // authoritative full-list parse + record run
-    log("INFO", `batch Stage-1 test finished: ${accepted} accepted, ${rejected} rejected, ${duplicates} duplicates across ${lines.length} lines (syntax only)`);
   }
 
   async function doExport(format: string) {
     const source = bridges.map((b) => b.line).join("\n") || text;
-    const r = await exportBridges(source, format);
+    let r;
+    try {
+      r = await exportBridges(source, format);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      log("ERROR", `export ${format} failed: ${message}`);
+      setMsg(`Export failed: ${message}`);
+      return;
+    }
     const copied = r.text ? await copyText(r.text) : false;
     if (r.text && !copied) downloadText(`aegistor-${format}.txt`, r.text);
     const note = `${format}: ${r.delivered} delivered, ${r.skipped} skipped (unsupported)${r.text ? (copied ? " — copied to clipboard" : " — downloaded (clipboard unavailable)") : ""}`;
@@ -513,19 +577,31 @@ function BridgeExplorer(props: {
       <section className={card}>
         <h2 className="font-bold">{props.lang === "fa" ? "کاوشگر پل‌ها" : "Bridge Explorer"}</h2>
         <p className="text-sm opacity-80">Paste or import bridge lines (e.g. from bridge/ outputs). Stage-1 = syntax validation only — never VERIFIED without Stage-4 data transfer.</p>
-        <textarea className="mt-2 h-36 w-full rounded-lg border border-slate-300 bg-transparent p-2 font-mono text-xs dark:border-slate-700" dir="ltr"
+        <textarea aria-label="bridge lines input" className="mt-2 h-36 w-full rounded-lg border border-slate-300 bg-transparent p-2 font-mono text-xs dark:border-slate-700" dir="ltr"
           placeholder="obfs4 1.2.3.4:443 FINGERPRINT cert=... iat-mode=0" value={text} onChange={(e) => setText(e.target.value)} />
         <input ref={fileRef} type="file" accept=".txt,text/plain" className="hidden" aria-label="import bridge file"
           onChange={async (e) => {
             const f = e.target.files?.[0];
+            e.target.value = ""; // allow re-importing the same file
             if (!f) return;
-            const content = await f.text();
-            setText(content);
-            log("INFO", `imported local file "${f.name}" (${content.length} chars) — not uploaded anywhere`);
+            if (f.size > 4 * 1024 * 1024) {
+              setMsg(`File too large: ${f.size} bytes (limit 4194304).`);
+              log("WARN", `import rejected: file exceeds 4 MiB cap (${f.size} bytes)`);
+              return;
+            }
+            try {
+              const content = await f.text();
+              setText(content);
+              log("INFO", `imported local file (${content.length} chars) — not uploaded anywhere`);
+            } catch (err) {
+              const message = err instanceof Error ? err.message : String(err);
+              log("ERROR", `file import failed: ${message}`);
+              setMsg(`File import failed: ${message}`);
+            }
           }} />
         <div className="mt-2 flex flex-wrap gap-2">
-          <button className={btnPrimary} onClick={() => props.applyParse(text)}>Stage-1 validate</button>
-          <button className={btn} onClick={batchTest}>Batch Stage-1 test</button>
+          <button className={btnPrimary} disabled={busy} onClick={() => void props.applyParse(text)}>Stage-1 validate</button>
+          <button className={btn} disabled={busy} onClick={() => void batchTest()}>{busy ? "Testing…" : "Batch Stage-1 test"}</button>
           <button className={btn} onClick={() => fileRef.current?.click()}>Import .txt</button>
           <button className={btn} onClick={() => doExport("orbot")}>Copy for Orbot / Tor Browser</button>
           <button className={btn} onClick={() => doExport("torrc")}>Copy torrc</button>
@@ -533,7 +609,8 @@ function BridgeExplorer(props: {
         </div>
         {batch && (
           <div className="mt-3" dir="ltr">
-            <div className="h-2 rounded bg-slate-200 dark:bg-slate-800">
+            <div className="h-2 rounded bg-slate-200 dark:bg-slate-800" role="progressbar"
+              aria-label="batch progress" aria-valuemin={0} aria-valuemax={batch.total} aria-valuenow={batch.done}>
               <div className="h-2 rounded bg-emerald-500 transition-all" style={{ width: `${(batch.done / Math.max(1, batch.total)) * 100}%` }} />
             </div>
             <p className="mt-1 text-sm">batch {batch.done}/{batch.total} lines · accepted {batch.accepted} · rejected {batch.rejected} · duplicates {batch.duplicates}</p>
@@ -544,7 +621,7 @@ function BridgeExplorer(props: {
 
       <section className={card}>
         <div className="flex flex-wrap gap-2">
-          <input className={input} placeholder="search host / line…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className={input} aria-label="search bridges" placeholder="search host / line…" value={search} onChange={(e) => setSearch(e.target.value)} />
           <select className={input} value={transport} onChange={(e) => setTransport(e.target.value)} aria-label="transport filter">
             <option value="all">all transports</option>
             {TRANSPORTS.map((tr) => <option key={tr} value={tr}>{tr}</option>)}
@@ -553,7 +630,7 @@ function BridgeExplorer(props: {
             <option value="score">sort: score</option><option value="pinned">sort: pinned first</option>
             <option value="transport">sort: transport</option><option value="host">sort: host</option>
           </select>
-          <span className="self-center text-sm opacity-70">{visible.length}/{bridges.length} shown</span>
+          <span className="self-center text-sm text-slate-600 dark:text-slate-400">{visible.length}/{bridges.length} shown</span>
         </div>
         {visible.length === 0
           ? <p className="mt-3 text-sm opacity-80">{bridges.length ? "No bridges match the current search/filter." : "Catalog empty — paste bridge lines above and run Stage-1 validate."}</p>
@@ -563,11 +640,11 @@ function BridgeExplorer(props: {
                 const pinned = pins.includes(b.line);
                 return (
                   <li key={b.line} className="flex items-start gap-2 break-all rounded bg-slate-100 p-2 dark:bg-slate-800">
-                    <button className="shrink-0" aria-label={pinned ? "unpin" : "pin/favorite"} title="pin/favorite (local)"
+                    <button className="shrink-0" aria-label={pinned ? "unpin" : "pin/favorite"} aria-pressed={pinned} title="pin/favorite (local)"
                       onClick={() => setPins(pinned ? pins.filter((p) => p !== b.line) : [...pins, b.line])}>{pinned ? "★" : "☆"}</button>
                     <span className="min-w-0 flex-1">
                       [{b.transport}] {b.host}:{b.port} — {b.verdict} · score {b.score.toFixed(3)} · {b.explanation}
-                      {props.activeLine === b.line && <b className="text-amber-600"> · ACTIVE (local selection)</b>}
+                      {props.activeLine === b.line && <b className="text-amber-800 dark:text-amber-300"> · ACTIVE (local selection)</b>}
                     </span>
                     <button className="shrink-0 underline" onClick={() => { props.setActiveLine(b.line); log("INFO", `active bridge set manually: ${b.transport} ${b.host}:${b.port} (UNVERIFIED)`); }}>activate</button>
                     <button className="shrink-0 underline" onClick={async () => setMsg(await copyText(b.line) ? "Bridge line copied." : "Clipboard unavailable.")}>copy</button>
@@ -576,28 +653,36 @@ function BridgeExplorer(props: {
               })}
             </ul>
           )}
-        {visible.length > 100 && <p className="mt-2 text-xs opacity-70">Showing first 100 of {visible.length} — refine search/filter.</p>}
+        {visible.length > 100 && <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">Showing first 100 of {visible.length} — refine search/filter.</p>}
       </section>
 
       <section className={card}>
         <h2 className="font-bold">QR share (chunked payload text)</h2>
-        <p className="text-sm opacity-80">Checksummed AEGISTOR-BUNDLE-v1 split into copyable chunks. Camera QR scanning is UNVERIFIED / not implemented — paste chunks to import.</p>
+        <p className="text-sm opacity-80">Checksummed, base64-armoured AEGISTOR-BUNDLE-v1 split into copyable single-line chunks. Camera QR scanning is UNVERIFIED / not implemented — paste chunks to import.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <button className={btn} disabled={!bridges.length} onClick={async () => {
-            const chunks = await qrEncode(bridges.map((b) => b.line));
-            setQrOut(chunks.join("\n"));
-            log("INFO", `QR payload encoded locally: ${bridges.length} bridges in ${chunks.length} chunk(s)`);
+            try {
+              const chunks = await qrEncode(bridges.map((b) => b.line));
+              if (!mountedRef.current) return;
+              setQrOut(chunks.join("\n"));
+              log("INFO", `QR payload encoded locally: ${bridges.length} bridges in ${chunks.length} chunk(s)`);
+            } catch (e) {
+              const message = e instanceof Error ? e.message : String(e);
+              log("ERROR", `QR encode failed: ${message}`);
+              setMsg(`QR encode failed: ${message}`);
+            }
           }}>Encode catalog to chunks</button>
           <button className={btn} disabled={!qrOut} onClick={async () => setMsg(await copyText(qrOut) ? "QR chunks copied." : "Clipboard unavailable.")}>Copy chunks</button>
         </div>
-        {qrOut && <textarea className="mt-2 h-28 w-full rounded-lg border border-slate-300 bg-transparent p-2 font-mono text-xs dark:border-slate-700" dir="ltr" readOnly value={qrOut} />}
-        <textarea className="mt-2 h-24 w-full rounded-lg border border-slate-300 bg-transparent p-2 font-mono text-xs dark:border-slate-700" dir="ltr"
+        {qrOut && <textarea aria-label="QR chunks output" className="mt-2 h-28 w-full rounded-lg border border-slate-300 bg-transparent p-2 font-mono text-xs dark:border-slate-700" dir="ltr" readOnly value={qrOut} />}
+        <textarea aria-label="QR chunks import" className="mt-2 h-24 w-full rounded-lg border border-slate-300 bg-transparent p-2 font-mono text-xs dark:border-slate-700" dir="ltr"
           placeholder="Paste AEGISTOR-QR chunks here to import…" value={qrIn} onChange={(e) => setQrIn(e.target.value)} />
         <button className={`${btn} mt-2`} disabled={!qrIn.trim()} onClick={async () => {
           try {
             const lines = await qrDecode(qrIn);
             setText(lines.join("\n"));
-            await props.applyParse(lines.join("\n"));
+            const parsed = await props.applyParse(lines.join("\n"));
+            if (!parsed) return;
             setMsg(`QR import: ${lines.length} line(s) decoded and Stage-1 validated.`);
             log("HEAL", `QR payload imported: ${lines.length} lines, checksum OK`);
           } catch (e) {
@@ -619,7 +704,7 @@ function Diagnostics(props: {
   const [wizard, setWizard] = useState<{ step: string; result: string; ok: boolean | null }[]>([]);
   const [running, setRunning] = useState(false);
   const shown = props.logs.filter((l) => filter === "ALL" || l.severity === filter);
-  const color: Record<Severity, string> = { INFO: "text-sky-600", WARN: "text-amber-600", ERROR: "text-red-600", HEAL: "text-emerald-600" };
+  const color: Record<Severity, string> = { INFO: "text-sky-700 dark:text-sky-400", WARN: "text-amber-800 dark:text-amber-400", ERROR: "text-red-700 dark:text-red-400", HEAL: "text-emerald-700 dark:text-emerald-400" };
 
   async function runWizard() {
     setRunning(true);
@@ -640,7 +725,16 @@ function Diagnostics(props: {
     push("Stage 2–4 connectivity", "UNVERIFIED — no live Tor circuit in this build; no bridge is VERIFIED", null);
     props.log("HEAL", `Auto-Diagnose finished: ${steps.filter((s) => s.ok).length} ok, ${steps.filter((s) => s.ok === false).length} problem(s), ${steps.filter((s) => s.ok === null).length} unverified`);
     setRunning(false);
+    props.setMsg("Auto-Diagnose finished — see step results (UNVERIFIED items are not claimed as passed).");
   }
+
+  // Log messages can contain host:port of the selected bridge; the bundle
+  // claims to be sanitized, so redact hosts, fingerprints and cert material.
+  const redact = (message: string): string => message
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b/g, "[host]")
+    .replace(/\[[0-9a-fA-F:]+\](?::\d+)?/g, "[host]")
+    .replace(/\b[0-9a-fA-F]{40}\b/g, "[fingerprint]")
+    .replace(/cert=\S+/g, "cert=[redacted]");
 
   function bundle(): string {
     // Sanitized: counts/transports/settings shape only — no bridge lines,
@@ -654,7 +748,7 @@ function Diagnostics(props: {
       settings: { theme: props.settings.theme, frag: props.settings.fragEnabled, tls: props.settings.tlsProfile,
         kill_switch: props.settings.killSwitch, doh_set: Boolean(props.settings.dohUrl), dot_set: Boolean(props.settings.dotHost),
         mirrors: props.settings.mirrors.length },
-      logs: props.logs.slice(-50).map((l) => ({ ts: new Date(l.ts).toISOString(), severity: l.severity, message: l.message })),
+      logs: props.logs.slice(-50).map((l) => ({ ts: new Date(l.ts).toISOString(), severity: l.severity, message: redact(l.message) })),
     }, null, 2);
   }
 
@@ -665,7 +759,7 @@ function Diagnostics(props: {
         <p className="text-sm opacity-80">Log stream generated from real local actions only. No bridge is probed from this view.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {(["ALL", "INFO", "WARN", "ERROR", "HEAL"] as const).map((s) => (
-            <button key={s} className={`${btn} ${filter === s ? "bg-emerald-600 text-white" : ""}`} onClick={() => setFilter(s)}>{s}</button>
+            <button key={s} className={filter === s ? btnOn : btn} onClick={() => setFilter(s)}>{s}</button>
           ))}
           <button className={btnPrimary} disabled={running} onClick={runWizard}>Auto-Diagnose &amp; Repair</button>
           <button className={btn} onClick={async () => { const ok = await copyText(bundle()); props.setMsg(ok ? "Sanitized diagnostic bundle copied." : "Clipboard unavailable — use download."); props.log("INFO", "sanitized diagnostic bundle copied"); }}>Copy diagnostic bundle</button>
@@ -686,7 +780,7 @@ function Diagnostics(props: {
         {shown.length === 0 ? <p className="mt-1 text-sm opacity-80">No log entries for this severity yet — entries appear as you use the app.</p> : (
           <ul className="mt-2 max-h-96 space-y-1 overflow-auto font-mono text-xs" dir="ltr">
             {[...shown].reverse().map((l, i) => (
-              <li key={`${l.ts}-${i}`}><span className="opacity-60">{new Date(l.ts).toLocaleTimeString()}</span>{" "}
+              <li key={`${l.ts}-${i}`}><span className="text-slate-600 dark:text-slate-400">{new Date(l.ts).toLocaleTimeString()}</span>{" "}
                 <b className={color[l.severity]}>[{l.severity}]</b> {l.message}</li>
             ))}
           </ul>
@@ -712,31 +806,31 @@ function SettingsView(props: {
 
       <div className={row}><span className="w-48">Theme</span>
         {(["dark", "light", "system"] as const).map((m) => (
-          <button key={m} className={`${btn} ${s.theme === m ? "bg-emerald-600 text-white" : ""}`} onClick={() => set({ theme: m })}>{m}{m === "system" ? " (OS sync)" : ""}</button>
+          <button key={m} className={s.theme === m ? btnOn : btn} aria-pressed={s.theme === m} onClick={() => set({ theme: m })}>{m}{m === "system" ? " (OS sync)" : ""}</button>
         ))}
       </div>
       <div className={row}><span className="w-48">Language / زبان</span>
-        <button className={`${btn} ${props.lang === "fa" ? "bg-emerald-600 text-white" : ""}`} onClick={() => props.setLang("fa")}>فارسی (RTL)</button>
-        <button className={`${btn} ${props.lang === "en" ? "bg-emerald-600 text-white" : ""}`} onClick={() => props.setLang("en")}>English (LTR)</button>
+        <button className={props.lang === "fa" ? btnOn : btn} aria-pressed={props.lang === "fa"} onClick={() => props.setLang("fa")}>فارسی (RTL)</button>
+        <button className={props.lang === "en" ? btnOn : btn} aria-pressed={props.lang === "en"} onClick={() => props.setLang("en")}>English (LTR)</button>
       </div>
 
       <div className={row}>
         <label className="flex items-center gap-2"><input type="checkbox" checked={s.fragEnabled} onChange={(e) => set({ fragEnabled: e.target.checked })} /> TLS ClientHello fragmentation</label>
         <label className="text-sm">split bytes <input className={`${input} w-20`} type="number" min={1} max={1500} value={s.fragSplitBytes}
-          onChange={(e) => set({ fragSplitBytes: Math.max(1, Number(e.target.value) || 1) })} /></label>
+          onChange={(e) => set({ fragSplitBytes: Math.min(1500, Math.max(1, Number(e.target.value) || 1)) })} /></label>
         <label className="text-sm">delay ms <input className={`${input} w-20`} type="number" min={0} max={1000} value={s.fragDelayMs}
-          onChange={(e) => set({ fragDelayMs: Math.max(0, Number(e.target.value) || 0) })} /></label>
+          onChange={(e) => set({ fragDelayMs: Math.min(1000, Math.max(0, Number(e.target.value) || 0)) })} /></label>
       </div>
       <div className={row}><span className="w-48">TLS profile</span>
-        <select className={input} value={s.tlsProfile} onChange={(e) => set({ tlsProfile: e.target.value as Settings["tlsProfile"] })}>
+        <select className={input} aria-label="TLS profile" value={s.tlsProfile} onChange={(e) => set({ tlsProfile: e.target.value as Settings["tlsProfile"] })}>
           <option value="chrome">Chrome</option><option value="firefox">Firefox</option>
           <option value="safari">Safari</option><option value="randomized">Randomized</option>
         </select>
       </div>
       <div className={row}><span className="w-48">DoH URL</span>
-        <input className={`${input} min-w-64 flex-1`} dir="ltr" placeholder="https://…/dns-query (empty = system)" value={s.dohUrl} onChange={(e) => set({ dohUrl: e.target.value })} /></div>
+        <input className={`${input} min-w-64 flex-1`} dir="ltr" aria-label="DoH URL" aria-invalid={s.dohUrl !== "" && !s.dohUrl.startsWith("https://")} placeholder="https://…/dns-query (empty = system)" value={s.dohUrl} onChange={(e) => set({ dohUrl: e.target.value })} />{s.dohUrl !== "" && !s.dohUrl.startsWith("https://") && <span className="text-sm text-red-700 dark:text-red-400">DoH URL must start with https:// (stored locally only, not contacted)</span>}</div>
       <div className={row}><span className="w-48">DoT host</span>
-        <input className={`${input} min-w-64 flex-1`} dir="ltr" placeholder="dns.example:853 (empty = system)" value={s.dotHost} onChange={(e) => set({ dotHost: e.target.value })} /></div>
+        <input className={`${input} min-w-64 flex-1`} dir="ltr" aria-label="DoT host" placeholder="dns.example:853 (empty = system)" value={s.dotHost} onChange={(e) => set({ dotHost: e.target.value })} /></div>
 
       <div className={row}>
         <label className="flex items-center gap-2"><input type="checkbox" checked={s.killSwitch} onChange={(e) => set({ killSwitch: e.target.checked })} /> Kill-switch</label>
@@ -747,18 +841,18 @@ function SettingsView(props: {
       <div className={row}>
         <label className="flex items-center gap-2"><input type="checkbox" checked={s.batterySaver} onChange={(e) => set({ batterySaver: e.target.checked })} /> Battery saver</label>
         <label className="text-sm">probe budget /hour <input className={`${input} w-20`} type="number" min={0} max={10000} value={s.probeBudgetPerHour}
-          onChange={(e) => set({ probeBudgetPerHour: Math.max(0, Number(e.target.value) || 0) })} /></label>
+          onChange={(e) => set({ probeBudgetPerHour: Math.min(10000, Math.max(0, Number(e.target.value) || 0)) })} /></label>
         <label className="text-sm">update cadence (h) <input className={`${input} w-20`} type="number" min={1} max={168} value={s.updateCadenceHours}
-          onChange={(e) => set({ updateCadenceHours: Math.max(1, Number(e.target.value) || 1) })} /></label>
+          onChange={(e) => set({ updateCadenceHours: Math.min(168, Math.max(1, Number(e.target.value) || 1)) })} /></label>
       </div>
 
       <div className="mt-4">
         <h3 className="font-semibold">Custom mirrors (local list)</h3>
         <div className="mt-1 flex gap-2">
-          <input className={`${input} flex-1`} dir="ltr" placeholder="https://mirror.example/bridge/" value={mirror} onChange={(e) => setMirror(e.target.value)} />
-          <button className={btn} disabled={!mirror.trim()} onClick={() => { set({ mirrors: [...s.mirrors, mirror.trim()] }); setMirror(""); props.log("INFO", "custom mirror added locally"); }}>Add</button>
+          <input className={`${input} flex-1`} dir="ltr" aria-label="custom mirror URL" placeholder="https://mirror.example/bridge/" value={mirror} onChange={(e) => setMirror(e.target.value)} />
+          <button className={btn} disabled={!mirror.trim()} onClick={() => { const m = mirror.trim(); if (s.mirrors.includes(m)) { props.setMsg("Mirror already in the local list."); return; } set({ mirrors: [...s.mirrors, m] }); setMirror(""); props.log("INFO", "custom mirror added locally"); }}>Add</button>
         </div>
-        {s.mirrors.length === 0 ? <p className="mt-1 text-sm opacity-70">No custom mirrors — none are contacted automatically.</p> : (
+        {s.mirrors.length === 0 ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">No custom mirrors — none are contacted automatically.</p> : (
           <ul className="mt-1 space-y-1 text-sm" dir="ltr">
             {s.mirrors.map((m) => (
               <li key={m} className="flex items-center gap-2"><span className="break-all">{m}</span>
@@ -771,7 +865,7 @@ function SettingsView(props: {
       <button className="mt-6 rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-500" onClick={props.onWipe}>
         {props.lang === "fa" ? "پاک‌سازی سریع (کاتالوگ، آمار، لاگ، تنظیمات محلی)" : "Quick wipe (catalog, stats, logs, local settings)"}
       </button>
-      <p className="mt-1 text-xs opacity-70">Wipes on-device state only. There is no telemetry to delete server-side because none is sent.</p>
+      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Wipes on-device state only. There is no telemetry to delete server-side because none is sent.</p>
     </section>
   );
 }

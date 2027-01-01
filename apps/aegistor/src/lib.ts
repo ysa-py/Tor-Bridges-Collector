@@ -1,7 +1,10 @@
 /** Local-only state model. Everything here lives in localStorage on this
  * device; nothing is transmitted. Statistics are derived exclusively from
  * real local actions (Stage-1 validations the user ran) — no synthetic
- * history, no invented throughput/latency. */
+ * history, no invented throughput/latency.
+ *
+ * All persisted state is treated as untrusted on read: a corrupted or
+ * older-shape value must degrade to defaults, never crash the app. */
 
 export type Lang = "fa" | "en";
 export type Tab = "home" | "ai" | "topology" | "bridges" | "diagnostics" | "settings";
@@ -55,10 +58,13 @@ export interface LocalStats {
   ewmaAcceptRate: number | null;
 }
 
-export const EMPTY_STATS: LocalStats = {
-  runs: [], hourly: Array.from({ length: 24 }, () => ({ samples: 0, ok: 0 })),
-  perLine: {}, ewmaAcceptRate: null,
-};
+export function emptyStats(): LocalStats {
+  return {
+    runs: [], hourly: Array.from({ length: 24 }, () => ({ samples: 0, ok: 0 })),
+    perLine: {}, ewmaAcceptRate: null,
+  };
+}
+export const EMPTY_STATS: LocalStats = emptyStats();
 
 const PREFIX = "aegistor-";
 export function load<T>(key: string, fallback: T): T {
@@ -76,15 +82,106 @@ export function wipeLocal(): void {
   } catch { /* ignore */ }
 }
 
+/* ---------- sanitizers for persisted state (untrusted on read) ---------- */
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const num = (v: unknown, fallback: number, min: number, max: number): number =>
+  typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+const bool = (v: unknown, fallback: boolean): boolean => (typeof v === "boolean" ? v : fallback);
+const str = (v: unknown, fallback: string): string => (typeof v === "string" ? v : fallback);
+
+export function loadLang(): Lang {
+  return load<unknown>("lang", "fa") === "en" ? "en" : "fa";
+}
+export function loadString(key: string): string {
+  return str(load<unknown>(key, ""), "");
+}
+export function loadStringArray(key: string): string[] {
+  const v = load<unknown>(key, []);
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+}
+export function loadNumberArray(key: string): number[] {
+  const v = load<unknown>(key, []);
+  return Array.isArray(v)
+    ? v.filter((x): x is number => typeof x === "number" && Number.isFinite(x) && x >= 0)
+    : [];
+}
+export function loadLogs(): LogEntry[] {
+  const v = load<unknown>("logs", []);
+  if (!Array.isArray(v)) return [];
+  const severities: Severity[] = ["INFO", "WARN", "ERROR", "HEAL"];
+  return v.filter((e): e is LogEntry =>
+    isRecord(e) && typeof e.ts === "number" && Number.isFinite(e.ts) &&
+    typeof e.message === "string" && severities.includes(e.severity as Severity),
+  ).slice(-200);
+}
+export function loadSettings(): Settings {
+  const v = load<unknown>("settings", {});
+  if (!isRecord(v)) return { ...DEFAULT_SETTINGS, mirrors: [] };
+  const d = DEFAULT_SETTINGS;
+  return {
+    theme: v.theme === "dark" || v.theme === "light" ? v.theme : "system",
+    fragEnabled: bool(v.fragEnabled, d.fragEnabled),
+    fragSplitBytes: Math.round(num(v.fragSplitBytes, d.fragSplitBytes, 1, 1500)),
+    fragDelayMs: Math.round(num(v.fragDelayMs, d.fragDelayMs, 0, 1000)),
+    tlsProfile: v.tlsProfile === "firefox" || v.tlsProfile === "safari" || v.tlsProfile === "randomized"
+      ? v.tlsProfile : "chrome",
+    dohUrl: str(v.dohUrl, ""),
+    dotHost: str(v.dotHost, ""),
+    killSwitch: bool(v.killSwitch, d.killSwitch),
+    failoverSensitivity: num(v.failoverSensitivity, d.failoverSensitivity, 0, 1),
+    batterySaver: bool(v.batterySaver, d.batterySaver),
+    probeBudgetPerHour: Math.round(num(v.probeBudgetPerHour, d.probeBudgetPerHour, 0, 10000)),
+    updateCadenceHours: Math.round(num(v.updateCadenceHours, d.updateCadenceHours, 1, 168)),
+    mirrors: Array.isArray(v.mirrors)
+      ? [...new Set(v.mirrors.filter((x): x is string => typeof x === "string"))]
+      : [],
+  };
+}
+export function loadStats(): LocalStats {
+  const v = load<unknown>("stats", {});
+  const out = emptyStats();
+  if (!isRecord(v)) return out;
+  if (Array.isArray(v.runs)) {
+    out.runs = v.runs.filter((r): r is LocalStats["runs"][number] =>
+      isRecord(r) && [r.ts, r.accepted, r.rejected, r.duplicates]
+        .every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0),
+    ).slice(-200);
+  }
+  if (Array.isArray(v.hourly)) {
+    for (let i = 0; i < 24; i++) {
+      const h: unknown = v.hourly[i];
+      if (isRecord(h)) {
+        const samples = num(h.samples, 0, 0, Number.MAX_SAFE_INTEGER);
+        out.hourly[i] = { samples, ok: Math.min(samples, num(h.ok, 0, 0, Number.MAX_SAFE_INTEGER)) };
+      }
+    }
+  }
+  if (isRecord(v.perLine)) {
+    for (const [k, n] of Object.entries(v.perLine)) {
+      if (typeof n === "number" && Number.isFinite(n) && n > 0) out.perLine[k] = n;
+    }
+  }
+  out.ewmaAcceptRate = typeof v.ewmaAcceptRate === "number" && Number.isFinite(v.ewmaAcceptRate)
+    ? Math.min(1, Math.max(0, v.ewmaAcceptRate)) : null;
+  return out;
+}
+
 /** Record a real validation run into stats (mutates a copy). */
 export function recordRun(stats: LocalStats, acceptedLines: string[], rejected: number, duplicates: number): LocalStats {
   const now = new Date();
   const hourly = stats.hourly.map((h) => ({ ...h }));
-  const bucket = hourly[now.getHours()];
+  while (hourly.length < 24) hourly.push({ samples: 0, ok: 0 });
+  const bucket = hourly[now.getHours()] ?? { samples: 0, ok: 0 };
   bucket.samples += acceptedLines.length + rejected;
   bucket.ok += acceptedLines.length;
+  hourly[now.getHours()] = bucket;
   const perLine = { ...stats.perLine };
   for (const l of acceptedLines) perLine[l] = (perLine[l] ?? 0) + 1;
+  // Bound growth so a huge catalog cannot exhaust localStorage quota.
+  const keys = Object.keys(perLine);
+  if (keys.length > 5000) for (const k of keys.slice(0, keys.length - 5000)) delete perLine[k];
   const total = acceptedLines.length + rejected;
   const rate = total > 0 ? acceptedLines.length / total : null;
   const ewma = rate === null ? stats.ewmaAcceptRate
@@ -110,10 +207,18 @@ export function retrain(stats: LocalStats): LocalStats {
 export function downloadText(filename: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
   const a = document.createElement("a");
-  a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // Revoking synchronously can cancel the download in some webviews.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function copyText(text: string): Promise<boolean> {
-  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  try {
+    if (!navigator.clipboard?.writeText) return false;
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch { return false; }
 }

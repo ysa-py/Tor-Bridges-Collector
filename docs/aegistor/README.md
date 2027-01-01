@@ -42,6 +42,46 @@ Stage 3 = transport/TLS handshake — all labelled "not verified". CI/runner evi
   jobs and `bridge/` outputs keep working; app CI is path-filtered so bot commits
   never trigger it.
 
+## Owner-apply: CI/release workflows (required, one time)
+
+The GitHub App used to author this branch cannot push `.github/workflows/*`
+(GitHub returns 403 for workflow files), so `ci-verify.yml` and
+`build-release.yml` exist locally but are **not** in the remote PR until the
+repository owner applies them. `owner-apply-workflows.patch` (in this
+directory) creates exactly those two files and nothing else:
+
+```sh
+git checkout feat/aegistor
+git pull
+ls .github/workflows/ci-verify.yml .github/workflows/build-release.yml  # expect: No such file
+git apply --check docs/aegistor/owner-apply-workflows.patch
+git apply docs/aegistor/owner-apply-workflows.patch
+git add .github/workflows/ci-verify.yml .github/workflows/build-release.yml
+git commit -m "ci(aegistor): path-filtered verify + release workflows"
+git push
+```
+
+If either file already exists, do not apply the patch (it creates new files
+and will fail); diff against the patch instead. After the push, app CI is
+path-filtered (`apps/aegistor/**`, `crates/aegistor-core/**`, …), so the
+hourly collector bot commits touching only `bridge/**` never trigger it.
+
+## App icons
+
+`apps/aegistor/src-tauri/icons/icon.svg` is the committed icon source of
+truth; the generated `32x32.png`, `128x128.png`, `128x128@2x.png`,
+`icon.png`, `icon.ico` and `icon.icns` beside it are also committed. Both
+build jobs in `build-release.yml` (desktop and Android) regenerate the icon
+set from the SVG before building — and, on Android, before `tauri android
+init` — with, from `apps/aegistor`:
+
+```sh
+npx tauri icon src-tauri/icons/icon.svg --output src-tauri/icons
+```
+
+Edit the SVG, not the generated files, then re-run that command locally and
+commit the regenerated set.
+
 ## Trigger the first release
 
 1. Merge the AegisTor PR into `main` (owner action; branch protection respected,

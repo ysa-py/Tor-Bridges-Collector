@@ -50,6 +50,9 @@ pub enum FailureMode {
     RstInjection,
     UdpThrottling,
     DnsPoisoning,
+    /// Sustained throughput collapse without RST evidence (throttling),
+    /// deliberately not labelled RST injection.
+    Throttling,
     ClockSkew,
     DeadRelay,
     TlsTampering,
@@ -68,6 +71,9 @@ impl FailureMode {
             }
             Self::UdpThrottling => "prefer TCP-based transports; snowflake may degrade",
             Self::DnsPoisoning => "use built-in DoH/DoT resolver with pinned fallback IPs",
+            Self::Throttling => {
+                "prefer another transport/bridge; retest at a different hour before quarantining"
+            }
             Self::ClockSkew => "sync device clock; Tor consensus checks fail when skewed",
             Self::DeadRelay => "quarantine bridge and fail over",
             Self::TlsTampering => "do not trust this path; switch transport and report",
@@ -105,25 +111,70 @@ impl Verdict {
     }
 }
 
-/// Derive the verdict from the strongest *successful* evidence. A Stage-4
-/// record without circuit+bytes does not verify anything.
+impl Evidence {
+    /// Structural consistency. Inconsistent records (NaN/negative metrics,
+    /// success with a failure mode, circuit/bytes claimed below Stage 4,
+    /// metrics claimed for a syntax check) are evidence of nothing and are
+    /// ignored by every verdict function — never a fake pass.
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if self.observed_at_unix < 0 {
+            return Err("observed_at_unix is negative");
+        }
+        for (v, max) in [
+            (self.rtt_ms, 600_000.0),
+            (self.jitter_ms, 600_000.0),
+            (self.packet_loss_pct, 100.0),
+        ] {
+            if let Some(x) = v {
+                if !x.is_finite() || !(0.0..=max).contains(&x) {
+                    return Err("metric is non-finite or out of range");
+                }
+            }
+        }
+        if self.success && self.failure.is_some() {
+            return Err("success record carries a failure mode");
+        }
+        if (self.bytes_transferred > 0 || self.circuit_built)
+            && !(self.stage == Stage::S4DataTransfer && self.success)
+        {
+            return Err("circuit/bytes claimed outside a successful Stage 4");
+        }
+        if self.stage == Stage::S1Syntax
+            && (self.rtt_ms.is_some() || self.jitter_ms.is_some() || self.packet_loss_pct.is_some())
+        {
+            return Err("network metrics claimed for a syntax check");
+        }
+        Ok(())
+    }
+    pub fn is_consistent(&self) -> bool {
+        self.validate().is_ok()
+    }
+    fn effective_stage(&self) -> Option<Stage> {
+        if !self.success || !self.is_consistent() {
+            return None;
+        }
+        let real_s4 =
+            self.stage == Stage::S4DataTransfer && self.circuit_built && self.bytes_transferred > 0;
+        Some(if self.stage == Stage::S4DataTransfer && !real_s4 {
+            // Bootstrap claim without data is at most handshake-level.
+            Stage::S3Handshake
+        } else {
+            self.stage
+        })
+    }
+}
+
+/// Derive the verdict from the strongest *successful, consistent* evidence.
+/// A Stage-4 record without circuit+bytes does not verify anything.
 pub fn verdict(evidence: &[Evidence]) -> Verdict {
     let mut best: Option<Stage> = None;
     let mut any_failure = false;
     for e in evidence {
-        if e.success {
-            let real_s4 =
-                e.stage == Stage::S4DataTransfer && e.circuit_built && e.bytes_transferred > 0;
-            let effective = if e.stage == Stage::S4DataTransfer && !real_s4 {
-                // Bootstrap claim without data is at most handshake-level.
-                Stage::S3Handshake
-            } else {
-                e.stage
-            };
+        if let Some(effective) = e.effective_stage() {
             if best.is_none_or(|b| effective > b) {
                 best = Some(effective);
             }
-        } else {
+        } else if !e.success && e.is_consistent() {
             any_failure = true;
         }
     }
@@ -134,6 +185,42 @@ pub fn verdict(evidence: &[Evidence]) -> Verdict {
         Some(Stage::S1Syntax) => Verdict::SyntaxValid,
         None if any_failure => Verdict::Failed,
         None => Verdict::Unverified,
+    }
+}
+
+/// Verdict from evidence of one vantage only. CI-runner Stage-4 success is
+/// `VERIFIED` *from CI*; it says nothing about the user's Iran ISP, and
+/// this function is how callers keep the two apart.
+pub fn verdict_for_vantage(evidence: &[Evidence], vantage: Vantage) -> Verdict {
+    let filtered: Vec<Evidence> = evidence
+        .iter()
+        .filter(|e| e.vantage == vantage)
+        .cloned()
+        .collect();
+    verdict(&filtered)
+}
+
+/// True only with real Stage-4 data transfer observed on this device.
+pub fn verified_on_device(evidence: &[Evidence]) -> bool {
+    verdict_for_vantage(evidence, Vantage::OnDevice) == Verdict::Verified
+}
+
+/// Current-state verdict: a consistent failure newer than every success
+/// means the bridge is failing *now*, however good its history was.
+pub fn verdict_current(evidence: &[Evidence]) -> Verdict {
+    let latest_success = evidence
+        .iter()
+        .filter(|e| e.effective_stage().is_some())
+        .map(|e| e.observed_at_unix)
+        .max();
+    let latest_failure = evidence
+        .iter()
+        .filter(|e| !e.success && e.is_consistent())
+        .map(|e| e.observed_at_unix)
+        .max();
+    match (latest_success, latest_failure) {
+        (Some(s), Some(f)) if f > s => Verdict::Failed,
+        _ => verdict(evidence),
     }
 }
 
@@ -159,14 +246,64 @@ impl Default for StageDeadlines {
 }
 
 impl StageDeadlines {
-    pub fn total_ms(&self) -> u64 {
-        self.s1_ms + self.s2_ms + self.s3_ms + self.s4_ms
+    /// Hard caps: a corrupt/hostile config cannot create an unbounded run.
+    pub fn bounded(&self) -> StageDeadlines {
+        StageDeadlines {
+            s1_ms: self.s1_ms.min(5_000),
+            s2_ms: self.s2_ms.min(30_000),
+            s3_ms: self.s3_ms.min(60_000),
+            s4_ms: self.s4_ms.min(180_000),
+        }
     }
-    /// Deadline for one candidate given remaining run budget; `None` means
-    /// the run budget is exhausted and the candidate must be reported as
-    /// not-tested, never as failed.
+    pub fn total_ms(&self) -> u64 {
+        let d = self.bounded();
+        d.s1_ms
+            .saturating_add(d.s2_ms)
+            .saturating_add(d.s3_ms)
+            .saturating_add(d.s4_ms)
+    }
+    /// Deadline for one candidate given remaining run budget. The returned
+    /// stages are clamped to fit inside `remaining_run_ms` (later stages
+    /// may be 0 = no budget left; report those stages as not-tested, never
+    /// as failed). `None` means even Stage 1+2 do not fit.
     pub fn for_candidate(&self, remaining_run_ms: u64) -> Option<StageDeadlines> {
-        (remaining_run_ms >= self.s1_ms + self.s2_ms).then_some(*self)
+        let d = self.bounded();
+        if remaining_run_ms < d.s1_ms.saturating_add(d.s2_ms) {
+            return None;
+        }
+        let mut left = remaining_run_ms;
+        let mut take = |want: u64| {
+            let got = want.min(left);
+            left -= got;
+            got
+        };
+        Some(StageDeadlines {
+            s1_ms: take(d.s1_ms),
+            s2_ms: take(d.s2_ms),
+            s3_ms: take(d.s3_ms),
+            s4_ms: take(d.s4_ms),
+        })
+    }
+}
+
+/// Cooperative cancellation flag shared with probe workers. Checked
+/// between stages; a cancelled candidate is not-tested, not failed.
+#[derive(Debug, Clone, Default)]
+pub struct CancelFlag(std::sync::Arc<std::sync::atomic::AtomicBool>);
+
+impl CancelFlag {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn cancel(&self) {
+        self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+    pub fn is_cancelled(&self) -> bool {
+        self.0.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    /// May a stage with this deadline still start, given elapsed run time?
+    pub fn stage_may_start(&self, deadline_ms: u64, elapsed_ms: u64) -> bool {
+        !self.is_cancelled() && deadline_ms > 0 && elapsed_ms < deadline_ms
     }
 }
 
@@ -231,17 +368,40 @@ pub struct ProbeStats {
 }
 
 pub fn probe_stats(samples_ms: &[Option<f64>]) -> ProbeStats {
-    let got: Vec<f64> = samples_ms.iter().flatten().copied().collect();
+    // Non-finite, negative or absurd samples are lost probes, not data:
+    // they must not poison the mean/jitter into NaN.
+    let got: Vec<f64> = samples_ms
+        .iter()
+        .flatten()
+        .copied()
+        .filter(|x| x.is_finite() && (0.0..=600_000.0).contains(x))
+        .collect();
     let sent = samples_ms.len();
     let loss = if sent == 0 {
         100.0
     } else {
         100.0 * (sent - got.len()) as f64 / sent as f64
     };
-    let mean = (!got.is_empty()).then(|| got.iter().sum::<f64>() / got.len() as f64);
+    // Incremental mean: no sum overflow on long sample lists.
+    let mean = if got.is_empty() {
+        None
+    } else {
+        let mut m = 0.0;
+        for (i, x) in got.iter().enumerate() {
+            m += (x - m) / (i + 1) as f64;
+        }
+        Some(m)
+    };
     let jitter = if got.len() >= 2 {
-        let diffs: f64 = got.windows(2).map(|w| (w[1] - w[0]).abs()).sum();
-        Some(diffs / (got.len() - 1) as f64)
+        let mut diffs = 0.0;
+        let mut n = 0usize;
+        for w in got.windows(2) {
+            if let [a, b] = w {
+                diffs += (b - a).abs();
+                n += 1;
+            }
+        }
+        (n > 0).then(|| diffs / n as f64)
     } else {
         None
     };
@@ -271,7 +431,7 @@ pub struct HandshakeSignals {
 /// signal present. Order matters: clock skew and cert tampering outrank
 /// transport guesses because they invalidate every other reading.
 pub fn classify_handshake(s: &HandshakeSignals) -> Option<FailureMode> {
-    if s.clock_skew_secs.abs() > 300 {
+    if s.clock_skew_secs.unsigned_abs() > 300 {
         return Some(FailureMode::ClockSkew);
     }
     if s.cert_mismatch {
@@ -290,7 +450,7 @@ pub fn classify_handshake(s: &HandshakeSignals) -> Option<FailureMode> {
         return Some(FailureMode::UdpThrottling);
     }
     if s.throughput_collapsed {
-        return Some(FailureMode::RstInjection);
+        return Some(FailureMode::Throttling);
     }
     if !s.tcp_ok {
         return Some(FailureMode::DeadRelay);
@@ -302,6 +462,20 @@ pub fn classify_handshake(s: &HandshakeSignals) -> Option<FailureMode> {
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests_ext {
     use super::*;
+    fn ev(stage: Stage, success: bool, bytes: u64, circuit: bool) -> Evidence {
+        Evidence {
+            stage,
+            vantage: Vantage::OnDevice,
+            success,
+            rtt_ms: Some(100.0),
+            jitter_ms: None,
+            packet_loss_pct: None,
+            bytes_transferred: bytes,
+            circuit_built: circuit,
+            failure: None,
+            observed_at_unix: 0,
+        }
+    }
     #[test]
     fn probe_stats_loss_and_jitter() {
         let st = probe_stats(&[Some(100.0), None, Some(140.0), Some(120.0)]);
@@ -331,5 +505,93 @@ mod tests_ext {
             ..Default::default()
         };
         assert_eq!(classify_handshake(&s), None);
+    }
+
+    #[test]
+    fn inconsistent_evidence_never_verifies() {
+        let mut e = ev(Stage::S4DataTransfer, true, 1024, true);
+        e.rtt_ms = Some(f64::NAN);
+        assert_eq!(verdict(&[e.clone()]), Verdict::Unverified);
+        e.rtt_ms = Some(-5.0);
+        assert_eq!(verdict(&[e.clone()]), Verdict::Unverified);
+        e.rtt_ms = Some(100.0);
+        e.failure = Some(FailureMode::Timeout);
+        assert_eq!(verdict(&[e.clone()]), Verdict::Unverified);
+        // Bytes claimed at Stage 2 are not data-transfer evidence.
+        let e2 = ev(Stage::S2Tcp, true, 9999, true);
+        assert_eq!(verdict(&[e2]), Verdict::Unverified);
+        // Metrics claimed for syntax are inconsistent.
+        let mut e3 = ev(Stage::S1Syntax, true, 0, false);
+        e3.rtt_ms = Some(10.0);
+        assert_eq!(verdict(&[e3]), Verdict::Unverified);
+    }
+    #[test]
+    fn ci_evidence_is_not_on_device_verification() {
+        let mut e = ev(Stage::S4DataTransfer, true, 1024, true);
+        e.vantage = Vantage::CiRunner;
+        assert_eq!(verdict(&[e.clone()]), Verdict::Verified);
+        assert!(!verified_on_device(&[e.clone()]));
+        assert_eq!(
+            verdict_for_vantage(&[e], Vantage::OnDevice),
+            Verdict::Unverified
+        );
+    }
+    #[test]
+    fn newer_failure_overrides_stale_success_currently() {
+        let mut ok = ev(Stage::S4DataTransfer, true, 1024, true);
+        ok.observed_at_unix = 100;
+        let mut bad = ev(Stage::S2Tcp, false, 0, false);
+        bad.observed_at_unix = 200;
+        assert_eq!(verdict(&[ok.clone(), bad.clone()]), Verdict::Verified);
+        assert_eq!(verdict_current(&[ok, bad]), Verdict::Failed);
+    }
+    #[test]
+    fn deadlines_bounded_clamped_and_cancellable() {
+        let huge = StageDeadlines {
+            s1_ms: u64::MAX,
+            s2_ms: u64::MAX,
+            s3_ms: u64::MAX,
+            s4_ms: u64::MAX,
+        };
+        assert!(huge.total_ms() <= 275_000);
+        let d = StageDeadlines::default();
+        let clamped = d.for_candidate(4_000).unwrap();
+        assert!(clamped.total_ms() <= 4_000);
+        assert_eq!(clamped.s4_ms, 0); // no budget: not-tested, not failed
+        let flag = CancelFlag::new();
+        assert!(flag.stage_may_start(1_000, 10));
+        flag.cancel();
+        assert!(!flag.stage_may_start(1_000, 10));
+        assert!(!CancelFlag::new().stage_may_start(0, 0));
+    }
+    #[test]
+    fn probe_stats_reject_poisoned_samples() {
+        let st = probe_stats(&[Some(f64::NAN), Some(-1.0), Some(f64::INFINITY), Some(100.0)]);
+        assert_eq!(st.received, 1);
+        assert_eq!(st.mean_rtt_ms, Some(100.0));
+        assert_eq!(st.packet_loss_pct, 75.0);
+        assert!(st.jitter_ms.is_none());
+    }
+    #[test]
+    fn classification_extremes_do_not_panic() {
+        let s = HandshakeSignals {
+            tcp_ok: true,
+            clock_skew_secs: i64::MIN,
+            ..Default::default()
+        };
+        assert_eq!(classify_handshake(&s), Some(FailureMode::ClockSkew));
+        let s = HandshakeSignals {
+            tcp_ok: true,
+            throughput_collapsed: true,
+            ..Default::default()
+        };
+        assert_eq!(classify_handshake(&s), Some(FailureMode::Throttling));
+        let s = HandshakeSignals {
+            tcp_ok: true,
+            dns_answers_reserved: true,
+            rst_after_client_hello: true,
+            ..Default::default()
+        };
+        assert_eq!(classify_handshake(&s), Some(FailureMode::DnsPoisoning));
     }
 }

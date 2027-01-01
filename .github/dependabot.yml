@@ -27,7 +27,7 @@ updates:
           - patch
 
   # src-tauri is excluded from the root workspace and has its own
-  # Cargo.toml (its Cargo.lock is generated at build time for now).
+  # Cargo.toml and its own committed Cargo.lock.
   - package-ecosystem: cargo
     directory: /apps/aegistor/src-tauri
     schedule:
