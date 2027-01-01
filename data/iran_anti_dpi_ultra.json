@@ -247,14 +247,13 @@
     "ech": "prefer when the front supports it (Cloudflare / Fastly)",
     "rotation_24h": [
       {
-        "fragment_bytes": 5,
+        "fragment_bytes": 100,
         "padding_jitter_ms": [
           2,
           60
         ],
         "record_split": [
-          100,
-          20
+          3
         ],
         "utc_hour_offset": 0,
         "utls": "HelloRandomizedALPN"
@@ -275,19 +274,6 @@
         "fragment_bytes": 100,
         "padding_jitter_ms": [
           2,
-          40
-        ],
-        "record_split": [
-          1,
-          5
-        ],
-        "utc_hour_offset": 3,
-        "utls": "HelloFirefox_Auto"
-      },
-      {
-        "fragment_bytes": 40,
-        "padding_jitter_ms": [
-          5,
           40
         ],
         "record_split": [
@@ -335,31 +321,7 @@
         "utls": "HelloChrome_Auto"
       },
       {
-        "fragment_bytes": 2,
-        "padding_jitter_ms": [
-          2,
-          60
-        ],
-        "record_split": [
-          3
-        ],
-        "utc_hour_offset": 5,
-        "utls": "HelloSafari_Auto"
-      },
-      {
-        "fragment_bytes": 2,
-        "padding_jitter_ms": [
-          5,
-          40
-        ],
-        "record_split": [
-          40
-        ],
-        "utc_hour_offset": 6,
-        "utls": "HelloRandomizedALPN"
-      },
-      {
-        "fragment_bytes": 2,
+        "fragment_bytes": 1,
         "padding_jitter_ms": [
           2,
           40
@@ -390,8 +352,8 @@
           40
         ],
         "record_split": [
-          1,
-          5
+          100,
+          20
         ],
         "utc_hour_offset": 8,
         "utls": "HelloFirefox_Auto"
@@ -456,8 +418,8 @@
           100,
           20
         ],
-        "utc_hour_offset": 17,
-        "utls": "HelloEdge_Auto"
+        "utc_hour_offset": 13,
+        "utls": "HelloSafari_Auto"
       },
       {
         "fragment_bytes": 5,
