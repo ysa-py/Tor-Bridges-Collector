@@ -42,7 +42,7 @@ fi
 # 2) Attempt cargo fix (compiler suggestions)
 FIX_CMD=(cargo fix --workspace --allow-dirty --allow-staged)
 # Check if cargo fix supports --clippy
-if cargo fix --help 2>&1 | grep -q -- '--clippy'; then
+if grep -q -- '--clippy' < <(cargo fix --help 2>&1); then
   FIX_CMD+=(--clippy)
   echo "[auto-fix] cargo fix supports --clippy; enabling clippy fixes"
 fi

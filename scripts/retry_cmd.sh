@@ -28,7 +28,7 @@ while true; do
   # Only retry on HTTP 502/503 or runner timeouts.
   # grep -qE checks stderr+stdout for transient patterns.
   transient=false
-  if echo "$output" | grep -qE '(502 Bad Gateway|503 Service Unavailable|curl:.*timed out|wget:.*timed out|gh:.*timeout|runner.*timeout)'; then
+  if grep -qE '(502 Bad Gateway|503 Service Unavailable|curl:.*timed out|wget:.*timed out|gh:.*timeout|runner.*timeout)' <<<"$output"; then
     transient=true
   fi
 

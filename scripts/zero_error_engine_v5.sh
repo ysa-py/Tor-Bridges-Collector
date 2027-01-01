@@ -238,7 +238,7 @@ fix_go_internal_packages() {
 
         # A same-module import must have a real local package. Do not mkdir or
         # create stubs here: missing source code is a CI-blocking failure.
-        if ! find "$dir" -maxdepth 1 -name "*.go" 2>/dev/null | grep -q .; then
+        if ! grep -q . < <(find "$dir" -maxdepth 1 -name "*.go" 2>/dev/null); then
             err "Missing Go package for import: ${imp}"
             err "  Expected at least one .go file in: ${dir}"
             err "  Action: implement the package or remove/update the import; placeholder stubs are not generated."

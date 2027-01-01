@@ -53,7 +53,7 @@ while IFS=$'\t' read -r pkg ver patched adv; do
     :
   fi
   audit_json
-  if findings | cut -f1,2 | grep -q "^${pkg}"$'\t'"${ver}$" && [ -n "$patched" ]; then
+  if grep -q "^${pkg}"$'\t'"${ver}$" < <(findings | cut -f1,2) && [ -n "$patched" ]; then
     # still present: pin to the patched release (and its exact-pin in manifests)
     while IFS= read -r toml; do
       sed -i -E "s/^(${pkg//-/[-_]}[[:space:]]*=[[:space:]]*\{?[[:space:]]*(version[[:space:]]*=[[:space:]]*)?\")=${ver}\"/\1=${patched}\"/" "$toml"

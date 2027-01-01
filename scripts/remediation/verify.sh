@@ -165,13 +165,13 @@ check "go_tester module path no longer a placeholder" check_go_tester_module_ren
 # 9. Silent-exception codemod is idempotent (re-running fixes 0 handlers)
 check_silent_exception_idempotent() {
     out="$(python3 scripts/remediation/fix_silent_exceptions.py 2>&1)"
-    echo "$out" | grep -q "Fixed 0 silent-exception handler(s) across 0 file(s)."
+    grep -q "Fixed 0 silent-exception handler(s) across 0 file(s)." <<<"$out"
 }
 check "Silent-exception fix is idempotent (re-run changes nothing)" check_silent_exception_idempotent
 
 # 10. No case-colliding duplicate checksum filenames
 check_no_checksum_case_collision() {
-    ! { ls | tr 'A-Z' 'a-z' | sort | uniq -d | grep -q 'checksums.sha256'; }
+    ! grep -q 'checksums.sha256' < <(ls | tr 'A-Z' 'a-z' | sort | uniq -d)
 }
 check "No case-colliding checksum filenames" check_no_checksum_case_collision
 
