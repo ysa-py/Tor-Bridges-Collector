@@ -25,4 +25,13 @@ regex = "=1.11.1"
 sha2 = "=0.10.9"
 # Workspace reqwest (rustls + blocking) is the HTTP transport; the router
 # itself depends only on the injectable Transport trait.
+# Mirror the root crate's arm-musl pattern: the hosted ARMv7-musl CI job is
+# a Rust type-check with no C cross-compiler, so TLS deps (rustls/ring) must
+# stay out of that graph. The blocking Client APIs used here are
+# TLS-agnostic, so the feature-less reqwest compiles identically; every
+# supported runtime target keeps the full rustls transport.
+[target.'cfg(not(all(target_arch = "arm", target_env = "musl")))'.dependencies]
 reqwest = { workspace = true }
+
+[target.'cfg(all(target_arch = "arm", target_env = "musl"))'.dependencies]
+reqwest = { version = "=0.12.22", default-features = false, features = ["json", "multipart", "blocking"] }
