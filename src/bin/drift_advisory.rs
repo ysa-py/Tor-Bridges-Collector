@@ -1316,11 +1316,20 @@ mod tests {
             );
         }
         // RFC 6761 .invalid never resolves; DNS-level unknown, never dialed.
+        // Wildcard-DNS sandboxes resolve it to a non-global fake-IP instead;
+        // the guard then reports no_global_address_resolved. Either way the
+        // target is never dialed, which is the invariant under test.
         let (verdict, attempted, reason) =
             verify_front_liveness("this-domain-definitely-does-not-exist.invalid");
         assert_eq!(verdict, FrontLiveness::Inconclusive);
         assert_eq!(attempted, 0);
-        assert_eq!(reason.as_deref(), Some("dns_resolution_failed"));
+        assert!(
+            matches!(
+                reason.as_deref(),
+                Some("dns_resolution_failed") | Some("no_global_address_resolved")
+            ),
+            "unexpected reason: {reason:?}"
+        );
     }
 
     // Regression (runs 38613981417 / 38670602651 / 38680880616 /

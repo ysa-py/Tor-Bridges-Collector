@@ -356,9 +356,9 @@ fn legacy_v3_state_is_migrated_so_fabricated_active_verdicts_are_not_trusted() {
 fn publishing_requires_fresh_live_verification_and_excludes_restricted() {
     let (mut e, d) = prod_engine("publish");
     let t0 = Utc::now() - TimeDelta::hours(30);
-    let fresh = cand("fresh", "vanilla", "198.51.100.1");
-    let stale = cand("stale", "vanilla", "198.51.101.1");
-    let bad = cand("bad", "vanilla", "198.51.102.1");
+    let fresh = cand("fresh", "vanilla", "45.33.32.10");
+    let stale = cand("stale", "vanilla", "45.33.32.11");
+    let bad = cand("bad", "vanilla", "45.33.32.12");
     for (c, base) in [(&stale, t0), (&fresh, Utc::now() - TimeDelta::hours(2))] {
         for i in 0..2 {
             e.ingest_multistage_probe(
@@ -386,9 +386,7 @@ fn publishing_requires_fresh_live_verification_and_excludes_restricted() {
     assert_eq!(doc["total"], 1, "stale verification must not be published");
     let txt = std::fs::read_to_string(d.join("verified_vanilla.txt")).unwrap();
     assert!(
-        txt.contains("198.51.100.1")
-            && !txt.contains("198.51.101.1")
-            && !txt.contains("198.51.102.1")
+        txt.contains("45.33.32.10") && !txt.contains("45.33.32.11") && !txt.contains("45.33.32.12")
     );
     assert_eq!(
         std::fs::read_to_string(d.join("verified_obfs4.txt")).unwrap(),
@@ -401,6 +399,37 @@ fn publishing_requires_fresh_live_verification_and_excludes_restricted() {
     assert!(b0["recent_probes"].as_array().unwrap().len() >= 2);
     assert_eq!(b0["last_tor_version"], "Tor version fake-0.0.1");
     assert!(js["vantage_note"].as_str().unwrap().contains("NOT proof"));
+}
+
+#[test]
+fn publishing_groups_by_line_transport_not_stored_label() {
+    // Regression: verified_snowflake.txt / verified_meek_lite.txt once
+    // contained webtunnel lines because publishing trusted the stored
+    // record label. The raw line is the only transport source.
+    let (mut e, d) = prod_engine("publish-mislabel");
+    let mut c = cand("mislabelled", "snowflake", "45.33.32.20");
+    c.raw_line = "webtunnel 45.33.32.20:443 \
+                  0123456789ABCDEF0123456789ABCDEF01234567 \
+                  url=https://example.com/path"
+        .to_string();
+    for i in 0..2 {
+        e.ingest_multistage_probe(
+            &proof_for(&c, true),
+            &healthy(),
+            Utc::now() - TimeDelta::minutes(120 - i * 40),
+        );
+    }
+    let doc = publish_verified(&e, &d, Utc::now(), TimeDelta::hours(12), 50).unwrap();
+    assert_eq!(doc["total"], 1);
+    assert_eq!(doc["counts"]["webtunnel"], 1);
+    assert_eq!(doc["counts"]["snowflake"], 0);
+    assert_eq!(doc["skipped_invalid"], 0);
+    let wt = std::fs::read_to_string(d.join("verified_webtunnel.txt")).unwrap();
+    assert!(wt.contains("webtunnel 45.33.32.20:443"), "{wt}");
+    assert_eq!(
+        std::fs::read_to_string(d.join("verified_snowflake.txt")).unwrap(),
+        ""
+    );
 }
 
 #[test]
@@ -939,14 +968,14 @@ mod hardening {
         // Establish ACTIVE first (two independent passes).
         for i in 0..2 {
             let t = t0 + TimeDelta::minutes(i * 40);
-            e.ingest_multistage_probe(&pass_proof("b2", "198.51.100.10", t), &canary, t);
+            e.ingest_multistage_probe(&pass_proof("b2", "45.33.32.100", t), &canary, t);
         }
         assert_eq!(e.state.bridges["b2"].state, BridgeLifecycleState::Active);
         // Two failures one minute apart (one transient blip) -> SUSPECT, not QUARANTINE.
         let tf = t0 + TimeDelta::hours(3);
         for i in 0..3 {
             let t = tf + TimeDelta::minutes(i);
-            let mut p = pass_proof("b2", "198.51.100.10", t);
+            let mut p = pass_proof("b2", "45.33.32.100", t);
             p.stage2.passed = false;
             p.stage2.bootstrap_percent = 10;
             p.stage3.passed = false;

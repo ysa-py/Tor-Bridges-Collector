@@ -1,0 +1,20 @@
+[package]
+name = "aegistor-core"
+version = "1.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "AegisTor on-device core: bridge parsing/healing, honest 4-stage verification types, offline local AI, anti-DPI profiles, signed bundle sync"
+
+[dependencies]
+serde = { workspace = true }
+# float_roundtrip: AI state serde must be bit-stable across save/load
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+sha2 = "=0.10.9"
+ed25519-dalek = "=2.2.0"
+zeroize = { version = "=1.8.2", features = ["derive"] }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

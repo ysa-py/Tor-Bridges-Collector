@@ -43,7 +43,7 @@ if [ -z "$(findings)" ]; then
 fi
 
 BACKUP="$(mktemp -d)"
-git ls-files -z '*Cargo.toml' 'Cargo.lock' | xargs -0 -I{} sh -c 'mkdir -p "$1/$(dirname "$2")" && cp "$2" "$1/$2"' _ "$BACKUP" {}
+git ls-files -z '*Cargo.toml' '*Cargo.lock' | xargs -0 -I{} sh -c 'mkdir -p "$1/$(dirname "$2")" && cp "$2" "$1/$2"' _ "$BACKUP" {}
 restore() { (cd "$BACKUP" && find . -type f -print0 | xargs -0 -I{} cp "{}" "$OLDPWD/{}"); }
 
 while IFS=$'\t' read -r pkg ver patched adv; do
@@ -53,7 +53,8 @@ while IFS=$'\t' read -r pkg ver patched adv; do
     :
   fi
   audit_json
-  if findings | cut -f1,2 | grep -q "^${pkg}"$'\t'"${ver}$" && [ -n "$patched" ]; then
+  # -qxF: pkg/ver are literal data, not regex (dots in versions).
+  if grep -qxF "${pkg}"$'\t'"${ver}" < <(findings | cut -f1,2) && [ -n "$patched" ]; then
     # still present: pin to the patched release (and its exact-pin in manifests)
     while IFS= read -r toml; do
       sed -i -E "s/^(${pkg//-/[-_]}[[:space:]]*=[[:space:]]*\{?[[:space:]]*(version[[:space:]]*=[[:space:]]*)?\")=${ver}\"/\1=${patched}\"/" "$toml"

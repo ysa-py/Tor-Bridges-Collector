@@ -1,0 +1,25 @@
+[package]
+name = "aegistor"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+
+[workspace]
+
+# Pinned: tauri 2.13+/tauri-build 2.8+ require rustc 1.92, above this
+# repo's pinned toolchain/MSRV 1.90. Bump together with rust-toolchain.toml.
+[build-dependencies]
+tauri-build = { version = "=2.7.6", features = [] }
+
+[dependencies]
+tauri = { version = "=2.12.7", features = [] }
+serde = { version = "1", features = ["derive"] }
+aegistor-core = { path = "../../../crates/aegistor-core" }
+
+[profile.release]
+opt-level = 3
+strip = true
+lto = true
+codegen-units = 1
+overflow-checks = true

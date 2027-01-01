@@ -35,13 +35,13 @@ validate_secret() {
   case "$format_check" in
     HTTPS_URL)
       if (( ${#trimmed} > 2048 )) || [[ "$trimmed" == *'?'* || "$trimmed" == *'#'* || "$trimmed" == *'@'* || "$trimmed" == *'"'* || "$trimmed" == *\\* || "$trimmed" == *$'\r'* || "$trimmed" == *$'\n'* || "$trimmed" == *[[:space:]]* || "$trimmed" == *[[:cntrl:]]* ]] || \
-         ! printf '%s' "$trimmed" | grep -qE '^https://[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?(\.[a-zA-Z]{2,})(/[^[:space:]?#@"]*)?/?$'; then
+         ! grep -qE '^https://[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?(\.[a-zA-Z]{2,})(/[^[:space:]?#@"]*)?/?$' <<<"$trimmed"; then
         echo "::warning::Secret '${name}' is not a valid safe HTTPS relay endpoint (URL redacted; user-info, queries, fragments, quotes, backslashes, and whitespace are disallowed)."
         return 1
       fi
       ;;
     CF_ACCOUNT_ID)
-      if ! printf '%s' "$trimmed" | grep -qE '^[a-f0-9]{32}$'; then
+      if ! grep -qE '^[a-f0-9]{32}$' <<<"$trimmed"; then
         echo "::warning::Secret '${name}' is not a valid Cloudflare Account ID (value redacted)."
         return 1
       fi

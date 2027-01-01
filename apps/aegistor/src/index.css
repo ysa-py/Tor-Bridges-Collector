@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* color-scheme follows the resolved theme class (set pre-paint by
+   public/theme-init.js, then kept in sync by App), so native controls and
+   scrollbars never flash the opposite scheme. */
+:root { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+
+html, body { overflow-x: clip; }
+body {
+  font-family: system-ui, "Segoe UI", Tahoma, sans-serif;
+  background-color: #f8fafc; /* slate-50, matches App shell + theme-init */
+  color: #0f172a;
+}
+.dark body {
+  background-color: #020617; /* slate-950 */
+  color: #f1f5f9;
+}
+
+/* Visible keyboard focus everywhere (WCAG 2.4.7); emerald-700/400 both
+   exceed 3:1 against the light/dark shells. */
+:focus-visible {
+  outline: 2px solid #047857;
+  outline-offset: 2px;
+}
+.dark :focus-visible { outline-color: #34d399; }
+
+button:disabled { cursor: not-allowed; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

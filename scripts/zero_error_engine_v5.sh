@@ -77,8 +77,11 @@ fix_gitignore() {
     # Remove already-tracked bytecode / cache from git index (not from disk)
     if git rev-parse --git-dir >/dev/null 2>&1; then
         local before
+        # grep -c always prints the count (even 0); a `|| echo 0` fallback
+        # would append a second line and break the -gt test below.
         before=$(git ls-files --cached 2>/dev/null \
-                 | grep -cE '(__pycache__|\.pyc$|\.pyo$)' 2>/dev/null || echo 0)
+                 | grep -cE '(__pycache__|\.pyc$|\.pyo$)' 2>/dev/null || true)
+        before=${before:-0}
         if [ "$before" -gt 0 ]; then
             git rm -r --cached --quiet --ignore-unmatch \
                 "__pycache__" \
@@ -103,7 +106,9 @@ fix_python_future_imports() {
         grep -q "^from __future__" "$f" 2>/dev/null || continue
 
         local first_future
-        first_future=$(grep -n "^from __future__" "$f" | head -1 | cut -d: -f1)
+        # awk exits after the first match without a head/SIGPIPE race
+        # (SC2337 class) under `set -o pipefail`.
+        first_future=$(awk '/^from __future__/ { print NR; exit }' "$f")
 
         local magic=0 l1 l2
         l1=$(sed -n '1p' "$f" 2>/dev/null || true)
@@ -238,7 +243,7 @@ fix_go_internal_packages() {
 
         # A same-module import must have a real local package. Do not mkdir or
         # create stubs here: missing source code is a CI-blocking failure.
-        if ! find "$dir" -maxdepth 1 -name "*.go" 2>/dev/null | grep -q .; then
+        if ! grep -q . < <(find "$dir" -maxdepth 1 -name "*.go" 2>/dev/null); then
             err "Missing Go package for import: ${imp}"
             err "  Expected at least one .go file in: ${dir}"
             err "  Action: implement the package or remove/update the import; placeholder stubs are not generated."

@@ -486,8 +486,18 @@ pub fn publish_verified(
     for t in PUBLISHED_TRANSPORTS {
         by_transport.insert(t.to_string(), Vec::new());
     }
+    // Root-cause fix (AegisTor audit): the stored `r.transport` can disagree
+    // with the raw line (verified_snowflake.txt / verified_meek_lite.txt
+    // contained webtunnel lines). The line itself is the only trustworthy
+    // transport source; invalid lines are never published as verified.
+    let mut skipped_invalid = 0usize;
     for r in &fresh {
-        by_transport.entry(r.transport.clone()).or_default().push(r);
+        match line_transport(&r.raw_line) {
+            Some(transport) => {
+                by_transport.entry(transport).or_default().push(r);
+            }
+            None => skipped_invalid += 1,
+        }
     }
     let mut all_lines = Vec::new();
     let mut detail = Vec::new();
@@ -501,7 +511,7 @@ pub fn publish_verified(
             all_lines.push(line.clone());
             detail.push(json!({
                 "line": line,
-                "transport": r.transport,
+                "transport": transport,
                 "state": r.state.as_str(),
                 "score": r.latest_score,
                 "confidence_lower_bound": r.confidence_lower_bound,
@@ -532,6 +542,7 @@ pub fn publish_verified(
         "vantage_note": "Verified from a GitHub Actions runner (datacenter) with a real Tor client. This is NOT proof of reachability from any censored ISP (e.g. Iran).",
         "counts": counts,
         "total": all_lines.len(),
+        "skipped_invalid": skipped_invalid,
         "bridges": detail,
     });
     write_atomic(
@@ -542,4 +553,36 @@ pub fn publish_verified(
         ),
     )?;
     Ok(doc)
+}
+
+/// Transport derived from the bridge line itself, never from a stored
+/// record field or a filename (audit root cause: verified_snowflake.txt /
+/// verified_meek_lite.txt contained webtunnel lines). `None` = invalid
+/// line, which must never be published as verified.
+fn line_transport(raw_line: &str) -> Option<String> {
+    validate_bridge_line(strip_bridge_prefix(raw_line))
+        .ok()
+        .map(|parsed| parsed.transport)
+}
+
+#[cfg(test)]
+mod tests_line_transport {
+    use super::line_transport;
+
+    #[test]
+    fn transport_comes_from_line_not_filename() {
+        // A webtunnel line mis-filed as snowflake must group as webtunnel.
+        let line = "webtunnel [2001:db8::1]:443 0123456789ABCDEF0123456789ABCDEF01234567 url=https://example.com/path";
+        assert_eq!(line_transport(line).as_deref(), Some("webtunnel"));
+        assert_eq!(
+            line_transport(&format!("Bridge {line}")).as_deref(),
+            Some("webtunnel")
+        );
+    }
+
+    #[test]
+    fn invalid_line_is_never_published() {
+        assert_eq!(line_transport("not a bridge line at all"), None);
+        assert_eq!(line_transport(""), None);
+    }
 }

@@ -1,8 +1,118 @@
 version: 2
-# github-actions only: runner images are pinned to ubuntu-26.04, not *-latest.
+# Weekly, grouped dependency updates for AegisTor and the collector.
+# Dependabot only opens PRs here: there is intentionally NO auto-merge
+# configuration, so every update is reviewed and CI-gated by a human.
+# Note: the root Cargo workspace pins many crates with exact "=x.y.z"
+# versions; Dependabot PRs will propose changing those pins, which needs
+# the same care as a manual pin change (see the comments in Cargo.toml).
+# Formatting follows the repo .yamllint config (indent-sequences: false),
+# which the ci-verify workflows-yaml job enforces on this file.
+# github-actions: runner images in existing workflows are pinned
+# (e.g. ubuntu-26.04), not *-latest; action version bumps must not
+# silently change that.
 updates:
+- package-ecosystem: cargo
+  directory: /
+  schedule:
+    interval: weekly
+    day: monday
+  open-pull-requests-limit: 5
+  labels:
+  - dependencies
+  - rust
+  commit-message:
+    prefix: "chore(deps)"
+  groups:
+    cargo-minor-patch:
+      update-types:
+      - minor
+      - patch
+
+# src-tauri is excluded from the root workspace and has its own
+# Cargo.toml and its own committed Cargo.lock.
+- package-ecosystem: cargo
+  directory: /apps/aegistor/src-tauri
+  schedule:
+    interval: weekly
+    day: monday
+  open-pull-requests-limit: 5
+  labels:
+  - dependencies
+  - rust
+  - tauri
+  commit-message:
+    prefix: "chore(deps)"
+  groups:
+    tauri-cargo-minor-patch:
+      update-types:
+      - minor
+      - patch
+
+- package-ecosystem: npm
+  directory: /apps/aegistor
+  schedule:
+    interval: weekly
+    day: monday
+  open-pull-requests-limit: 5
+  labels:
+  - dependencies
+  - frontend
+  commit-message:
+    prefix: "chore(deps)"
+  groups:
+    npm-minor-patch:
+      update-types:
+      - minor
+      - patch
+
+- package-ecosystem: gomod
+  directory: /go_tester
+  schedule:
+    interval: weekly
+    day: monday
+  open-pull-requests-limit: 5
+  labels:
+  - dependencies
+  - go
+  commit-message:
+    prefix: "chore(deps)"
+  groups:
+    gomod-minor-patch:
+      update-types:
+      - minor
+      - patch
+
+# Root Go module (joined with go_tester via go.work).
+- package-ecosystem: gomod
+  directory: /
+  schedule:
+    interval: weekly
+    day: monday
+  open-pull-requests-limit: 5
+  labels:
+  - dependencies
+  - go
+  commit-message:
+    prefix: "chore(deps)"
+  groups:
+    gomod-root-minor-patch:
+      update-types:
+      - minor
+      - patch
+
 - package-ecosystem: github-actions
   directory: /
   schedule:
     interval: weekly
+    day: monday
   open-pull-requests-limit: 5
+  labels:
+  - dependencies
+  - github-actions
+  commit-message:
+    prefix: "chore(deps)"
+  groups:
+    actions-minor-patch:
+      update-types:
+      - minor
+      - patch

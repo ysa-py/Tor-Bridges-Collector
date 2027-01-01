@@ -13,6 +13,9 @@ set -euo pipefail
 
 MAX_ATTEMPTS="${RETRY_MAX_ATTEMPTS:-3}"
 BACKOFF_CAP_SECS="${RETRY_BACKOFF_CAP_SECS:-60}"
+case "$MAX_ATTEMPTS" in *[!0-9]*|'') MAX_ATTEMPTS=3 ;; esac
+case "$BACKOFF_CAP_SECS" in *[!0-9]*|'') BACKOFF_CAP_SECS=60 ;; esac
+[ "$MAX_ATTEMPTS" -ge 1 ] || MAX_ATTEMPTS=1
 
 attempt=1
 while true; do
@@ -28,7 +31,7 @@ while true; do
   # Only retry on HTTP 502/503 or runner timeouts.
   # grep -qE checks stderr+stdout for transient patterns.
   transient=false
-  if echo "$output" | grep -qE '(502 Bad Gateway|503 Service Unavailable|curl:.*timed out|wget:.*timed out|gh:.*timeout|runner.*timeout)'; then
+  if grep -qE '(502 Bad Gateway|503 Service Unavailable|curl:.*timed out|wget:.*timed out|gh:.*timeout|runner.*timeout)' <<<"$output"; then
     transient=true
   fi
 

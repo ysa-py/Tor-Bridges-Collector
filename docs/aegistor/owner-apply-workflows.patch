@@ -1,0 +1,840 @@
+diff --git a/.github/workflows/build-release.yml b/.github/workflows/build-release.yml
+new file mode 100644
+index 0000000..f81b1f5
+--- /dev/null
++++ b/.github/workflows/build-release.yml
+@@ -0,0 +1,541 @@
++name: AegisTor Build & Release
++
++# Builds the Tauri v2 app in apps/aegistor for Windows, Linux and Android.
++# Publishing happens ONLY from a v*.*.* tag push, or from a manual dispatch
++# with publish=true. This workflow never pushes to main and never touches
++# the hourly collector (bridge/) jobs.
++#
++# Optional secrets (all absent-safe; absence is labelled, never faked):
++#   ANDROID_KEYSTORE_BASE64    base64 of the release .jks/.keystore
++#   ANDROID_KEYSTORE_PASSWORD  keystore password
++#   ANDROID_KEY_ALIAS          signing key alias
++#   ANDROID_KEY_PASSWORD       signing key password
++#   TAURI_SIGNING_PRIVATE_KEY  Tauri updater signing key
++#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password, if any
++# Without the Android secrets the APK/AAB are published with explicit
++# "-unsigned" names. Without the Tauri key no updater artifacts are
++# produced (tauri.conf.json also still has updater.active=false and a
++# placeholder pubkey; enabling the updater is an owner config change).
++
++"on":
++  push:
++    tags:
++      - "v*.*.*"
++  workflow_dispatch:
++    inputs:
++      publish:
++        description: "Publish a GitHub Release from this manual run (otherwise artifacts only + draft release)"
++        type: boolean
++        default: false
++      prerelease:
++        description: "Mark the release as a prerelease"
++        type: boolean
++        default: false
++
++# Least privilege by default; only the publish job below widens this.
++permissions:
++  contents: read
++
++concurrency:
++  group: aegistor-release-${{ github.ref }}
++  cancel-in-progress: false
++
++env:
++  CARGO_TERM_COLOR: always
++  # TAURI_SIGNING_* secrets are scoped to the build-desktop job only
++  # (least privilege: Android/publish jobs never see the updater key).
++
++jobs:
++  # ---------------------------------------------------------------------------
++  # Desktop: Windows (.msi + NSIS .exe + portable .exe) and
++  # Linux (.AppImage + .deb), built with the Tauri CLI directly so artifact
++  # collection, checksums and provenance stay under this workflow's control
++  # (tauri-apps/tauri-action@v0 would also work, but it wants to own the
++  # release; here only the publish job may write to Releases).
++  # ---------------------------------------------------------------------------
++  build-desktop:
++    name: Desktop (${{ matrix.label }})
++    runs-on: ${{ matrix.os }}
++    timeout-minutes: 90
++    # TAURI_SIGNING_* secrets are scoped to the two steps that need them
++    # (report + build), never to npm ci / icon generation.
++    strategy:
++      fail-fast: false
++      matrix:
++        include:
++          - os: windows-2022
++            label: windows
++            bundles: msi,nsis
++          - os: ubuntu-24.04
++            label: linux
++            bundles: appimage,deb
++    steps:
++      - uses: actions/checkout@v4
++
++      - name: Install Linux system dependencies (Tauri v2 / WebKitGTK 4.1)
++        if: runner.os == 'Linux'
++        run: |
++          sudo apt-get update
++          # Spec package list. libappindicator3-dev is not present on every
++          # Ubuntu 24.04 image; fall back to the ayatana variant Tauri v2
++          # documents for 24.04, with a visible warning (never silent).
++          if ! sudo apt-get install -y \
++              libwebkit2gtk-4.1-dev \
++              libappindicator3-dev \
++              librsvg2-dev \
++              patchelf \
++              libssl-dev \
++              libxdo-dev \
++              file \
++              build-essential; then
++            echo "::warning::libappindicator3-dev unavailable on this image; retrying with libayatana-appindicator3-dev"
++            sudo apt-get install -y \
++              libwebkit2gtk-4.1-dev \
++              libayatana-appindicator3-dev \
++              librsvg2-dev \
++              patchelf \
++              libssl-dev \
++              libxdo-dev \
++              file \
++              build-essential
++          fi
++
++      - uses: actions/setup-node@v4
++        with:
++          node-version: "22"
++          cache: npm
++          cache-dependency-path: apps/aegistor/package-lock.json
++
++      - uses: dtolnay/rust-toolchain@stable
++        with:
++          toolchain: "1.90.0"
++
++      - uses: Swatinem/rust-cache@v2
++        with:
++          workspaces: apps/aegistor/src-tauri -> target
++          key: desktop-${{ matrix.label }}
++
++      - name: Report updater signing state (honest labelling)
++        shell: bash
++        env:
++          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
++        run: |
++          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
++            echo "Tauri updater signing key present; updater artifacts will be collected if the bundler emits them."
++          else
++            echo "::warning::TAURI_SIGNING_PRIVATE_KEY secret absent: updater artifacts disabled for this build."
++          fi
++
++      - name: Install frontend dependencies
++        working-directory: apps/aegistor
++        run: npm ci
++
++      - name: Generate bundle icons from committed SVG source
++        working-directory: apps/aegistor
++        run: npx tauri icon src-tauri/icons/icon.svg --output src-tauri/icons
++
++      - name: Build Tauri bundles (${{ matrix.bundles }})
++        working-directory: apps/aegistor
++        env:
++          # Empty string when the secret is absent; the report step above
++          # labels that honestly instead of faking updater artifacts.
++          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
++          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
++        run: npx tauri build --bundles ${{ matrix.bundles }}
++
++      - name: Collect desktop artifacts
++        shell: bash
++        run: |
++          set -euo pipefail
++          mkdir -p dist-artifacts
++          bundle_dir="apps/aegistor/src-tauri/target/release/bundle"
++          find "$bundle_dir" -type f \( \
++              -name '*.msi' -o -name '*-setup.exe' -o \
++              -name '*.AppImage' -o -name '*.deb' -o \
++              -name '*.sig' -o -name '*.tar.gz' \
++            \) -exec cp -v {} dist-artifacts/ \;
++          if [ "${{ matrix.label }}" = "windows" ]; then
++            # Portable build: the bare executable. It still needs the
++            # Microsoft Edge WebView2 runtime on the target machine; it is
++            # "portable" only in the no-installer sense, and is named so.
++            exe="apps/aegistor/src-tauri/target/release/aegistor.exe"
++            test -f "$exe"
++            cp -v "$exe" "dist-artifacts/AegisTor-portable.exe"
++          fi
++          ls -la dist-artifacts
++          # Smoke check: every expected family for this OS must exist and
++          # be non-zero-byte; a missing bundle type fails the build here,
++          # not as a warning at publish time.
++          if [ "${{ matrix.label }}" = "windows" ]; then
++            required='*.msi *-setup.exe AegisTor-portable.exe'
++          else
++            required='*.AppImage *.deb'
++          fi
++          for pattern in $required; do
++            if ! compgen -G "dist-artifacts/$pattern" > /dev/null; then
++              echo "::error::Missing required desktop artifact: $pattern"
++              exit 1
++            fi
++          done
++          test -n "$(find dist-artifacts -type f -print -quit)"
++          if [ -n "$(find dist-artifacts -type f -size 0 -print -quit)" ]; then
++            echo "::error::Zero-byte artifact produced"
++            exit 1
++          fi
++
++      - uses: actions/upload-artifact@v4
++        with:
++          name: aegistor-${{ matrix.label }}
++          path: dist-artifacts/
++          if-no-files-found: error
++          retention-days: 30
++
++  # ---------------------------------------------------------------------------
++  # Android: universal + per-ABI APKs and an AAB.
++  # Per-ABI APKs come from one `--split-per-abi` build restricted to the
++  # two shipped Rust targets (aarch64, armv7); the universal APK + AAB
++  # come from a second build with the same explicit target list. The
++  # target list must stay explicit: with no --target the CLI defaults to
++  # aarch64+armv7+i686+x86_64, and the i686/x86_64 Rust targets are not
++  # installed. Each build's outputs are staged immediately, because the
++  # next Gradle build may overwrite the previous outputs directory.
++  # No committed gen/android exists yet, so `tauri android
++  # init` generates it in CI; committing gen/ later is an owner decision
++  # (it would allow a committed gradle `splits { abi { ... } }` config
++  # instead of per-target builds).
++  # Signing: the release APK/AAB come out unsigned; if the ANDROID_KEYSTORE_*
++  # secrets are present they are signed here (zipalign + apksigner for APK,
++  # jarsigner for AAB) and named "-signed", otherwise "-unsigned".
++  # UNVERIFIED until the first real run on GitHub-hosted runners.
++  # ---------------------------------------------------------------------------
++  build-android:
++    name: Android (APK + AAB)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 120
++    # ANDROID_KEYSTORE_* secrets are scoped to the collect/sign step only,
++    # never to npm ci / Gradle / tauri build steps.
++    steps:
++      - uses: actions/checkout@v4
++
++      - uses: actions/setup-java@v4
++        with:
++          distribution: temurin
++          java-version: "17"
++
++      - name: Set up Android SDK
++        uses: android-actions/setup-android@v3
++
++      - name: Install Android SDK packages and NDK
++        run: |
++          # setup-android exports ANDROID_HOME; the runner image also sets
++          # ANDROID_SDK_ROOT. Normalise so later steps can rely on one name.
++          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
++          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
++          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
++          yes | sdkmanager --licenses >/dev/null || true
++          # 34 is what the Tauri v2 template pins; 35 is installed too so
++          # a template compileSdk bump does not break the first release.
++          sdkmanager \
++            "platform-tools" \
++            "platforms;android-34" \
++            "platforms;android-35" \
++            "build-tools;34.0.0" \
++            "build-tools;35.0.0" \
++            "ndk;26.1.10909125"
++          echo "NDK_HOME=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> "$GITHUB_ENV"
++          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> "$GITHUB_ENV"
++
++      - uses: actions/setup-node@v4
++        with:
++          node-version: "22"
++          cache: npm
++          cache-dependency-path: apps/aegistor/package-lock.json
++
++      - uses: dtolnay/rust-toolchain@stable
++        with:
++          toolchain: "1.90.0"
++          targets: aarch64-linux-android,armv7-linux-androideabi
++
++      - uses: Swatinem/rust-cache@v2
++        with:
++          workspaces: apps/aegistor/src-tauri -> target
++          key: android
++
++      - name: Install frontend dependencies
++        working-directory: apps/aegistor
++        run: npm ci
++
++      - name: Generate bundle icons from committed SVG source
++        working-directory: apps/aegistor
++        run: npx tauri icon src-tauri/icons/icon.svg --output src-tauri/icons
++
++      - name: Initialise Android project (gen/android is not committed yet)
++        working-directory: apps/aegistor
++        run: |
++          if [ ! -d src-tauri/gen/android ]; then
++            # Rust android targets are preinstalled above; do not let
++            # init rustup-install the i686/x86_64 targets we never ship.
++            npx tauri android init --ci --skip-targets-install
++          else
++            echo "src-tauri/gen/android already present; skipping init"
++          fi
++
++      - name: Cache Gradle (after init, so hashFiles sees gen/android)
++        uses: actions/cache@v4
++        with:
++          path: |
++            ~/.gradle/caches
++            ~/.gradle/wrapper
++          key: gradle-${{ runner.os }}-${{ hashFiles('apps/aegistor/src-tauri/gen/android/**/*.gradle*', 'apps/aegistor/src-tauri/gen/android/gradle/wrapper/gradle-wrapper.properties') }}
++          restore-keys: |
++            gradle-${{ runner.os }}-
++
++      - name: Build Android APKs (per-ABI + universal) and AAB
++        working-directory: apps/aegistor
++        run: |
++          set -euo pipefail
++          outputs="src-tauri/gen/android/app/build/outputs"
++          staging="$RUNNER_TEMP/android-staging"
++          mkdir -p "$staging"
++
++          # 1) Per-ABI split APKs (arm64-v8a + armeabi-v7a only).
++          npx tauri android build --apk --split-per-abi --target aarch64 armv7
++          echo "Split-build outputs:"
++          find "$outputs" -type f -name '*.apk' | sort
++          while IFS= read -r apk; do
++            abi="$(echo "$apk" | sed -n 's#.*/apk/\([^/]*\)/release/.*#\1#p')"
++            if [ -z "$abi" ] || [ "$abi" = "universal" ]; then
++              echo "::error::Split build produced a non-ABI APK path: $apk"
++              exit 1
++            fi
++            cp -v "$apk" "$staging/AegisTor-${abi}.apk"
++          done < <(find "$outputs" -type f -name '*.apk' | sort)
++          for abi in arm64-v8a armeabi-v7a; do
++            test -s "$staging/AegisTor-${abi}.apk"
++          done
++
++          # 2) Universal APK + AAB containing exactly the same two ABIs.
++          npx tauri android build --apk --aab --target aarch64 armv7
++          echo "Universal-build outputs:"
++          find "$outputs" -type f \( -name '*.apk' -o -name '*.aab' \) | sort
++          universal_apk="$(find "$outputs" -type f -path '*/apk/universal/*' -name '*.apk' | sort | head -n 1)"
++          if [ -z "$universal_apk" ]; then
++            echo "::error::Universal APK not found under $outputs (see listing above)"
++            exit 1
++          fi
++          cp -v "$universal_apk" "$staging/AegisTor-universal.apk"
++          aab="$(find "$outputs" -type f -name '*.aab' | sort | head -n 1)"
++          if [ -z "$aab" ]; then
++            echo "::error::AAB not found under $outputs (see listing above)"
++            exit 1
++          fi
++          cp -v "$aab" "$staging/AegisTor.aab"
++          ls -la "$staging"
++
++      - name: Collect, label and (if secrets present) sign Android artifacts
++        env:
++          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
++          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
++          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
++          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
++        run: |
++          set -euo pipefail
++          mkdir -p dist-artifacts
++          staging="$RUNNER_TEMP/android-staging"
++          ls -la "$staging"
++
++          sign_apk() {
++            # $1 = unsigned apk, $2 = destination signed apk.
++            # Passwords go through env: so they never appear in argv.
++            local aligned
++            aligned="$(mktemp --suffix=.apk)"
++            "$ANDROID_SDK_ROOT/build-tools/34.0.0/zipalign" -f -p 4 "$1" "$aligned"
++            "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" sign \
++              --ks "$KEYSTORE_PATH" \
++              --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
++              --ks-key-alias "$ANDROID_KEY_ALIAS" \
++              --key-pass env:ANDROID_KEY_PASSWORD \
++              --out "$2" "$aligned"
++            "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --verbose "$2"
++            rm -f "$aligned"
++          }
++
++          # All-or-none: a partial secret set is a misconfiguration and
++          # must fail loudly, never silently publish unsigned artifacts
++          # the owner believes are signed.
++          signed=0
++          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] \
++             && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
++            signed=1
++            KEYSTORE_PATH="$RUNNER_TEMP/aegistor-release.jks"
++            # Remove the decoded keystore even if signing fails midway.
++            trap 'rm -f "$RUNNER_TEMP/aegistor-release.jks"' EXIT
++            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
++            chmod 600 "$KEYSTORE_PATH"
++            export KEYSTORE_PATH
++            echo "Android signing secrets present: artifacts will be signed and named -signed."
++          elif [ -n "$ANDROID_KEYSTORE_BASE64$ANDROID_KEYSTORE_PASSWORD$ANDROID_KEY_ALIAS$ANDROID_KEY_PASSWORD" ]; then
++            echo "::error::Partial ANDROID_KEYSTORE_* secrets: set all four (BASE64, PASSWORD, ALIAS, KEY_PASSWORD) or none."
++            exit 1
++          else
++            echo "::warning::ANDROID_KEYSTORE_* secrets absent: Android artifacts are UNSIGNED and named -unsigned. They cannot be installed over a signed build or published to Play."
++          fi
++
++          for artifact in "$staging"/*.apk "$staging"/*.aab; do
++            base="$(basename "$artifact")"
++            stem="${base%.*}"
++            ext="${base##*.}"
++            if [ "$signed" = "1" ]; then
++              dest="dist-artifacts/${stem}-signed.${ext}"
++            else
++              dest="dist-artifacts/${stem}-unsigned.${ext}"
++            fi
++            if [ "$ext" = "apk" ] && [ "$signed" = "1" ]; then
++              sign_apk "$artifact" "$dest"
++            elif [ "$ext" = "aab" ] && [ "$signed" = "1" ]; then
++              cp -v "$artifact" "$dest"
++              jarsigner -keystore "$KEYSTORE_PATH" \
++                -storepass:env ANDROID_KEYSTORE_PASSWORD \
++                -keypass:env ANDROID_KEY_PASSWORD \
++                "$dest" "$ANDROID_KEY_ALIAS"
++              jarsigner -verify "$dest"
++            else
++              cp -v "$artifact" "$dest"
++            fi
++          done
++
++          ls -la dist-artifacts
++          # Required: per-ABI + universal APKs and one AAB, none zero-byte.
++          for pattern in 'AegisTor-arm64-v8a-*.apk' 'AegisTor-armeabi-v7a-*.apk' \
++                         'AegisTor-universal-*.apk' 'AegisTor-*.aab'; do
++            if ! compgen -G "dist-artifacts/$pattern" > /dev/null; then
++              echo "::error::Missing required Android artifact: $pattern"
++              exit 1
++            fi
++          done
++          if [ -n "$(find dist-artifacts -type f -size 0 -print -quit)" ]; then
++            echo "::error::Zero-byte Android artifact produced"
++            exit 1
++          fi
++
++      - uses: actions/upload-artifact@v4
++        with:
++          name: aegistor-android
++          path: dist-artifacts/
++          if-no-files-found: error
++          retention-days: 30
++
++  # ---------------------------------------------------------------------------
++  # Publish: the ONLY job with write permissions. Generates SHA256SUMS.txt
++  # and a CycloneDX SBOM, smoke-checks every artifact, attests build
++  # provenance, and creates/updates the GitHub Release. A tag push always
++  # publishes; a manual dispatch publishes only with publish=true and
++  # otherwise leaves a draft release for inspection.
++  # ---------------------------------------------------------------------------
++  publish:
++    name: Publish release (checksums + SBOM + provenance)
++    needs: [build-desktop, build-android]
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    permissions:
++      contents: write
++      id-token: write
++      attestations: write
++    steps:
++      - uses: actions/checkout@v4
++
++      - name: Download all build artifacts
++        uses: actions/download-artifact@v4
++        with:
++          path: downloaded
++          merge-multiple: true
++
++      - name: Assemble release assets and smoke-check them
++        run: |
++          set -euo pipefail
++          mkdir -p release-assets
++          find downloaded -type f -exec cp -v {} release-assets/ \;
++          ls -la release-assets
++          test -n "$(find release-assets -type f -print -quit)"
++          if [ -n "$(find release-assets -type f -size 0 -print -quit)" ]; then
++            echo "::error::Zero-byte release asset"
++            exit 1
++          fi
++          # Expected asset families are required: the build jobs already
++          # assert them, so a gap here means artifact transfer lost files
++          # and publishing must stop, not warn-and-ship.
++          for pattern in '*.msi' '*-setup.exe' 'AegisTor-portable.exe' \
++                         '*.AppImage' '*.deb' \
++                         'AegisTor-arm64-v8a-*.apk' 'AegisTor-armeabi-v7a-*.apk' \
++                         'AegisTor-universal-*.apk' 'AegisTor-*.aab'; do
++            if ! compgen -G "release-assets/$pattern" > /dev/null; then
++              echo "::error::Missing required release asset matching $pattern"
++              exit 1
++            fi
++          done
++          # Smoke: every asset must be a recognised non-empty file type.
++          file release-assets/*
++
++      - name: Generate CycloneDX SBOM (syft)
++        uses: anchore/sbom-action@v0
++        with:
++          path: .
++          format: cyclonedx-json
++          output-file: release-assets/sbom.cdx.json
++          upload-artifact: false
++          upload-release-assets: false
++
++      - name: Generate and verify SHA256SUMS.txt
++        working-directory: release-assets
++        run: |
++          set -euo pipefail
++          # Checksum every asset except the checksum file itself.
++          find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\0' \
++            | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt
++          cat SHA256SUMS.txt
++          sha256sum --check SHA256SUMS.txt
++
++      - name: Attest build provenance
++        uses: actions/attest-build-provenance@v2
++        with:
++          subject-path: "release-assets/*"
++
++      - name: Write honest release notes
++        run: |
++          set -euo pipefail
++          {
++            echo "## AegisTor ${{ github.ref_name }}"
++            echo
++            echo "Built by GitHub Actions from commit ${{ github.sha }}."
++            echo "Verify downloads against \`SHA256SUMS.txt\`; \`sbom.cdx.json\` is the CycloneDX SBOM."
++            echo "Build provenance is attested (actions/attest-build-provenance)."
++            echo
++            if compgen -G "release-assets/*-unsigned.apk" > /dev/null; then
++              echo "> ⚠️ **Android artifacts are UNSIGNED** (no ANDROID_KEYSTORE_* secrets were configured for this build). They are labelled \`-unsigned\` and must not be treated as a signed release."
++              echo
++            fi
++            if compgen -G "release-assets/*.sig" > /dev/null; then
++              echo "Tauri updater signature artifacts (\`.sig\`) are included."
++            else
++              echo "> ℹ️ No Tauri updater artifacts in this release: the updater signing key was absent and/or the updater is disabled in tauri.conf.json."
++            fi
++            echo
++            echo "Android: per-ABI APKs (arm64-v8a, armeabi-v7a), a universal APK and an AAB are included."
++            echo
++            echo "A bridge is labelled VERIFIED only with real Stage-4 data-transfer evidence; reachable is not verified."
++          } > release-notes.md
++          cat release-notes.md
++
++      - name: Publish GitHub Release
++        uses: softprops/action-gh-release@v2
++        with:
++          # Tag pushes publish under the tag; manual runs get a draft
++          # unless publish=true was explicitly chosen.
++          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('manual-{0}', github.run_number) }}
++          name: AegisTor ${{ github.ref_name }}
++          body_path: release-notes.md
++          draft: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
++          prerelease: ${{ (github.event_name == 'workflow_dispatch' && inputs.prerelease) || (github.ref_type == 'tag' && contains(github.ref_name, '-')) }}
++          fail_on_unmatched_files: true
++          files: |
++            release-assets/*
+diff --git a/.github/workflows/ci-verify.yml b/.github/workflows/ci-verify.yml
+new file mode 100644
+index 0000000..fb5ad08
+--- /dev/null
++++ b/.github/workflows/ci-verify.yml
+@@ -0,0 +1,287 @@
++name: AegisTor CI Verify
++
++# Path-filtered on purpose: the hourly collector bot commits only bridge/**
++# (and related data paths), so those commits must never trigger app CI, and
++# app changes must never disturb the collector fusion jobs. Do NOT remove
++# the paths: filters below, and do NOT add bridge/** to them.
++"on":
++  pull_request:
++    paths:
++      - "apps/aegistor/**"
++      - "crates/**"
++      - "src/**"
++      - "tests/**"
++      - "docs/aegistor/**"
++      - "Cargo.toml"
++      - "Cargo.lock"
++      - "rust-toolchain.toml"
++      - "go_tester/**"
++      - "go.mod"
++      - "go.work"
++      - "zig-scanner/**"
++      - "scripts/**"
++      - ".github/workflows/ci-verify.yml"
++      - ".github/workflows/build-release.yml"
++      - ".github/dependabot.yml"
++  push:
++    branches: ["feat/aegistor", "main"]
++    paths:
++      - "apps/aegistor/**"
++      - "crates/**"
++      - "src/**"
++      - "tests/**"
++      - "docs/aegistor/**"
++      - "Cargo.toml"
++      - "Cargo.lock"
++      - "rust-toolchain.toml"
++      - "go_tester/**"
++      - "go.mod"
++      - "go.work"
++      - "zig-scanner/**"
++      - "scripts/**"
++      - ".github/workflows/ci-verify.yml"
++      - ".github/workflows/build-release.yml"
++      - ".github/dependabot.yml"
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++concurrency:
++  group: aegistor-ci-${{ github.ref }}
++  cancel-in-progress: true
++
++env:
++  CARGO_TERM_COLOR: always
++
++jobs:
++  # ---------------------------------------------------------------------------
++  # Rust gates are all blocking. Workspace-wide fmt/clippy were verified
++  # green locally on this branch (cargo fmt --all -- --check exit 0;
++  # cargo clippy --workspace --all-targets -- -D warnings exit 0), so they
++  # are blocking gates, not debt reports.
++  # ---------------------------------------------------------------------------
++  rust-core:
++    name: Rust (fmt + clippy + aegistor-core tests)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 45
++    steps:
++      - uses: actions/checkout@v4
++      - uses: dtolnay/rust-toolchain@stable
++        with:
++          toolchain: "1.90.0"
++          components: rustfmt, clippy
++      - uses: Swatinem/rust-cache@v2
++        with:
++          # Root workspace plus the excluded src-tauri crate (own lockfile).
++          workspaces: |
++            . -> target
++            apps/aegistor/src-tauri -> target
++
++      - name: cargo fmt --check (aegistor-core, blocking)
++        run: cargo fmt -p aegistor-core -- --check
++
++      - name: cargo fmt --check (src-tauri, blocking; excluded from root workspace)
++        run: cargo fmt --manifest-path apps/aegistor/src-tauri/Cargo.toml -- --check
++
++      - name: cargo clippy -D warnings (aegistor-core, blocking)
++        run: cargo clippy -p aegistor-core --all-targets --locked -- -D warnings
++
++      - name: cargo test (aegistor-core, blocking)
++        run: cargo test -p aegistor-core --locked
++
++      - name: cargo fmt --all --check (workspace, blocking)
++        run: cargo fmt --all -- --check
++
++
++      - name: cargo clippy --workspace -D warnings (blocking)
++        run: cargo clippy --workspace --all-targets --locked -- -D warnings
++
++
++  # Full workspace test suite. Blocking, with a generous timeout: the
++  # collector workspace is large (686+ tests declared in the root Cargo.toml).
++  rust-workspace-test:
++    name: Rust (workspace tests)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 120
++    steps:
++      - uses: actions/checkout@v4
++      - uses: dtolnay/rust-toolchain@stable
++        with:
++          toolchain: "1.90.0"
++      - uses: Swatinem/rust-cache@v2
++        with:
++          workspaces: . -> target
++          key: workspace-test
++      - name: cargo test --workspace
++        run: cargo test --workspace --locked
++
++  # Dependency advisories: reported as explicit warnings, never masked and
++  # never silently green. A finding annotates the run and the step summary;
++  # it does not block the PR, because advisory DB updates can turn CI red
++  # without any code change in the PR. Triage findings promptly regardless.
++  # Note: there is no deny.toml in the repo yet, so cargo-deny runs with its
++  # default advisory configuration.
++  advisories:
++    name: Advisories (cargo-deny + cargo-audit, warning only)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    steps:
++      - uses: actions/checkout@v4
++      - uses: dtolnay/rust-toolchain@stable
++        with:
++          toolchain: "1.90.0"
++      - uses: Swatinem/rust-cache@v2
++        with:
++          workspaces: . -> target
++          key: advisories
++      - name: Install cargo-deny and cargo-audit
++        uses: taiki-e/install-action@v2
++        with:
++          tool: cargo-deny,cargo-audit
++
++      - name: cargo-deny check advisories (root workspace)
++        id: deny
++        continue-on-error: true
++        run: cargo deny check advisories
++
++      - name: cargo-audit (root workspace)
++        id: audit
++        continue-on-error: true
++        run: cargo audit
++
++      - name: cargo-audit (src-tauri lockfile, excluded from root workspace)
++        id: audit-tauri
++        continue-on-error: true
++        run: cargo audit --file apps/aegistor/src-tauri/Cargo.lock
++
++      - name: Annotate advisory findings (never silent)
++        if: steps.deny.outcome == 'failure' || steps.audit.outcome == 'failure' || steps.audit-tauri.outcome == 'failure'
++        run: |
++          echo "::warning::Dependency advisory findings reported above (cargo-deny outcome: ${{ steps.deny.outcome }}, cargo-audit outcome: ${{ steps.audit.outcome }}, cargo-audit src-tauri outcome: ${{ steps.audit-tauri.outcome }}). This job is warning-only by design; findings must still be triaged."
++          {
++            echo "### ⚠️ Dependency advisory findings"
++            echo "- cargo-deny advisories: ${{ steps.deny.outcome }}"
++            echo "- cargo-audit: ${{ steps.audit.outcome }}"
++            echo "- cargo-audit (src-tauri): ${{ steps.audit-tauri.outcome }}"
++            echo "See the step logs above for the full report. Warning-only by design, never masked."
++          } >> "$GITHUB_STEP_SUMMARY"
++
++  frontend:
++    name: Frontend (npm ci + tsc + build)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    defaults:
++      run:
++        working-directory: apps/aegistor
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: "22"
++          cache: npm
++          # Requires apps/aegistor/package-lock.json to be committed;
++          # `npm ci` fails loudly if it is missing or out of sync.
++          cache-dependency-path: apps/aegistor/package-lock.json
++      - run: npm ci
++      - name: TypeScript typecheck
++        run: npx tsc --noEmit
++      - name: Production build (vite; build script re-runs tsc)
++        run: npm run build
++
++  # go_tester/ is its own Go module (go.mod: go 1.21) joined to the root
++  # module by go.work (go 1.22), so pin Go 1.22 to satisfy the workspace.
++  go-tester:
++    name: Go (go_tester vet + test)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    defaults:
++      run:
++        working-directory: go_tester
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-go@v5
++        with:
++          go-version: "1.22"
++          # Only the root go.sum exists (go_tester has no go.sum of its
++          # own; it is joined to the root module by go.work).
++          cache-dependency-path: go.sum
++      - run: go vet ./...
++      - run: go test ./...
++
++  # zig-scanner/build.zig exists (Zig 0.14+ build API, root_module) but
++  # defines no `test` step, so validation is `zig build` plus ast-check of
++  # the sources. Add a test step to build.zig to get `zig build test` here.
++  zig-scanner:
++    name: Zig (zig-scanner build + ast-check)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    defaults:
++      run:
++        working-directory: zig-scanner
++    steps:
++      - uses: actions/checkout@v4
++      - uses: mlugg/setup-zig@v2
++        with:
++          version: "0.14.1"
++      - run: zig version
++      - run: zig ast-check build.zig
++      - run: zig ast-check src/main.zig
++      - run: zig build
++
++  # ShellCheck fails only on error-severity findings in repo/app scripts.
++  # Lower severities are not run here, so this gate is honest about what it
++  # checks; raise the severity only after the existing scripts are clean.
++  # UNVERIFIED locally at authoring time: current error-severity state of
++  # scripts/** (shellcheck was not available on the authoring VM).
++  shellcheck:
++    name: ShellCheck (severity=error)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 15
++    steps:
++      - uses: actions/checkout@v4
++      - name: ShellCheck scripts (error severity only)
++        run: |
++          shellcheck --version
++          find scripts apps/aegistor -type f -name '*.sh' \
++              -not -path '*/node_modules/*' \
++              -not -path '*/target/*' \
++              -not -path '*/gen/*' -print0 \
++            | xargs -0 -r shellcheck --severity=error
++
++  # Every workflow plus dependabot.yml must at least parse as YAML.
++  # yamllint uses the repo .yamllint config, which deliberately ignores
++  # .github/workflows/*.yml (house style, gated elsewhere), so yamllint is
++  # applied to dependabot.yml and the Python parse covers everything.
++  workflows-yaml:
++    name: YAML validation (workflows + dependabot)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 15
++    steps:
++      - uses: actions/checkout@v4
++      - name: Install PyYAML and yamllint
++        run: python3 -m pip install --quiet pyyaml yamllint
++      - name: Parse every workflow and dependabot.yml
++        run: |
++          python3 - <<'PY'
++          import glob
++          import sys
++
++          import yaml
++
++          files = sorted(glob.glob(".github/workflows/*.yml"))
++          files += sorted(glob.glob(".github/workflows/*.yaml"))
++          files.append(".github/dependabot.yml")
++          failed = False
++          for path in files:
++              try:
++                  with open(path, encoding="utf-8") as fh:
++                      yaml.safe_load(fh)
++                  print(f"OK   {path}")
++              except Exception as exc:  # report every bad file, then fail
++                  failed = True
++                  print(f"FAIL {path}: {exc}")
++          sys.exit(1 if failed else 0)
++          PY
++      - name: yamllint dependabot.yml (repo config)
++        run: yamllint .github/dependabot.yml
