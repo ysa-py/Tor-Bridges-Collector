@@ -1552,8 +1552,8 @@
     "probe_type": "tor-handshake",
     "rtt_ms": 267.0,
     "source": "handshake-probe",
-    "stage": "S0",
-    "status": "error",
+    "stage": "S3",
+    "status": "connected",
     "vantage": {
       "region": null,
       "type": "github_actions_runner"
@@ -1657,8 +1657,8 @@
     "probe_type": "websocket-101",
     "rtt_ms": 354.0,
     "source": "handshake-probe",
-    "stage": "S0",
-    "status": "error",
+    "stage": "S2",
+    "status": "connected",
     "vantage": {
       "region": null,
       "type": "github_actions_runner"
@@ -1912,23 +1912,8 @@
     "probe_type": "none",
     "rtt_ms": 0.0,
     "source": "handshake-probe",
-    "stage": "S3",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
-    "error_class": null,
-    "line": "Bridge 166.70.98.20:443 0882F9487E86076331F909BF2980BE1BF6BB20AF",
-    "observed_at": "2027-01-02T08:10:46.477732Z",
-    "probe_type": "tor-handshake",
-    "rtt_ms": 128.0,
-    "source": "handshake-probe",
-    "stage": "S3",
-    "status": "connected",
+    "stage": "S0",
+    "status": "inconclusive",
     "vantage": {
       "region": null,
       "type": "github_actions_runner"
@@ -2754,126 +2739,6 @@
     "source": "handshake-probe",
     "stage": "S3",
     "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
-    "error_class": null,
-    "line": "webtunnel 209.46.123.55:443 ACBB486B9D60979A05E623D11CC8181A16A81E51 url=https://usa.bulger.au/7gBqm1jbTOpU0jLV91IZHN0f ver=0.0.1",
-    "observed_at": "2027-01-02T08:10:46.906031Z",
-    "probe_type": "websocket-101",
-    "rtt_ms": 328.0,
-    "source": "handshake-probe",
-    "stage": "S2",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
-    "error_class": null,
-    "line": "webtunnel 178.20.156.114:443 6D1E413706CFB579D293C2539901D03F31C1DE6C url=https://cyberspace.rest/r5DN8hUb7tq1gPuoLtxDdrBk ver=0.0.7",
-    "observed_at": "2027-01-02T08:10:46.909984Z",
-    "probe_type": "websocket-101",
-    "rtt_ms": 560.0,
-    "source": "handshake-probe",
-    "stage": "S2",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "HTTP 400 from snowflake",
-    "error_class": "snowflake:http_error",
-    "line": "snowflake 192.0.2.34:80 2B280B23E1107BB62ABFC40DDCC8824814F80A72 fingerprint=2B280B23E1107BB62ABFC40DDCC8824814F80A72 url=https://1098762253.rsc.cdn77.org/ fronts=www.cdn77.com,www.phpmyadmin.net ice=stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478,stun:stun.telnyx.com:3478,stun:stun.hot-chilli.net:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic",
-    "observed_at": "2027-01-02T08:10:46.922742Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "error",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "webtunnel: 101 + Upgrade: websocket verified (canonical contract)",
-    "error_class": null,
-    "line": "webtunnel 45.77.253.184:443 2FF0DEBAA241BF542CD48E5FA328629F53AB25E2 url=https://lyd.swallowtail-mae.top/28BC115DB0C8a18D3a14FCaae06D7802 ver=0.0.5",
-    "observed_at": "2027-01-02T08:10:46.924950Z",
-    "probe_type": "websocket-101",
-    "rtt_ms": 657.0,
-    "source": "handshake-probe",
-    "stage": "S2",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "vanilla: link v5 VERSIONS + NETINFO handshake completed",
-    "error_class": null,
-    "line": "Bridge 135.148.27.19:80 01F6015DB6C684651047FAA36465BEB3AE335CAD",
-    "observed_at": "2027-01-02T08:10:46.927998Z",
-    "probe_type": "tor-handshake",
-    "rtt_ms": 127.0,
-    "source": "handshake-probe",
-    "stage": "S3",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "obfs4: server M_S/MAC_S verified",
-    "error_class": null,
-    "line": "obfs4 136.228.113.86:49888 664EB0C929113401EC3C90EDAA4B7A5CE007B8D6 cert=1fJrQQ2u2ysX/l2fOWA6GfW+4k34Knt8aE4UIyzaFZW54CA48AkUxowRhR3qVC7QMa2BQQ iat-mode=0",
-    "observed_at": "2027-01-02T08:10:46.931917Z",
-    "probe_type": "obfs4-framing",
-    "rtt_ms": 76.0,
-    "source": "handshake-probe",
-    "stage": "S3",
-    "status": "connected",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "connection reset during read",
-    "error_class": "obfs4:connection_reset",
-    "line": "obfs4 130.255.77.28:443 AC329E26B54FC17A217CC02D7BCC8C86A0F68D39 cert=909S5gdS6az7NwbnmGpfdew8aNge/FCrS6EyddYKp0hRkEplG/mdsWApui153XNbe400vA iat-mode=0",
-    "observed_at": "2027-01-02T08:10:46.937057Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "error",
-    "vantage": {
-      "region": null,
-      "type": "github_actions_runner"
-    }
-  },
-  {
-    "detail": "HTTP 400 from snowflake",
-    "error_class": "snowflake:http_error",
-    "line": "snowflake [2001:db8::2d]:443 8838024498816A039FCBBAB14E6F40A0843051FA fingerprint=8838024498816A039FCBBAB14E6F40A0843051FA url=https://1098762253.rsc.cdn77.org/ fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.nextcloud.com:443,stun:stun.sipgate.net:10000,stun:stun.epygi.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.mixvoip.com:3478 utls-imitate=hellorandomizedalpn covertdtls-config=randomizemimic",
-    "observed_at": "2027-01-02T08:10:46.951828Z",
-    "probe_type": "none",
-    "rtt_ms": 0.0,
-    "source": "handshake-probe",
-    "stage": "S0",
-    "status": "error",
     "vantage": {
       "region": null,
       "type": "github_actions_runner"
