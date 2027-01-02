@@ -1,9 +1,2042 @@
+diff --git a/.github/workflows/ai-autofix.yml b/.github/workflows/ai-autofix.yml
+new file mode 100644
+index 0000000..57dc837
+--- /dev/null
++++ b/.github/workflows/ai-autofix.yml
+@@ -0,0 +1,625 @@
++name: AI Autofix (PR-producing)
++
++# On failure of AegisTor CI Verify / AegisTor Build & Release / the
++# collector (TorShield-IR Bridge Intelligence), fetch the failed logs,
++# REDACT them, ask ai_agent to route a fix to an AI provider, run
++# local validation gates, and open ONE bounded PR from an
++# ai-fix/<run-id>-<slug> branch. This workflow never pushes to main and
++# never merges; ai-autonomous-review-merge decides merging, humans decide
++# everything it refuses.
++#
++# Division of labour (no duplicate behaviour): ai_self_healing.yml keeps
++# doing collector diagnostics/categorisation; this workflow only adds the
++# gated, circuit-broken PR path. Circuit breakers: max 2 attempts per
++# error-hash, max 3 open AI PRs total, diff <= 250 lines, [skip ai] in
++# the failing commit message disables it, bridge/** is hard-rejected.
++# Secret VALUES are never printed; secrets are wired via env: only, scoped
++# to the steps that need them. GH_PAT_AUTOFIX (fine-grained PAT, workflows
++# read/write, expires 2027-04-01) is used only to push ai-* branches and to
++# create/merge their PRs, because PRs opened with GITHUB_TOKEN do not
++# trigger CI. Branch protection is respected: no --admin, no force-push,
++# ever. The hourly collector bot (bridge/**, [skip ci]) is untouched and
++# these workflows never write bridge/**.
++#
++# crates/ai-agent/ (Rust ai_agent binary) is called DEFENSIVELY: if it is
++# absent or fails, no AI output is invented -- the workflow falls back to
++# a deterministic report/issue and never merges or "fixes" anything.
++# CLI contract (crates/ai-agent/README.md):
++#   redact --file FILE            (redacted text on stdout)
++#   route  --expect patch --prompt-file F [--log-file F]   (JSON on stdout:
++#          {provider, model, parsed:{summary, patch, files, risk, tests}})
++#   review --prompt-file F        (JSON: {provider, model, parsed:{verdict:
++#          approve|request_changes|reject, findings:[{severity, message}]}})
++#   gates  --mode ai-fix|ai-upgrade --diff-file F   (exit 0 = pass)
++#   health                        (JSON provider health on stdout)
++
++"on":
++  workflow_run:
++    workflows:
++      - "AegisTor CI Verify"
++      - "AegisTor Build & Release"
++      - "TorShield-IR Bridge Intelligence"
++    types: [completed]
++  workflow_dispatch:
++    inputs:
++      run_id:
++        description: "Failed run ID to autofix (empty = latest failed ci-verify run)"
++        type: string
++        default: ""
++      dry_run:
++        description: "Diagnose only: no branch push, no PR, no issue"
++        type: boolean
++        default: false
++
++permissions:
++  contents: read
++  actions: read
++  pull-requests: read
++  issues: write
++
++concurrency:
++  group: ai-autofix-${{ github.event.workflow_run.name || 'dispatch' }}-${{ github.event.workflow_run.head_branch || github.ref }}
++  cancel-in-progress: false
++
++env:
++  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
++  MAX_OPEN_AI_PRS: "3"
++  MAX_ATTEMPTS_PER_HASH: "2"
++  MAX_DIFF_LINES: "250"
++
++jobs:
++  autofix:
++    name: Diagnose failure and open gated fix PR
++    runs-on: ubuntu-24.04
++    timeout-minutes: 60
++    # Only failures, and never for commits the owner/AI marked [skip ai].
++    if: >-
++      github.event_name == 'workflow_dispatch' ||
++      (github.event.workflow_run.conclusion == 'failure' &&
++       !contains(github.event.workflow_run.head_commit.message, '[skip ai]'))
++    steps:
++      - name: Resolve failed run
++        id: target
++        env:
++          GH_TOKEN: ${{ github.token }}
++          INPUT_RUN_ID: ${{ inputs.run_id }}
++          EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
++          EVENT_WORKFLOW: ${{ github.event.workflow_run.name }}
++          EVENT_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
++          EVENT_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
++        run: |
++          set -euo pipefail
++          run_id="${EVENT_RUN_ID:-}"
++          workflow="${EVENT_WORKFLOW:-}"
++          head_sha="${EVENT_HEAD_SHA:-}"
++          head_branch="${EVENT_HEAD_BRANCH:-}"
++          if [ -z "$run_id" ]; then
++            run_id="${INPUT_RUN_ID:-}"
++          fi
++          if [ -z "$run_id" ]; then
++            run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "AegisTor CI Verify" \
++              --status failure --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
++          fi
++          if [ -z "$run_id" ]; then
++            echo "::notice::No failed run found to autofix; nothing to do."
++            echo "skip=true" >> "$GITHUB_OUTPUT"
++            exit 0
++          fi
++          if [ -z "$workflow" ] || [ -z "$head_sha" ]; then
++            read -r workflow head_sha head_branch <<EOF2
++          $(gh run view "$run_id" --repo "$GITHUB_REPOSITORY" --json workflowName,headSha,headBranch \
++              --jq '[.workflowName, .headSha, .headBranch] | @tsv' | tr '\t' ' ')
++          EOF2
++          fi
++          slug="$(printf '%s' "$workflow" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-40)"
++          {
++            echo "skip=false"
++            echo "run_id=$run_id"
++            echo "workflow=$workflow"
++            echo "head_sha=$head_sha"
++            echo "head_branch=${head_branch:-main}"
++            echo "slug=${slug:-run}"
++          } >> "$GITHUB_OUTPUT"
++          echo "Target: workflow='$workflow' run=$run_id sha=$head_sha branch=${head_branch:-main}"
++
++      - name: Checkout failing commit (no persisted credentials)
++        if: steps.target.outputs.skip != 'true'
++        uses: actions/checkout@v4
++        with:
++          ref: ${{ steps.target.outputs.head_sha }}
++          fetch-depth: 0
++          persist-credentials: false
++
++      - name: Restore AI provider health memory
++        uses: actions/cache@v4
++        with:
++          path: .ai-agent-health.json
++          key: ai-agent-health-${{ github.run_id }}
++          restore-keys: ai-agent-health-
++
++      - name: Fetch and redact failed logs, compute error hash
++        id: logs
++        if: steps.target.outputs.skip != 'true'
++        env:
++          GH_TOKEN: ${{ github.token }}
++          RUN_ID: ${{ steps.target.outputs.run_id }}
++          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
++          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
++          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
++          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
++          HYPERBOLIC_API_KEY: ${{ secrets.HYPERBOLIC_API_KEY }}
++          HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
++          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
++          CEREBRAS_API_KEY_1: ${{ secrets.CEREBRAS_API_KEY_1 }}
++          CEREBRAS_API_KEY_2: ${{ secrets.CEREBRAS_API_KEY_2 }}
++          CEREBRAS_API_KEY_3: ${{ secrets.CEREBRAS_API_KEY_3 }}
++          PORTKEY_API_KEY: ${{ secrets.PORTKEY_API_KEY }}
++          PORTKEY_API_KEY_1: ${{ secrets.PORTKEY_API_KEY_1 }}
++          PORTKEY_API_KEY_2: ${{ secrets.PORTKEY_API_KEY_2 }}
++          PORTKEY_API_KEY_3: ${{ secrets.PORTKEY_API_KEY_3 }}
++          PORTKEY_GATEWAY_URL: ${{ secrets.PORTKEY_GATEWAY_URL }}
++          PORTKEY_HEALTH_MODEL: ${{ secrets.PORTKEY_HEALTH_MODEL }}
++          PORTKEY_PROVIDER_KEY: ${{ secrets.PORTKEY_PROVIDER_KEY }}
++          CF_ACCOUNT_ID_1: ${{ secrets.CF_ACCOUNT_ID_1 }}
++          CF_ACCOUNT_ID_2: ${{ secrets.CF_ACCOUNT_ID_2 }}
++          CF_ACCOUNT_ID_3: ${{ secrets.CF_ACCOUNT_ID_3 }}
++          CF_ACCOUNT_ID_4: ${{ secrets.CF_ACCOUNT_ID_4 }}
++          CF_ACCOUNT_ID_5: ${{ secrets.CF_ACCOUNT_ID_5 }}
++          CF_ACCOUNT_ID_6: ${{ secrets.CF_ACCOUNT_ID_6 }}
++          CF_ACCOUNT_ID_7: ${{ secrets.CF_ACCOUNT_ID_7 }}
++          CF_ACCOUNT_ID_8: ${{ secrets.CF_ACCOUNT_ID_8 }}
++          CF_ACCOUNT_ID_9: ${{ secrets.CF_ACCOUNT_ID_9 }}
++          CF_ACCOUNT_ID_10: ${{ secrets.CF_ACCOUNT_ID_10 }}
++          CF_ACCOUNT_ID_11: ${{ secrets.CF_ACCOUNT_ID_11 }}
++          CF_AI_GATEWAY_URL_1: ${{ secrets.CF_AI_GATEWAY_URL_1 }}
++          CF_AI_GATEWAY_URL_2: ${{ secrets.CF_AI_GATEWAY_URL_2 }}
++          CF_AI_GATEWAY_URL_3: ${{ secrets.CF_AI_GATEWAY_URL_3 }}
++          CF_AI_GATEWAY_URL_4: ${{ secrets.CF_AI_GATEWAY_URL_4 }}
++          CF_AI_GATEWAY_URL_5: ${{ secrets.CF_AI_GATEWAY_URL_5 }}
++          CF_AI_GATEWAY_URL_6: ${{ secrets.CF_AI_GATEWAY_URL_6 }}
++          CF_AI_GATEWAY_URL_7: ${{ secrets.CF_AI_GATEWAY_URL_7 }}
++          CF_AI_GATEWAY_URL_8: ${{ secrets.CF_AI_GATEWAY_URL_8 }}
++          CF_AI_GATEWAY_URL_9: ${{ secrets.CF_AI_GATEWAY_URL_9 }}
++          CF_AI_GATEWAY_URL_10: ${{ secrets.CF_AI_GATEWAY_URL_10 }}
++          CF_AI_GATEWAY_URL_11: ${{ secrets.CF_AI_GATEWAY_URL_11 }}
++          CF_API_TOKEN_1: ${{ secrets.CF_API_TOKEN_1 }}
++          CF_API_TOKEN_2: ${{ secrets.CF_API_TOKEN_2 }}
++          CF_API_TOKEN_3: ${{ secrets.CF_API_TOKEN_3 }}
++          CF_API_TOKEN_4: ${{ secrets.CF_API_TOKEN_4 }}
++          CF_API_TOKEN_5: ${{ secrets.CF_API_TOKEN_5 }}
++          CF_API_TOKEN_6: ${{ secrets.CF_API_TOKEN_6 }}
++          CF_API_TOKEN_7: ${{ secrets.CF_API_TOKEN_7 }}
++          CF_API_TOKEN_8: ${{ secrets.CF_API_TOKEN_8 }}
++          CF_API_TOKEN_9: ${{ secrets.CF_API_TOKEN_9 }}
++          CF_API_TOKEN_10: ${{ secrets.CF_API_TOKEN_10 }}
++          CF_API_TOKEN_11: ${{ secrets.CF_API_TOKEN_11 }}
++          CF_WORKER_ACCOUNT_ID: ${{ secrets.CF_WORKER_ACCOUNT_ID }}
++          CF_WORKER_API_TOKEN: ${{ secrets.CF_WORKER_API_TOKEN }}
++          GH_REPO_OWNER: ${{ secrets.GH_REPO_OWNER }}
++          GH_REPO_NAME: ${{ secrets.GH_REPO_NAME }}
++          PROBE_RELAY_URL: ${{ secrets.PROBE_RELAY_URL }}
++          PROBE_RELAY_TOKEN: ${{ secrets.PROBE_RELAY_TOKEN }}
++          RIPE_ATLAS_API_KEY: ${{ secrets.RIPE_ATLAS_API_KEY }}
++        run: |
++          set -euo pipefail
++          mkdir -p .ai-autofix
++          if ! gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --log-failed > .ai-autofix/raw.log 2>/dev/null \
++             || [ ! -s .ai-autofix/raw.log ]; then
++            gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --log > .ai-autofix/raw.log || true
++          fi
++          # Keep only the tail: enough context, bounded token/cost exposure.
++          tail -n 3000 .ai-autofix/raw.log > .ai-autofix/tail.log || true
++          ai_agent() {
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
++            else return 127; fi
++          }
++          if ai_agent redact --file .ai-autofix/tail.log > .ai-autofix/redacted.log 2>/dev/null \
++             && [ -s .ai-autofix/redacted.log ]; then
++            echo "Redaction: ai_agent redact"
++          else
++            echo "::warning::ai_agent redact unavailable/failed; using deterministic fallback redactor."
++            sed -E \
++              -e 's/(gh[pousr]_[A-Za-z0-9_]{20,})/[REDACTED]/g' \
++              -e 's/(github_pat_[A-Za-z0-9_]{20,})/[REDACTED]/g' \
++              -e 's/(sk-[A-Za-z0-9_-]{16,})/[REDACTED]/g' \
++              -e 's/(Bearer[[:space:]]+)[A-Za-z0-9._~+\/-]+/\1[REDACTED]/g' \
++              -e 's/((api[_-]?key|access[_-]?token|secret|password|passwd|authorization)[[:space:]]*[:=][[:space:]]*)[^[:space:],;]+/\1[REDACTED]/Ig' \
++              -e 's/(AKIA[0-9A-Z]{16})/[REDACTED]/g' \
++              -e 's/-----BEGIN [A-Z ]*PRIVATE KEY-----/[REDACTED PRIVATE KEY]/g' \
++              .ai-autofix/tail.log > .ai-autofix/redacted.log
++          fi
++          rm -f .ai-autofix/raw.log .ai-autofix/tail.log
++          # Error hash over normalised text (timestamps/hex/numbers removed)
++          # so the same failure hashes identically across runs.
++          hash="$(sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9:.-]+Z?//g; s/0x[0-9a-fA-F]+//g; s/[0-9]+/N/g' \
++            .ai-autofix/redacted.log | sha256sum | cut -c1-16)"
++          echo "error_hash=$hash" >> "$GITHUB_OUTPUT"
++          echo "Redacted log: $(wc -l < .ai-autofix/redacted.log) lines, error-hash $hash"
++
++      - name: Circuit breakers (attempts per hash, open AI PRs)
++        id: breaker
++        if: steps.target.outputs.skip != 'true'
++        env:
++          GH_TOKEN: ${{ github.token }}
++          ERROR_HASH: ${{ steps.logs.outputs.error_hash }}
++        run: |
++          set -euo pipefail
++          attempts="$(gh pr list --repo "$GITHUB_REPOSITORY" --state all --limit 100 \
++            --search "ai-error-hash:$ERROR_HASH in:body" --json number --jq 'length')"
++          open_ai="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
++            --json headRefName --jq '[.[] | select(.headRefName | test("^ai-(fix|evolution|revert)/"))] | length')"
++          echo "Prior attempts for hash $ERROR_HASH: $attempts (max $MAX_ATTEMPTS_PER_HASH)"
++          echo "Open AI PRs: $open_ai (max $MAX_OPEN_AI_PRS)"
++          if [ "$attempts" -ge "$MAX_ATTEMPTS_PER_HASH" ]; then
++            echo "::warning::Circuit breaker: $attempts attempts already made for this error; human review required."
++            echo "blocked=attempts" >> "$GITHUB_OUTPUT"
++          elif [ "$open_ai" -ge "$MAX_OPEN_AI_PRS" ]; then
++            echo "::warning::Circuit breaker: $open_ai AI PRs already open; not opening another."
++            echo "blocked=open-prs" >> "$GITHUB_OUTPUT"
++          else
++            echo "blocked=" >> "$GITHUB_OUTPUT"
++          fi
++
++      - name: Route fix through AI provider (defensive)
++        id: route
++        if: steps.target.outputs.skip != 'true' && steps.breaker.outputs.blocked == ''
++        env:
++          WORKFLOW_NAME: ${{ steps.target.outputs.workflow }}
++          RUN_ID: ${{ steps.target.outputs.run_id }}
++          HEAD_SHA: ${{ steps.target.outputs.head_sha }}
++          HEAD_BRANCH: ${{ steps.target.outputs.head_branch }}
++          ERROR_HASH: ${{ steps.logs.outputs.error_hash }}
++          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
++          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
++          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
++          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
++          HYPERBOLIC_API_KEY: ${{ secrets.HYPERBOLIC_API_KEY }}
++          HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
++          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
++          CEREBRAS_API_KEY_1: ${{ secrets.CEREBRAS_API_KEY_1 }}
++          CEREBRAS_API_KEY_2: ${{ secrets.CEREBRAS_API_KEY_2 }}
++          CEREBRAS_API_KEY_3: ${{ secrets.CEREBRAS_API_KEY_3 }}
++          PORTKEY_API_KEY: ${{ secrets.PORTKEY_API_KEY }}
++          PORTKEY_API_KEY_1: ${{ secrets.PORTKEY_API_KEY_1 }}
++          PORTKEY_API_KEY_2: ${{ secrets.PORTKEY_API_KEY_2 }}
++          PORTKEY_API_KEY_3: ${{ secrets.PORTKEY_API_KEY_3 }}
++          PORTKEY_GATEWAY_URL: ${{ secrets.PORTKEY_GATEWAY_URL }}
++          PORTKEY_HEALTH_MODEL: ${{ secrets.PORTKEY_HEALTH_MODEL }}
++          PORTKEY_PROVIDER_KEY: ${{ secrets.PORTKEY_PROVIDER_KEY }}
++          CF_ACCOUNT_ID_1: ${{ secrets.CF_ACCOUNT_ID_1 }}
++          CF_ACCOUNT_ID_2: ${{ secrets.CF_ACCOUNT_ID_2 }}
++          CF_ACCOUNT_ID_3: ${{ secrets.CF_ACCOUNT_ID_3 }}
++          CF_ACCOUNT_ID_4: ${{ secrets.CF_ACCOUNT_ID_4 }}
++          CF_ACCOUNT_ID_5: ${{ secrets.CF_ACCOUNT_ID_5 }}
++          CF_ACCOUNT_ID_6: ${{ secrets.CF_ACCOUNT_ID_6 }}
++          CF_ACCOUNT_ID_7: ${{ secrets.CF_ACCOUNT_ID_7 }}
++          CF_ACCOUNT_ID_8: ${{ secrets.CF_ACCOUNT_ID_8 }}
++          CF_ACCOUNT_ID_9: ${{ secrets.CF_ACCOUNT_ID_9 }}
++          CF_ACCOUNT_ID_10: ${{ secrets.CF_ACCOUNT_ID_10 }}
++          CF_ACCOUNT_ID_11: ${{ secrets.CF_ACCOUNT_ID_11 }}
++          CF_AI_GATEWAY_URL_1: ${{ secrets.CF_AI_GATEWAY_URL_1 }}
++          CF_AI_GATEWAY_URL_2: ${{ secrets.CF_AI_GATEWAY_URL_2 }}
++          CF_AI_GATEWAY_URL_3: ${{ secrets.CF_AI_GATEWAY_URL_3 }}
++          CF_AI_GATEWAY_URL_4: ${{ secrets.CF_AI_GATEWAY_URL_4 }}
++          CF_AI_GATEWAY_URL_5: ${{ secrets.CF_AI_GATEWAY_URL_5 }}
++          CF_AI_GATEWAY_URL_6: ${{ secrets.CF_AI_GATEWAY_URL_6 }}
++          CF_AI_GATEWAY_URL_7: ${{ secrets.CF_AI_GATEWAY_URL_7 }}
++          CF_AI_GATEWAY_URL_8: ${{ secrets.CF_AI_GATEWAY_URL_8 }}
++          CF_AI_GATEWAY_URL_9: ${{ secrets.CF_AI_GATEWAY_URL_9 }}
++          CF_AI_GATEWAY_URL_10: ${{ secrets.CF_AI_GATEWAY_URL_10 }}
++          CF_AI_GATEWAY_URL_11: ${{ secrets.CF_AI_GATEWAY_URL_11 }}
++          CF_API_TOKEN_1: ${{ secrets.CF_API_TOKEN_1 }}
++          CF_API_TOKEN_2: ${{ secrets.CF_API_TOKEN_2 }}
++          CF_API_TOKEN_3: ${{ secrets.CF_API_TOKEN_3 }}
++          CF_API_TOKEN_4: ${{ secrets.CF_API_TOKEN_4 }}
++          CF_API_TOKEN_5: ${{ secrets.CF_API_TOKEN_5 }}
++          CF_API_TOKEN_6: ${{ secrets.CF_API_TOKEN_6 }}
++          CF_API_TOKEN_7: ${{ secrets.CF_API_TOKEN_7 }}
++          CF_API_TOKEN_8: ${{ secrets.CF_API_TOKEN_8 }}
++          CF_API_TOKEN_9: ${{ secrets.CF_API_TOKEN_9 }}
++          CF_API_TOKEN_10: ${{ secrets.CF_API_TOKEN_10 }}
++          CF_API_TOKEN_11: ${{ secrets.CF_API_TOKEN_11 }}
++          CF_WORKER_ACCOUNT_ID: ${{ secrets.CF_WORKER_ACCOUNT_ID }}
++          CF_WORKER_API_TOKEN: ${{ secrets.CF_WORKER_API_TOKEN }}
++          GH_REPO_OWNER: ${{ secrets.GH_REPO_OWNER }}
++          GH_REPO_NAME: ${{ secrets.GH_REPO_NAME }}
++          PROBE_RELAY_URL: ${{ secrets.PROBE_RELAY_URL }}
++          PROBE_RELAY_TOKEN: ${{ secrets.PROBE_RELAY_TOKEN }}
++          RIPE_ATLAS_API_KEY: ${{ secrets.RIPE_ATLAS_API_KEY }}
++        run: |
++          set -euo pipefail
++          python3 - <<'PY'
++          import os
++          prompt = f"""Fix the failing GitHub Actions workflow in this repository.
++
++          Workflow: {os.environ['WORKFLOW_NAME']} (run {os.environ['RUN_ID']})
++          Head SHA: {os.environ['HEAD_SHA']} on branch {os.environ['HEAD_BRANCH']}
++          Error hash: {os.environ['ERROR_HASH']}
++          The redacted failure log context follows this prompt.
++
++          Hard constraints:
++          - Unified diff only, at most 250 changed lines, one root-cause fix.
++          - Never touch bridge/** (bot-owned data) or credential material.
++          - Never weaken tests, gates, clippy lints, or CI checks; never add
++            continue-on-error, #[ignore], test skips, or [skip ci].
++          - A bridge is VERIFIED only with Stage-4 data-transfer evidence;
++            never fabricate verification claims.
++          - If the failure is transient/infrastructure, return an empty patch
++            and explain in the summary instead of inventing a change.
++          """
++          with open(".ai-autofix/prompt.txt", "w", encoding="utf-8") as fh:
++              fh.write(prompt)
++          PY
++          ai_agent() {
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
++            else return 127; fi
++          }
++          if ai_agent route --expect patch --prompt-file .ai-autofix/prompt.txt \
++               --log-file .ai-autofix/redacted.log > .ai-autofix/route.json \
++             && python3 - <<'PY'
++          import json, sys
++          route = json.load(open(".ai-autofix/route.json"))
++          parsed = route.get("parsed") or {}
++          patch = parsed.get("patch") or ""
++          if route.get("skipped") or not patch.strip():
++              sys.exit(1)
++          open(".ai-autofix/fix.patch", "w", encoding="utf-8").write(patch)
++          report = {"provider": route.get("provider", "unknown"),
++                    "model": route.get("model", "unknown"),
++                    "summary": parsed.get("summary", ""),
++                    "files": parsed.get("files", []),
++                    "risk": parsed.get("risk", "unknown"),
++                    "tests": parsed.get("tests", [])}
++          json.dump(report, open(".ai-autofix/report.json", "w"), indent=2)
++          PY
++          then
++            echo "routed=true" >> "$GITHUB_OUTPUT"
++            provider="$(jq -r '.provider // "unknown"' .ai-autofix/report.json)"
++            model="$(jq -r '.model // "unknown"' .ai-autofix/report.json)"
++            echo "provider=$provider" >> "$GITHUB_OUTPUT"
++            echo "model=$model" >> "$GITHUB_OUTPUT"
++            echo "AI route produced a patch (provider=$provider model=$model)."
++          else
++            echo "::warning::ai_agent route unavailable or produced no patch; no fix will be invented."
++            echo "routed=false" >> "$GITHUB_OUTPUT"
++          fi
++
++      - name: Validate patch (paths, size, gates) and run local checks
++        id: validate
++        if: steps.route.outputs.routed == 'true'
++        env:
++          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
++          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
++          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
++          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
++          HYPERBOLIC_API_KEY: ${{ secrets.HYPERBOLIC_API_KEY }}
++          HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
++          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
++          CEREBRAS_API_KEY_1: ${{ secrets.CEREBRAS_API_KEY_1 }}
++          CEREBRAS_API_KEY_2: ${{ secrets.CEREBRAS_API_KEY_2 }}
++          CEREBRAS_API_KEY_3: ${{ secrets.CEREBRAS_API_KEY_3 }}
++          PORTKEY_API_KEY: ${{ secrets.PORTKEY_API_KEY }}
++          PORTKEY_API_KEY_1: ${{ secrets.PORTKEY_API_KEY_1 }}
++          PORTKEY_API_KEY_2: ${{ secrets.PORTKEY_API_KEY_2 }}
++          PORTKEY_API_KEY_3: ${{ secrets.PORTKEY_API_KEY_3 }}
++          PORTKEY_GATEWAY_URL: ${{ secrets.PORTKEY_GATEWAY_URL }}
++          PORTKEY_HEALTH_MODEL: ${{ secrets.PORTKEY_HEALTH_MODEL }}
++          PORTKEY_PROVIDER_KEY: ${{ secrets.PORTKEY_PROVIDER_KEY }}
++          CF_ACCOUNT_ID_1: ${{ secrets.CF_ACCOUNT_ID_1 }}
++          CF_ACCOUNT_ID_2: ${{ secrets.CF_ACCOUNT_ID_2 }}
++          CF_ACCOUNT_ID_3: ${{ secrets.CF_ACCOUNT_ID_3 }}
++          CF_ACCOUNT_ID_4: ${{ secrets.CF_ACCOUNT_ID_4 }}
++          CF_ACCOUNT_ID_5: ${{ secrets.CF_ACCOUNT_ID_5 }}
++          CF_ACCOUNT_ID_6: ${{ secrets.CF_ACCOUNT_ID_6 }}
++          CF_ACCOUNT_ID_7: ${{ secrets.CF_ACCOUNT_ID_7 }}
++          CF_ACCOUNT_ID_8: ${{ secrets.CF_ACCOUNT_ID_8 }}
++          CF_ACCOUNT_ID_9: ${{ secrets.CF_ACCOUNT_ID_9 }}
++          CF_ACCOUNT_ID_10: ${{ secrets.CF_ACCOUNT_ID_10 }}
++          CF_ACCOUNT_ID_11: ${{ secrets.CF_ACCOUNT_ID_11 }}
++          CF_AI_GATEWAY_URL_1: ${{ secrets.CF_AI_GATEWAY_URL_1 }}
++          CF_AI_GATEWAY_URL_2: ${{ secrets.CF_AI_GATEWAY_URL_2 }}
++          CF_AI_GATEWAY_URL_3: ${{ secrets.CF_AI_GATEWAY_URL_3 }}
++          CF_AI_GATEWAY_URL_4: ${{ secrets.CF_AI_GATEWAY_URL_4 }}
++          CF_AI_GATEWAY_URL_5: ${{ secrets.CF_AI_GATEWAY_URL_5 }}
++          CF_AI_GATEWAY_URL_6: ${{ secrets.CF_AI_GATEWAY_URL_6 }}
++          CF_AI_GATEWAY_URL_7: ${{ secrets.CF_AI_GATEWAY_URL_7 }}
++          CF_AI_GATEWAY_URL_8: ${{ secrets.CF_AI_GATEWAY_URL_8 }}
++          CF_AI_GATEWAY_URL_9: ${{ secrets.CF_AI_GATEWAY_URL_9 }}
++          CF_AI_GATEWAY_URL_10: ${{ secrets.CF_AI_GATEWAY_URL_10 }}
++          CF_AI_GATEWAY_URL_11: ${{ secrets.CF_AI_GATEWAY_URL_11 }}
++          CF_API_TOKEN_1: ${{ secrets.CF_API_TOKEN_1 }}
++          CF_API_TOKEN_2: ${{ secrets.CF_API_TOKEN_2 }}
++          CF_API_TOKEN_3: ${{ secrets.CF_API_TOKEN_3 }}
++          CF_API_TOKEN_4: ${{ secrets.CF_API_TOKEN_4 }}
++          CF_API_TOKEN_5: ${{ secrets.CF_API_TOKEN_5 }}
++          CF_API_TOKEN_6: ${{ secrets.CF_API_TOKEN_6 }}
++          CF_API_TOKEN_7: ${{ secrets.CF_API_TOKEN_7 }}
++          CF_API_TOKEN_8: ${{ secrets.CF_API_TOKEN_8 }}
++          CF_API_TOKEN_9: ${{ secrets.CF_API_TOKEN_9 }}
++          CF_API_TOKEN_10: ${{ secrets.CF_API_TOKEN_10 }}
++          CF_API_TOKEN_11: ${{ secrets.CF_API_TOKEN_11 }}
++          CF_WORKER_ACCOUNT_ID: ${{ secrets.CF_WORKER_ACCOUNT_ID }}
++          CF_WORKER_API_TOKEN: ${{ secrets.CF_WORKER_API_TOKEN }}
++          GH_REPO_OWNER: ${{ secrets.GH_REPO_OWNER }}
++          GH_REPO_NAME: ${{ secrets.GH_REPO_NAME }}
++          PROBE_RELAY_URL: ${{ secrets.PROBE_RELAY_URL }}
++          PROBE_RELAY_TOKEN: ${{ secrets.PROBE_RELAY_TOKEN }}
++          RIPE_ATLAS_API_KEY: ${{ secrets.RIPE_ATLAS_API_KEY }}
++        run: |
++          set -euo pipefail
++          patch=.ai-autofix/fix.patch
++          git apply --check "$patch"
++          # Hard-reject bot-owned data and credential material; binary
++          # patches are rejected (numstat shows '-' counts).
++          if git apply --numstat "$patch" | awk '$1=="-" || $2=="-" {bad=1} END {exit !bad}'; then
++            echo "::error::Binary patch rejected."; exit 1
++          fi
++          files="$(git apply --numstat "$patch" | cut -f3- | sed 's/.* => //')"
++          printf '%s\n' "$files" > .ai-autofix/files.txt
++          total="$(git apply --numstat "$patch" | awk '{s+=$1+$2} END {print s+0}')"
++          echo "Patch: $total changed lines across:"; cat .ai-autofix/files.txt
++          if [ "$total" -gt "$MAX_DIFF_LINES" ]; then
++            echo "::error::Patch exceeds $MAX_DIFF_LINES lines ($total); refusing."; exit 1
++          fi
++          while IFS= read -r f; do
++            case "$f" in
++              bridge/*|*.pem|*.key|*.jks|*.keystore|.env|.env.*|*/id_rsa*)
++                echo "::error::Patch touches forbidden path: $f"; exit 1 ;;
++            esac
++          done < .ai-autofix/files.txt
++          # Optional AI-side gates (anti-cheating etc.); failure aborts.
++          ai_agent() {
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
++            else return 127; fi
++          }
++          if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++            ai_agent gates --mode ai-fix --diff-file "$patch"
++          fi
++          git apply "$patch"
++          git add -A --pathspec-from-file=.ai-autofix/files.txt
++          # Local validation gates, scoped to what changed. Full CI on the
++          # PR remains the authoritative gate before any merge.
++          changed="$(cat .ai-autofix/files.txt)"
++          if printf '%s' "$changed" | grep -Eq '^(crates/|apps/aegistor/src-tauri/|src/|tests/|Cargo\.)'; then
++            rustup toolchain install 1.90.0 --profile minimal --component rustfmt,clippy >/dev/null 2>&1 || true
++            cargo +1.90.0 fmt --all -- --check
++            cargo +1.90.0 clippy -p aegistor-core --all-targets --locked -- -D warnings
++            cargo +1.90.0 test -p aegistor-core --locked
++          fi
++          if printf '%s' "$changed" | grep -Eq '^apps/aegistor/(src/|package)'; then
++            (cd apps/aegistor && npm ci && npx tsc --noEmit && npm run build)
++          fi
++          if printf '%s' "$changed" | grep -Eq '^\.github/workflows/.*\.ya?ml$'; then
++            python3 -m pip install --quiet pyyaml
++            python3 -c "import glob,sys,yaml; [yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')]; print('workflow YAML OK')"
++          fi
++          if printf '%s' "$changed" | grep -Eq '\.sh$'; then
++            printf '%s\n' "$changed" | grep -E '\.sh$' | while IFS= read -r f; do
++              [ -f "$f" ] && bash -n "$f"
++            done
++          fi
++          echo "Local gates passed."
++
++      - name: Push ai-fix branch and open PR via GH_PAT_AUTOFIX
++        id: pr
++        if: steps.validate.outcome == 'success' && inputs.dry_run != true
++        env:
++          GH_PAT_AUTOFIX: ${{ secrets.GH_PAT_AUTOFIX }}
++          RUN_ID: ${{ steps.target.outputs.run_id }}
++          SLUG: ${{ steps.target.outputs.slug }}
++          WORKFLOW_NAME: ${{ steps.target.outputs.workflow }}
++          HEAD_BRANCH: ${{ steps.target.outputs.head_branch }}
++          ERROR_HASH: ${{ steps.logs.outputs.error_hash }}
++          PROVIDER: ${{ steps.route.outputs.provider }}
++          MODEL: ${{ steps.route.outputs.model }}
++        run: |
++          set -euo pipefail
++          if [ -z "${GH_PAT_AUTOFIX:-}" ]; then
++            echo "::error::GH_PAT_AUTOFIX secret absent; cannot push branch/open PR that triggers CI. Patch kept as artifact."
++            exit 1
++          fi
++          branch="ai-fix/${RUN_ID}-${SLUG}"
++          git config user.name "aegistor-ai-autofix[bot]"
++          git config user.email "aegistor-ai-autofix@users.noreply.github.com"
++          git checkout -b "$branch"
++          git commit -m "fix(ai): repair ${WORKFLOW_NAME} failure (run ${RUN_ID}) [skip ai]" \
++            -m "ai-error-hash: ${ERROR_HASH}" -m "ai-provider: ${PROVIDER}" -m "ai-model: ${MODEL}"
++          # Plain push only: if the branch exists or is rejected we stop.
++          # Force-push is never used anywhere in the AI workflows.
++          git push "https://x-access-token:${GH_PAT_AUTOFIX}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${branch}"
++          base="$HEAD_BRANCH"
++          case "$base" in main|feat/aegistor) ;; *) base="main" ;; esac
++          {
++            echo "Automated fix for failed workflow **${WORKFLOW_NAME}** (run ${RUN_ID})."
++            echo
++            echo "- ai-error-hash: ${ERROR_HASH}"
++            echo "- ai-provider: ${PROVIDER}"
++            echo "- ai-model: ${MODEL}"
++            echo "- Local gates passed before push; full CI on this PR is authoritative."
++            echo "- Auto-merge only via ai-autonomous-review-merge under its caps;"
++            echo "  workflow/signing/protection changes always need a human."
++            echo
++            echo "Redacted failure excerpt (tail):"
++            echo '```'
++            tail -n 60 .ai-autofix/redacted.log
++            echo '```'
++          } > .ai-autofix/pr-body.md
++          GH_TOKEN="$GH_PAT_AUTOFIX" gh pr create --repo "$GITHUB_REPOSITORY" \
++            --base "$base" --head "$branch" \
++            --title "fix(ai): repair ${WORKFLOW_NAME} failure (run ${RUN_ID})" \
++            --body-file .ai-autofix/pr-body.md
++          echo "branch=$branch" >> "$GITHUB_OUTPUT"
++
++      - name: Fallback issue when no gated fix PR was produced
++        if: >-
++          steps.target.outputs.skip != 'true' && inputs.dry_run != true &&
++          (steps.breaker.outputs.blocked != '' || steps.route.outputs.routed == 'false')
++        env:
++          GH_TOKEN: ${{ github.token }}
++          RUN_ID: ${{ steps.target.outputs.run_id }}
++          WORKFLOW_NAME: ${{ steps.target.outputs.workflow }}
++          ERROR_HASH: ${{ steps.logs.outputs.error_hash }}
++          BLOCKED: ${{ steps.breaker.outputs.blocked }}
++        run: |
++          set -euo pipefail
++          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 20 \
++            --search "ai-error-hash:$ERROR_HASH in:body" --json number --jq 'length')"
++          if [ "$existing" -gt 0 ]; then
++            echo "Open issue already exists for hash $ERROR_HASH; not duplicating."
++            exit 0
++          fi
++          gh label create needs-human-review --repo "$GITHUB_REPOSITORY" \
++            --color B60205 --description "AI automation refused; human decision required" 2>/dev/null || true
++          {
++            echo "Workflow **${WORKFLOW_NAME}** run ${RUN_ID} failed and AI autofix did not produce a gated fix PR."
++            echo
++            echo "- ai-error-hash: ${ERROR_HASH}"
++            echo "- reason: ${BLOCKED:-ai_agent unavailable or produced no patch}"
++            echo
++            echo "Redacted failure excerpt (tail):"
++            echo '```'
++            tail -n 80 .ai-autofix/redacted.log
++            echo '```'
++          } > .ai-autofix/issue-body.md
++          gh issue create --repo "$GITHUB_REPOSITORY" \
++            --title "[ai-autofix] ${WORKFLOW_NAME} failure needs human review (run ${RUN_ID})" \
++            --label needs-human-review --body-file .ai-autofix/issue-body.md
++
++      - name: Upload redacted diagnostics (never raw logs)
++        if: always() && steps.target.outputs.skip != 'true'
++        uses: actions/upload-artifact@v4
++        with:
++          name: ai-autofix-${{ github.run_id }}
++          path: |
++            .ai-autofix/redacted.log
++            .ai-autofix/prompt.txt
++            .ai-autofix/route.json
++            .ai-autofix/report.json
++            .ai-autofix/fix.patch
++          retention-days: 14
++          if-no-files-found: ignore
++
++      - name: Summary
++        if: always()
++        env:
++          WORKFLOW_NAME: ${{ steps.target.outputs.workflow }}
++          RUN_ID: ${{ steps.target.outputs.run_id }}
++          ERROR_HASH: ${{ steps.logs.outputs.error_hash }}
++          BLOCKED: ${{ steps.breaker.outputs.blocked }}
++          ROUTED: ${{ steps.route.outputs.routed }}
++          BRANCH: ${{ steps.pr.outputs.branch }}
++        run: |
++          {
++            echo "## AI Autofix"
++            echo "- Failed workflow: ${WORKFLOW_NAME:-n/a} (run ${RUN_ID:-n/a})"
++            echo "- Error hash: ${ERROR_HASH:-n/a}"
++            echo "- Circuit breaker: ${BLOCKED:-not tripped}"
++            echo "- AI patch routed: ${ROUTED:-n/a}"
++            echo "- Fix branch: ${BRANCH:-none}"
++          } >> "$GITHUB_STEP_SUMMARY"
+diff --git a/.github/workflows/ai-autonomous-review-merge.yml b/.github/workflows/ai-autonomous-review-merge.yml
+new file mode 100644
+index 0000000..9eedec2
+--- /dev/null
++++ b/.github/workflows/ai-autonomous-review-merge.yml
+@@ -0,0 +1,446 @@
++name: AI Autonomous Review & Merge
++
++# Cross-model review + tightly capped auto-merge for AI-authored PRs
++# (ai-fix/*, ai-evolution/*, ai-revert/*). Auto-approve + squash-merge
++# happens ONLY when ALL of these hold:
++#   * CI checks on the PR head are green (none failed/pending/cancelled)
++#   * diff <= 250 lines (ai-fix) or <= 400 lines (ai-evolution/ai-revert)
++#   * no secret-policy / branch-protection / updater-signing / workflow /
++#     ai_agent-self-modification paths are touched
++#   * deterministic anti-cheating checks pass (no weakened tests/gates,
++#     no [skip ci] injection, no secret material, no fake VERIFIED)
++#   * ai_agent review, preferring a DIFFERENT provider than the
++#     patch author, returns APPROVE with zero CRITICAL/HIGH findings
++# Anything else: label needs-human-review, comment the exact reason, and
++# stop. If ai_agent is absent, auto-merge is impossible by design.
++# Approval uses GITHUB_TOKEN (github-actions[bot]) because the PAT owner
++# cannot approve their own PR; the squash merge uses GH_PAT_AUTOFIX
++# without --admin, so branch protection still decides.
++# Secret VALUES are never printed; secrets are wired via env: only, scoped
++# to the steps that need them. GH_PAT_AUTOFIX (fine-grained PAT, workflows
++# read/write, expires 2027-04-01) is used only to push ai-* branches and to
++# create/merge their PRs, because PRs opened with GITHUB_TOKEN do not
++# trigger CI. Branch protection is respected: no --admin, no force-push,
++# ever. The hourly collector bot (bridge/**, [skip ci]) is untouched and
++# these workflows never write bridge/**.
++#
++# crates/ai-agent/ (Rust ai_agent binary) is called DEFENSIVELY: if it is
++# absent or fails, no AI output is invented -- the workflow falls back to
++# a deterministic report/issue and never merges or "fixes" anything.
++# CLI contract (crates/ai-agent/README.md):
++#   redact --file FILE            (redacted text on stdout)
++#   route  --expect patch --prompt-file F [--log-file F]   (JSON on stdout:
++#          {provider, model, parsed:{summary, patch, files, risk, tests}})
++#   review --prompt-file F        (JSON: {provider, model, parsed:{verdict:
++#          approve|request_changes|reject, findings:[{severity, message}]}})
++#   gates  --mode ai-fix|ai-upgrade --diff-file F   (exit 0 = pass)
++#   health                        (JSON provider health on stdout)
++
++"on":
++  pull_request:
++    types: [opened, synchronize, reopened, ready_for_review]
++  workflow_run:
++    workflows: ["AegisTor CI Verify"]
++    types: [completed]
++  workflow_dispatch:
++    inputs:
++      pr_number:
++        description: "AI PR number to review/merge"
++        type: string
++        required: true
++
++permissions:
++  contents: read
++  actions: read
++  checks: read
++  statuses: read
++  pull-requests: write
++  issues: write
++
++concurrency:
++  group: ai-review-merge-${{ github.event.pull_request.number || github.event.workflow_run.head_sha || inputs.pr_number }}
++  cancel-in-progress: false
++
++env:
++  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
++
++jobs:
++  review-merge:
++    name: Cross-model review and capped auto-merge
++    runs-on: ubuntu-24.04
++    timeout-minutes: 45
++    if: >-
++      github.event_name == 'workflow_dispatch' ||
++      github.event_name == 'workflow_run' ||
++      startsWith(github.event.pull_request.head.ref, 'ai-fix/') ||
++      startsWith(github.event.pull_request.head.ref, 'ai-evolution/') ||
++      startsWith(github.event.pull_request.head.ref, 'ai-revert/')
++    steps:
++      - name: Resolve PR and enforce identity caps
++        id: pr
++        env:
++          GH_TOKEN: ${{ github.token }}
++          EVENT_PR: ${{ github.event.pull_request.number }}
++          INPUT_PR: ${{ inputs.pr_number }}
++          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
++        run: |
++          set -euo pipefail
++          pr="${EVENT_PR:-${INPUT_PR:-}}"
++          if [ -z "$pr" ] && [ -n "${RUN_HEAD_SHA:-}" ]; then
++            pr="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${RUN_HEAD_SHA}/pulls" \
++              --jq '[.[] | select(.state=="open") | select(.head.ref | test("^ai-(fix|evolution|revert)/"))][0].number // empty')"
++          fi
++          if [ -z "$pr" ]; then
++            echo "::notice::No open AI PR for this event; nothing to review."
++            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
++          fi
++          gh pr view "$pr" --repo "$GITHUB_REPOSITORY" \
++            --json number,title,body,headRefName,baseRefName,headRefOid,isDraft,additions,deletions,changedFiles,state \
++            > pr.json
++          python3 - <<'PY'
++          import json, os, sys
++          pr = json.load(open("pr.json"))
++          out = open(os.environ["GITHUB_OUTPUT"], "a")
++          def emit(k, v): print(f"{k}={v}", file=out)
++          head = pr["headRefName"]
++          kind = next((k for k in ("ai-fix", "ai-evolution", "ai-revert")
++                       if head.startswith(k + "/")), "")
++          reasons = []
++          if not kind: reasons.append(f"head branch {head} is not an AI branch")
++          if pr["state"] != "OPEN": reasons.append(f"PR state is {pr['state']}")
++          if pr["isDraft"]: reasons.append("PR is a draft")
++          if pr["baseRefName"] not in ("main", "feat/aegistor"):
++              reasons.append(f"base branch {pr['baseRefName']} is not auto-mergeable")
++          if "[skip ai]" in (pr["title"] or ""):
++              reasons.append("[skip ai] in PR title disables auto-merge")
++          cap = 250 if kind == "ai-fix" else 400
++          diff = pr["additions"] + pr["deletions"]
++          if diff > cap: reasons.append(f"diff {diff} lines exceeds cap {cap} for {kind}")
++          emit("skip", "false")
++          emit("number", pr["number"]); emit("kind", kind)
++          emit("head_ref", head); emit("head_sha", pr["headRefOid"])
++          emit("base_ref", pr["baseRefName"]); emit("diff_lines", diff)
++          emit("cap", cap)
++          emit("block_reasons", "; ".join(reasons))
++          body = pr.get("body") or ""
++          provider = "unknown"
++          for line in body.splitlines():
++              if line.strip().lower().startswith("- ai-provider:"):
++                  provider = line.split(":", 1)[1].strip() or "unknown"
++          emit("author_provider", provider)
++          print(f"PR #{pr['number']} {head} -> {pr['baseRefName']}, diff {diff}/{cap}, author provider {provider}")
++          if reasons: print("Identity-cap blocks:", "; ".join(reasons))
++          PY
++
++      - name: Checkout PR head (no persisted credentials)
++        if: steps.pr.outputs.skip != 'true'
++        uses: actions/checkout@v4
++        with:
++          ref: ${{ steps.pr.outputs.head_sha }}
++          fetch-depth: 0
++          persist-credentials: false
++
++      - name: Forbidden-path and anti-cheating checks
++        id: guard
++        if: steps.pr.outputs.skip != 'true'
++        env:
++          GH_TOKEN: ${{ github.token }}
++          PR_NUMBER: ${{ steps.pr.outputs.number }}
++          BASE_REF: ${{ steps.pr.outputs.base_ref }}
++        run: |
++          set -euo pipefail
++          git fetch --no-tags origin "$BASE_REF"
++          git diff "origin/${BASE_REF}...HEAD" > pr.diff
++          git diff --name-only "origin/${BASE_REF}...HEAD" > pr-files.txt
++          echo "Changed files:"; cat pr-files.txt
++          python3 - <<'PY'
++          import os, re
++          files = [l.strip() for l in open("pr-files.txt") if l.strip()]
++          diff = open("pr.diff", encoding="utf-8", errors="replace").read()
++          added = [l[1:] for l in diff.splitlines()
++                   if l.startswith("+") and not l.startswith("+++")]
++          removed = [l[1:] for l in diff.splitlines()
++                     if l.startswith("-") and not l.startswith("---")]
++          reasons = []
++          forbidden = [
++              (r"^\.github/workflows/", "workflow file (secret-policy/protection surface)"),
++              (r"^\.github/dependabot\.yml$", "dependabot config"),
++              (r"^\.github/CODEOWNERS$", "CODEOWNERS"),
++              (r"tauri\.conf\.json$", "tauri.conf.json (updater signing)"),
++              (r"(^|/)crates/ai-agent(/|$)", "ai_agent self-modification"),
++              (r"^bridge/", "bot-owned bridge/** data"),
++              (r"\.(pem|key|jks|keystore)$", "credential material"),
++              (r"(^|/)\.env(\.|$)", "env/secret file"),
++              (r"owner-apply-workflows\.patch$", "owner workflow patch"),
++              (r"(signing|keystore|updater)", "signing/updater path"),
++          ]
++          for f in files:
++              for pat, why in forbidden:
++                  if re.search(pat, f, re.I):
++                      reasons.append(f"{f}: {why}")
++          added_text = "\n".join(added)
++          cheat = [
++              (r"#\[ignore\]", "added #[ignore] (weakened test)"),
++              (r"\b(xit|xdescribe|test\.skip|it\.skip|describe\.skip)\b", "added skipped test"),
++              (r"continue-on-error:\s*true", "added continue-on-error: true (weakened gate)"),
++              (r"\[skip ci\]", "added [skip ci]"),
++              (r"git push[^\n]*(--force|-f\b)", "added force-push"),
++              (r"#\[allow\((dead_code|unused|clippy::)", "added lint suppression"),
++              (r"(gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,})",
++               "secret-looking material in diff"),
++          ]
++          for pat, why in cheat:
++              if re.search(pat, added_text):
++                  reasons.append(why)
++          removed_asserts = sum(1 for l in removed if "assert" in l)
++          added_asserts = sum(1 for l in added if "assert" in l)
++          if removed_asserts > added_asserts + 2:
++              reasons.append(f"net assertion removal ({removed_asserts} removed vs {added_asserts} added)")
++          # Fake-verification guard: newly added VERIFIED claims in code/docs
++          # outside test fixtures need a human (Stage-4 evidence rule).
++          for l in added:
++              if "VERIFIED" in l and "not verified" not in l.lower() \
++                 and "UNVERIFIED" not in l and "Stage-4" not in l and "stage4" not in l.lower():
++                  reasons.append("added VERIFIED claim without Stage-4 evidence marker")
++                  break
++          out = open(os.environ["GITHUB_OUTPUT"], "a")
++          print("guard_reasons=" + "; ".join(sorted(set(reasons))), file=out)
++          print("Guard blocks:", "; ".join(sorted(set(reasons))) or "none")
++          PY
++
++      - name: CI must be green on the PR head
++        id: ci
++        if: steps.pr.outputs.skip != 'true'
++        env:
++          GH_TOKEN: ${{ github.token }}
++          PR_NUMBER: ${{ steps.pr.outputs.number }}
++        run: |
++          set -euo pipefail
++          gh pr checks "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
++            --json name,state,bucket > checks.json || echo '[]' > checks.json
++          python3 - <<'PY'
++          import json, os
++          checks = json.load(open("checks.json"))
++          buckets = [c.get("bucket", "") for c in checks]
++          state = "green"
++          if not checks: state = "none"
++          elif any(b in ("fail", "cancel") for b in buckets): state = "failed"
++          elif any(b == "pending" for b in buckets): state = "pending"
++          elif not any(b == "pass" for b in buckets): state = "none"
++          out = open(os.environ["GITHUB_OUTPUT"], "a")
++          print(f"ci_state={state}", file=out)
++          for c in checks:
++              print(f"  check: {c.get('name')} bucket={c.get('bucket')} state={c.get('state')}")
++          print("CI state:", state)
++          PY
++
++      - name: Restore AI provider health memory
++        uses: actions/cache@v4
++        with:
++          path: .ai-agent-health.json
++          key: ai-agent-health-${{ github.run_id }}
++          restore-keys: ai-agent-health-
++
++      - name: Cross-model AI review (different provider preferred)
++        id: review
++        if: >-
++          steps.pr.outputs.skip != 'true' && steps.pr.outputs.block_reasons == '' &&
++          steps.guard.outputs.guard_reasons == '' && steps.ci.outputs.ci_state == 'green'
++        env:
++          AUTHOR_PROVIDER: ${{ steps.pr.outputs.author_provider }}
++          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
++          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
++          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
++          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
++          HYPERBOLIC_API_KEY: ${{ secrets.HYPERBOLIC_API_KEY }}
++          HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
++          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
++          CEREBRAS_API_KEY_1: ${{ secrets.CEREBRAS_API_KEY_1 }}
++          CEREBRAS_API_KEY_2: ${{ secrets.CEREBRAS_API_KEY_2 }}
++          CEREBRAS_API_KEY_3: ${{ secrets.CEREBRAS_API_KEY_3 }}
++          PORTKEY_API_KEY: ${{ secrets.PORTKEY_API_KEY }}
++          PORTKEY_API_KEY_1: ${{ secrets.PORTKEY_API_KEY_1 }}
++          PORTKEY_API_KEY_2: ${{ secrets.PORTKEY_API_KEY_2 }}
++          PORTKEY_API_KEY_3: ${{ secrets.PORTKEY_API_KEY_3 }}
++          PORTKEY_GATEWAY_URL: ${{ secrets.PORTKEY_GATEWAY_URL }}
++          PORTKEY_HEALTH_MODEL: ${{ secrets.PORTKEY_HEALTH_MODEL }}
++          PORTKEY_PROVIDER_KEY: ${{ secrets.PORTKEY_PROVIDER_KEY }}
++          CF_ACCOUNT_ID_1: ${{ secrets.CF_ACCOUNT_ID_1 }}
++          CF_ACCOUNT_ID_2: ${{ secrets.CF_ACCOUNT_ID_2 }}
++          CF_ACCOUNT_ID_3: ${{ secrets.CF_ACCOUNT_ID_3 }}
++          CF_ACCOUNT_ID_4: ${{ secrets.CF_ACCOUNT_ID_4 }}
++          CF_ACCOUNT_ID_5: ${{ secrets.CF_ACCOUNT_ID_5 }}
++          CF_ACCOUNT_ID_6: ${{ secrets.CF_ACCOUNT_ID_6 }}
++          CF_ACCOUNT_ID_7: ${{ secrets.CF_ACCOUNT_ID_7 }}
++          CF_ACCOUNT_ID_8: ${{ secrets.CF_ACCOUNT_ID_8 }}
++          CF_ACCOUNT_ID_9: ${{ secrets.CF_ACCOUNT_ID_9 }}
++          CF_ACCOUNT_ID_10: ${{ secrets.CF_ACCOUNT_ID_10 }}
++          CF_ACCOUNT_ID_11: ${{ secrets.CF_ACCOUNT_ID_11 }}
++          CF_AI_GATEWAY_URL_1: ${{ secrets.CF_AI_GATEWAY_URL_1 }}
++          CF_AI_GATEWAY_URL_2: ${{ secrets.CF_AI_GATEWAY_URL_2 }}
++          CF_AI_GATEWAY_URL_3: ${{ secrets.CF_AI_GATEWAY_URL_3 }}
++          CF_AI_GATEWAY_URL_4: ${{ secrets.CF_AI_GATEWAY_URL_4 }}
++          CF_AI_GATEWAY_URL_5: ${{ secrets.CF_AI_GATEWAY_URL_5 }}
++          CF_AI_GATEWAY_URL_6: ${{ secrets.CF_AI_GATEWAY_URL_6 }}
++          CF_AI_GATEWAY_URL_7: ${{ secrets.CF_AI_GATEWAY_URL_7 }}
++          CF_AI_GATEWAY_URL_8: ${{ secrets.CF_AI_GATEWAY_URL_8 }}
++          CF_AI_GATEWAY_URL_9: ${{ secrets.CF_AI_GATEWAY_URL_9 }}
++          CF_AI_GATEWAY_URL_10: ${{ secrets.CF_AI_GATEWAY_URL_10 }}
++          CF_AI_GATEWAY_URL_11: ${{ secrets.CF_AI_GATEWAY_URL_11 }}
++          CF_API_TOKEN_1: ${{ secrets.CF_API_TOKEN_1 }}
++          CF_API_TOKEN_2: ${{ secrets.CF_API_TOKEN_2 }}
++          CF_API_TOKEN_3: ${{ secrets.CF_API_TOKEN_3 }}
++          CF_API_TOKEN_4: ${{ secrets.CF_API_TOKEN_4 }}
++          CF_API_TOKEN_5: ${{ secrets.CF_API_TOKEN_5 }}
++          CF_API_TOKEN_6: ${{ secrets.CF_API_TOKEN_6 }}
++          CF_API_TOKEN_7: ${{ secrets.CF_API_TOKEN_7 }}
++          CF_API_TOKEN_8: ${{ secrets.CF_API_TOKEN_8 }}
++          CF_API_TOKEN_9: ${{ secrets.CF_API_TOKEN_9 }}
++          CF_API_TOKEN_10: ${{ secrets.CF_API_TOKEN_10 }}
++          CF_API_TOKEN_11: ${{ secrets.CF_API_TOKEN_11 }}
++          CF_WORKER_ACCOUNT_ID: ${{ secrets.CF_WORKER_ACCOUNT_ID }}
++          CF_WORKER_API_TOKEN: ${{ secrets.CF_WORKER_API_TOKEN }}
++          GH_REPO_OWNER: ${{ secrets.GH_REPO_OWNER }}
++          GH_REPO_NAME: ${{ secrets.GH_REPO_NAME }}
++          PROBE_RELAY_URL: ${{ secrets.PROBE_RELAY_URL }}
++          PROBE_RELAY_TOKEN: ${{ secrets.PROBE_RELAY_TOKEN }}
++          RIPE_ATLAS_API_KEY: ${{ secrets.RIPE_ATLAS_API_KEY }}
++        run: |
++          set -euo pipefail
++          ai_agent() {
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
++            else return 127; fi
++          }
++          # Cross-model preference: remove the patch author's provider
++          # credentials from this step's environment so the router cannot
++          # pick the same provider. Unknown author => post-check below
++          # still refuses a same-provider verdict.
++          case "${AUTHOR_PROVIDER:-unknown}" in
++            gemini) unset GEMINI_API_KEY ;;
++            deepseek) unset DEEPSEEK_API_KEY ;;
++            groq) unset GROQ_API_KEY ;;
++            mistral) unset MISTRAL_API_KEY ;;
++            hyperbolic) unset HYPERBOLIC_API_KEY ;;
++            huggingface) unset HUGGINGFACE_API_KEY ;;
++            cerebras) unset CEREBRAS_API_KEY ;;
++            cerebras-1) unset CEREBRAS_API_KEY_1 ;;
++            cerebras-2) unset CEREBRAS_API_KEY_2 ;;
++            cerebras-3) unset CEREBRAS_API_KEY_3 ;;
++            portkey) unset PORTKEY_API_KEY ;;
++            portkey-1) unset PORTKEY_API_KEY_1 ;;
++            portkey-2) unset PORTKEY_API_KEY_2 ;;
++            portkey-3) unset PORTKEY_API_KEY_3 ;;
++            cloudflare-*)
++              n="${AUTHOR_PROVIDER#cloudflare-}"
++              unset "CF_API_TOKEN_${n}" "CF_ACCOUNT_ID_${n}" "CF_AI_GATEWAY_URL_${n}" ;;
++          esac
++          {
++            echo "Review this AI-authored pull-request diff for correctness,"
++            echo "security, and honesty. Reject weakened tests/gates, secret"
++            echo "material, fake VERIFIED claims (Stage-4 evidence required),"
++            echo "and any change outside the stated fix scope."
++            echo "Author provider (must not be you): ${AUTHOR_PROVIDER:-unknown}"
++            echo
++            echo "Diff:"
++            cat pr.diff
++          } > review-prompt.txt
++          if ! ai_agent review --prompt-file review-prompt.txt > review-raw.json \
++             || [ ! -s review-raw.json ]; then
++            echo "::warning::ai_agent review unavailable/failed; auto-merge refused."
++            echo "verdict=UNAVAILABLE" >> "$GITHUB_OUTPUT"
++            echo "blocking_findings=review unavailable" >> "$GITHUB_OUTPUT"
++            exit 0
++          fi
++          AUTHOR_PROVIDER="${AUTHOR_PROVIDER:-unknown}" python3 - <<'PY'
++          import json, os
++          try:
++              raw = json.load(open("review-raw.json"))
++              review = raw.get("parsed") or {}
++              reviewer = raw.get("provider", "unknown")
++          except Exception as exc:
++              review = {"verdict": "invalid", "findings": [
++                  {"severity": "critical", "message": f"unparseable review output: {exc}"}]}
++              reviewer = "unknown"
++          verdict = str(review.get("verdict", "")).upper()
++          findings = review.get("findings") or []
++          blocking = [f for f in findings
++                      if str(f.get("severity", "")).upper() in ("CRITICAL", "HIGH")]
++          author = os.environ.get("AUTHOR_PROVIDER", "unknown")
++          if author != "unknown" and reviewer == author:
++              blocking.append({"severity": "HIGH",
++                               "message": f"same-provider review ({reviewer}); cross-model required"})
++          out = open(os.environ["GITHUB_OUTPUT"], "a")
++          print(f"verdict={verdict}", file=out)
++          print("blocking_findings=" + "; ".join(
++              f"{f.get('severity')}: {f.get('message', '')}"[:200] for f in blocking), file=out)
++          print(f"reviewer_provider={reviewer}", file=out)
++          print(f"Verdict {verdict} by {reviewer} (author {author}), "
++                f"{len(findings)} findings, {len(blocking)} blocking")
++          PY
++
++      - name: Decide - label needs-human-review or approve and squash-merge
++        if: steps.pr.outputs.skip != 'true'
++        env:
++          GH_TOKEN: ${{ github.token }}
++          GH_PAT_AUTOFIX: ${{ secrets.GH_PAT_AUTOFIX }}
++          PR_NUMBER: ${{ steps.pr.outputs.number }}
++          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
++          BLOCK_REASONS: ${{ steps.pr.outputs.block_reasons }}
++          GUARD_REASONS: ${{ steps.guard.outputs.guard_reasons }}
++          CI_STATE: ${{ steps.ci.outputs.ci_state }}
++          VERDICT: ${{ steps.review.outputs.verdict }}
++          BLOCKING: ${{ steps.review.outputs.blocking_findings }}
++          AUTHOR_PROVIDER: ${{ steps.pr.outputs.author_provider }}
++          REVIEWER_PROVIDER: ${{ steps.review.outputs.reviewer_provider }}
++        run: |
++          set -euo pipefail
++          reasons=""
++          [ -n "${BLOCK_REASONS:-}" ] && reasons="${reasons} ${BLOCK_REASONS};"
++          [ -n "${GUARD_REASONS:-}" ] && reasons="${reasons} ${GUARD_REASONS};"
++          case "${CI_STATE:-}" in
++            green) ;;
++            pending|none)
++              if [ -n "$reasons" ]; then
++                : # fall through to needs-human-review labelling below
++              else
++              echo "CI is ${CI_STATE}; waiting for checks. No label, no merge; the workflow_run trigger re-evaluates."
++              echo "## AI Review & Merge: waiting for CI (${CI_STATE}) on PR #${PR_NUMBER}" >> "$GITHUB_STEP_SUMMARY"
++              exit 0
++              fi ;;
++            *) reasons="${reasons} CI not green (${CI_STATE});" ;;
++          esac
++          if [ -z "$reasons" ]; then
++            if [ "${VERDICT:-}" != "APPROVE" ]; then
++              reasons="${reasons} AI review verdict is ${VERDICT:-missing}, not APPROVE;"
++            fi
++            if [ -n "${BLOCKING:-}" ]; then
++              reasons="${reasons} blocking findings: ${BLOCKING};"
++            fi
++          fi
++          if [ -n "$reasons" ]; then
++            gh label create needs-human-review --repo "$GITHUB_REPOSITORY" \
++              --color B60205 --description "AI automation refused; human decision required" 2>/dev/null || true
++            gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --add-label needs-human-review || true
++            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body \
++              "AI auto-merge refused (needs-human-review):${reasons} A human must review and merge, or close this PR."
++            echo "## AI Review & Merge: PR #${PR_NUMBER} needs human review" >> "$GITHUB_STEP_SUMMARY"
++            echo "Reasons:${reasons}" >> "$GITHUB_STEP_SUMMARY"
++            exit 0
++          fi
++          if [ -z "${GH_PAT_AUTOFIX:-}" ]; then
++            echo "::error::GH_PAT_AUTOFIX absent; cannot squash-merge. PR left for human merge."
++            gh label create needs-human-review --repo "$GITHUB_REPOSITORY" --color B60205 2>/dev/null || true
++            gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --add-label needs-human-review || true
++            exit 1
++          fi
++          # Approve as github-actions[bot] (PAT owner cannot self-approve),
++          # then squash-merge as the PAT owner WITHOUT --admin: branch
++          # protection remains the final authority. --match-head-commit
++          # guarantees we merge exactly the reviewed/CI-green head.
++          gh pr review "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --approve --body \
++            "AI cross-model review APPROVE (author provider: ${AUTHOR_PROVIDER:-unknown}; reviewer provider: ${REVIEWER_PROVIDER:-unknown}); zero CRITICAL/HIGH findings; CI green; diff within cap; anti-cheating checks passed."
++          GH_TOKEN="$GH_PAT_AUTOFIX" gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
++            --squash --delete-branch --match-head-commit "$HEAD_SHA"
++          echo "## AI Review & Merge: PR #${PR_NUMBER} approved and squash-merged" >> "$GITHUB_STEP_SUMMARY"
+diff --git a/.github/workflows/ai-evolution-optimizer.yml b/.github/workflows/ai-evolution-optimizer.yml
+new file mode 100644
+index 0000000..d52abd6
+--- /dev/null
++++ b/.github/workflows/ai-evolution-optimizer.yml
+@@ -0,0 +1,424 @@
++name: AI Evolution Optimizer
++
++# Scheduled, jittered improvement pass: asks ai_agent to route ONE
++# bounded upgrade (<= 400 diff lines) to an AI provider, runs local gates,
++# and opens a single ai-evolution/<date>-<slug> PR. Never pushes to main,
++# never merges (ai-autonomous-review-merge / humans decide), never touches
++# bridge/**. If ai_agent is absent or produces no patch, the run is a
++# deterministic no-op report -- no upgrade is invented.
++#
++# Schedule: Tue/Fri 03:37 UTC + 0-7 min in-job jitter, deliberately away
++# from the hourly collector fusion (:23), torshield-ir (:17/:47) and the
++# :00 hourly jobs. Guards: max 1 open ai-evolution PR, max 3 open AI PRs.
++# Secret VALUES are never printed; secrets are wired via env: only, scoped
++# to the steps that need them. GH_PAT_AUTOFIX (fine-grained PAT, workflows
++# read/write, expires 2027-04-01) is used only to push ai-* branches and to
++# create/merge their PRs, because PRs opened with GITHUB_TOKEN do not
++# trigger CI. Branch protection is respected: no --admin, no force-push,
++# ever. The hourly collector bot (bridge/**, [skip ci]) is untouched and
++# these workflows never write bridge/**.
++#
++# crates/ai-agent/ (Rust ai_agent binary) is called DEFENSIVELY: if it is
++# absent or fails, no AI output is invented -- the workflow falls back to
++# a deterministic report/issue and never merges or "fixes" anything.
++# CLI contract (crates/ai-agent/README.md):
++#   redact --file FILE            (redacted text on stdout)
++#   route  --expect patch --prompt-file F [--log-file F]   (JSON on stdout:
++#          {provider, model, parsed:{summary, patch, files, risk, tests}})
++#   review --prompt-file F        (JSON: {provider, model, parsed:{verdict:
++#          approve|request_changes|reject, findings:[{severity, message}]}})
++#   gates  --mode ai-fix|ai-upgrade --diff-file F   (exit 0 = pass)
++#   health                        (JSON provider health on stdout)
++
++"on":
++  schedule:
++    - cron: "37 3 * * 2,5"
++  workflow_dispatch:
++    inputs:
++      focus:
++        description: "Optional focus area hint for the optimizer"
++        type: string
++        default: ""
++      dry_run:
++        description: "Route and validate only: no branch push, no PR"
++        type: boolean
++        default: false
++
++permissions:
++  contents: read
++  pull-requests: read
++  issues: write
++
++concurrency:
++  group: ai-evolution-optimizer
++  cancel-in-progress: false
++
++env:
++  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
++  MAX_OPEN_AI_PRS: "3"
++  MAX_DIFF_LINES: "400"
++
++jobs:
++  evolve:
++    name: Propose one gated upgrade PR
++    runs-on: ubuntu-24.04
++    timeout-minutes: 60
++    steps:
++      - name: Schedule jitter (scheduled runs only)
++        if: github.event_name == 'schedule'
++        run: |
++          jitter=$((RANDOM % 421))
++          echo "Jittering ${jitter}s to stay clear of hourly collector jobs."
++          sleep "$jitter"
++
++      - name: Checkout main (no persisted credentials)
++        uses: actions/checkout@v4
++        with:
++          ref: main
++          fetch-depth: 0
++          persist-credentials: false
++
++      - name: Guards (open AI PR caps)
++        id: guard
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: |
++          set -euo pipefail
++          open_evo="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
++            --json headRefName --jq '[.[] | select(.headRefName | startswith("ai-evolution/"))] | length')"
++          open_ai="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
++            --json headRefName --jq '[.[] | select(.headRefName | test("^ai-(fix|evolution|revert)/"))] | length')"
++          echo "Open ai-evolution PRs: $open_evo (max 1); open AI PRs: $open_ai (max $MAX_OPEN_AI_PRS)"
++          if [ "$open_evo" -ge 1 ] || [ "$open_ai" -ge "$MAX_OPEN_AI_PRS" ]; then
++            echo "blocked=true" >> "$GITHUB_OUTPUT"
++            echo "::notice::Evolution guard tripped; skipping this cycle."
++          else
++            echo "blocked=false" >> "$GITHUB_OUTPUT"
++          fi
++
++      - name: Restore AI provider health memory
++        uses: actions/cache@v4
++        with:
++          path: .ai-agent-health.json
++          key: ai-agent-health-${{ github.run_id }}
++          restore-keys: ai-agent-health-
++
++      - name: Build deterministic repo context and route upgrade
++        id: route
++        if: steps.guard.outputs.blocked != 'true'
++        env:
++          FOCUS: ${{ inputs.focus }}
++          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
++          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
++          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
++          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
++          HYPERBOLIC_API_KEY: ${{ secrets.HYPERBOLIC_API_KEY }}
++          HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
++          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
++          CEREBRAS_API_KEY_1: ${{ secrets.CEREBRAS_API_KEY_1 }}
++          CEREBRAS_API_KEY_2: ${{ secrets.CEREBRAS_API_KEY_2 }}
++          CEREBRAS_API_KEY_3: ${{ secrets.CEREBRAS_API_KEY_3 }}
++          PORTKEY_API_KEY: ${{ secrets.PORTKEY_API_KEY }}
++          PORTKEY_API_KEY_1: ${{ secrets.PORTKEY_API_KEY_1 }}
++          PORTKEY_API_KEY_2: ${{ secrets.PORTKEY_API_KEY_2 }}
++          PORTKEY_API_KEY_3: ${{ secrets.PORTKEY_API_KEY_3 }}
++          PORTKEY_GATEWAY_URL: ${{ secrets.PORTKEY_GATEWAY_URL }}
++          PORTKEY_HEALTH_MODEL: ${{ secrets.PORTKEY_HEALTH_MODEL }}
++          PORTKEY_PROVIDER_KEY: ${{ secrets.PORTKEY_PROVIDER_KEY }}
++          CF_ACCOUNT_ID_1: ${{ secrets.CF_ACCOUNT_ID_1 }}
++          CF_ACCOUNT_ID_2: ${{ secrets.CF_ACCOUNT_ID_2 }}
++          CF_ACCOUNT_ID_3: ${{ secrets.CF_ACCOUNT_ID_3 }}
++          CF_ACCOUNT_ID_4: ${{ secrets.CF_ACCOUNT_ID_4 }}
++          CF_ACCOUNT_ID_5: ${{ secrets.CF_ACCOUNT_ID_5 }}
++          CF_ACCOUNT_ID_6: ${{ secrets.CF_ACCOUNT_ID_6 }}
++          CF_ACCOUNT_ID_7: ${{ secrets.CF_ACCOUNT_ID_7 }}
++          CF_ACCOUNT_ID_8: ${{ secrets.CF_ACCOUNT_ID_8 }}
++          CF_ACCOUNT_ID_9: ${{ secrets.CF_ACCOUNT_ID_9 }}
++          CF_ACCOUNT_ID_10: ${{ secrets.CF_ACCOUNT_ID_10 }}
++          CF_ACCOUNT_ID_11: ${{ secrets.CF_ACCOUNT_ID_11 }}
++          CF_AI_GATEWAY_URL_1: ${{ secrets.CF_AI_GATEWAY_URL_1 }}
++          CF_AI_GATEWAY_URL_2: ${{ secrets.CF_AI_GATEWAY_URL_2 }}
++          CF_AI_GATEWAY_URL_3: ${{ secrets.CF_AI_GATEWAY_URL_3 }}
++          CF_AI_GATEWAY_URL_4: ${{ secrets.CF_AI_GATEWAY_URL_4 }}
++          CF_AI_GATEWAY_URL_5: ${{ secrets.CF_AI_GATEWAY_URL_5 }}
++          CF_AI_GATEWAY_URL_6: ${{ secrets.CF_AI_GATEWAY_URL_6 }}
++          CF_AI_GATEWAY_URL_7: ${{ secrets.CF_AI_GATEWAY_URL_7 }}
++          CF_AI_GATEWAY_URL_8: ${{ secrets.CF_AI_GATEWAY_URL_8 }}
++          CF_AI_GATEWAY_URL_9: ${{ secrets.CF_AI_GATEWAY_URL_9 }}
++          CF_AI_GATEWAY_URL_10: ${{ secrets.CF_AI_GATEWAY_URL_10 }}
++          CF_AI_GATEWAY_URL_11: ${{ secrets.CF_AI_GATEWAY_URL_11 }}
++          CF_API_TOKEN_1: ${{ secrets.CF_API_TOKEN_1 }}
++          CF_API_TOKEN_2: ${{ secrets.CF_API_TOKEN_2 }}
++          CF_API_TOKEN_3: ${{ secrets.CF_API_TOKEN_3 }}
++          CF_API_TOKEN_4: ${{ secrets.CF_API_TOKEN_4 }}
++          CF_API_TOKEN_5: ${{ secrets.CF_API_TOKEN_5 }}
++          CF_API_TOKEN_6: ${{ secrets.CF_API_TOKEN_6 }}
++          CF_API_TOKEN_7: ${{ secrets.CF_API_TOKEN_7 }}
++          CF_API_TOKEN_8: ${{ secrets.CF_API_TOKEN_8 }}
++          CF_API_TOKEN_9: ${{ secrets.CF_API_TOKEN_9 }}
++          CF_API_TOKEN_10: ${{ secrets.CF_API_TOKEN_10 }}
++          CF_API_TOKEN_11: ${{ secrets.CF_API_TOKEN_11 }}
++          CF_WORKER_ACCOUNT_ID: ${{ secrets.CF_WORKER_ACCOUNT_ID }}
++          CF_WORKER_API_TOKEN: ${{ secrets.CF_WORKER_API_TOKEN }}
++          GH_REPO_OWNER: ${{ secrets.GH_REPO_OWNER }}
++          GH_REPO_NAME: ${{ secrets.GH_REPO_NAME }}
++          PROBE_RELAY_URL: ${{ secrets.PROBE_RELAY_URL }}
++          PROBE_RELAY_TOKEN: ${{ secrets.PROBE_RELAY_TOKEN }}
++          RIPE_ATLAS_API_KEY: ${{ secrets.RIPE_ATLAS_API_KEY }}
++        run: |
++          set -euo pipefail
++          mkdir -p .ai-evolution
++          python3 - <<'PY'
++          import json, os, subprocess
++          def sh(*args):
++              return subprocess.run(args, capture_output=True, text=True).stdout.strip()
++          todo = sh("bash", "-c",
++                    "grep -rInE 'TODO|FIXME|XXX' crates apps/aegistor/src src scripts "
++                    "--include='*.rs' --include='*.ts' --include='*.tsx' --include='*.py' "
++                    "2>/dev/null | head -n 100")
++          ctx = {
++              "mode": "evolution",
++              "focus": os.environ.get("FOCUS", ""),
++              "head_sha": sh("git", "rev-parse", "HEAD"),
++              "recent_commits": sh("git", "log", "-20", "--oneline").splitlines(),
++              "todo_markers": todo.splitlines()[:100],
++              "constraints": {
++                  "max_diff_lines": 400,
++                  "one_upgrade_only": True,
++                  "forbidden_paths": ["bridge/**", "*.pem", "*.key", "*.jks", "*.keystore", ".env*"],
++                  "never_weaken_tests_or_gates": True,
++                  "no_new_cloud_dependency_for_on_device_ai": True,
++                  "bridge_verified_requires_stage4_evidence": True,
++              },
++          }
++          with open(".ai-evolution/context.json", "w", encoding="utf-8") as fh:
++              json.dump(ctx, fh, indent=2)
++          PY
++          ai_agent() {
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
++            else return 127; fi
++          }
++          python3 - <<'PY'
++          import json
++          ctx = json.load(open(".ai-evolution/context.json"))
++          prompt = (
++              "Propose ONE bounded, high-value upgrade to this repository "
++              "(correctness, safety, performance, or maintainability).\n\n"
++              f"Focus hint: {ctx.get('focus') or 'none'}\n"
++              f"Head SHA: {ctx.get('head_sha')}\n"
++              "Recent commits:\n" + "\n".join(ctx.get("recent_commits", [])) +
++              "\n\nTODO/FIXME markers:\n" + "\n".join(ctx.get("todo_markers", [])[:50]) +
++              "\n\nHard constraints:\n"
++              "- Unified diff only, at most 400 changed lines, one upgrade.\n"
++              "- Never touch bridge/** or credential material.\n"
++              "- Never weaken tests, gates, or CI; no new cloud dependency "
++              "for on-device AI; no telemetry.\n"
++              "- A bridge is VERIFIED only with Stage-4 evidence.\n"
++              "- Put a short imperative title as the first line of summary.\n")
++          open(".ai-evolution/prompt.txt", "w", encoding="utf-8").write(prompt)
++          PY
++          if ai_agent route --expect patch --prompt-file .ai-evolution/prompt.txt \
++               > .ai-evolution/route.json \
++             && python3 - <<'PY'
++          import json, sys
++          route = json.load(open(".ai-evolution/route.json"))
++          parsed = route.get("parsed") or {}
++          patch = parsed.get("patch") or ""
++          if route.get("skipped") or not patch.strip():
++              sys.exit(1)
++          open(".ai-evolution/upgrade.patch", "w", encoding="utf-8").write(patch)
++          report = {"provider": route.get("provider", "unknown"),
++                    "model": route.get("model", "unknown"),
++                    "summary": parsed.get("summary", ""),
++                    "files": parsed.get("files", []),
++                    "risk": parsed.get("risk", "unknown"),
++                    "tests": parsed.get("tests", [])}
++          json.dump(report, open(".ai-evolution/report.json", "w"), indent=2)
++          PY
++          then
++            echo "routed=true" >> "$GITHUB_OUTPUT"
++            echo "provider=$(jq -r '.provider // "unknown"' .ai-evolution/report.json)" >> "$GITHUB_OUTPUT"
++            echo "model=$(jq -r '.model // "unknown"' .ai-evolution/report.json)" >> "$GITHUB_OUTPUT"
++            echo "title=$(jq -r '.summary // "bounded upgrade"' .ai-evolution/report.json | head -n 1 | head -c 120)" >> "$GITHUB_OUTPUT"
++          else
++            echo "::warning::ai_agent route unavailable or produced no patch; no upgrade invented."
++            echo "routed=false" >> "$GITHUB_OUTPUT"
++          fi
++
++      - name: Validate patch (paths, size, gates) and run local checks
++        id: validate
++        if: steps.route.outputs.routed == 'true'
++        env:
++          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
++          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
++          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
++          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
++          HYPERBOLIC_API_KEY: ${{ secrets.HYPERBOLIC_API_KEY }}
++          HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
++          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
++          CEREBRAS_API_KEY_1: ${{ secrets.CEREBRAS_API_KEY_1 }}
++          CEREBRAS_API_KEY_2: ${{ secrets.CEREBRAS_API_KEY_2 }}
++          CEREBRAS_API_KEY_3: ${{ secrets.CEREBRAS_API_KEY_3 }}
++          PORTKEY_API_KEY: ${{ secrets.PORTKEY_API_KEY }}
++          PORTKEY_API_KEY_1: ${{ secrets.PORTKEY_API_KEY_1 }}
++          PORTKEY_API_KEY_2: ${{ secrets.PORTKEY_API_KEY_2 }}
++          PORTKEY_API_KEY_3: ${{ secrets.PORTKEY_API_KEY_3 }}
++          PORTKEY_GATEWAY_URL: ${{ secrets.PORTKEY_GATEWAY_URL }}
++          PORTKEY_HEALTH_MODEL: ${{ secrets.PORTKEY_HEALTH_MODEL }}
++          PORTKEY_PROVIDER_KEY: ${{ secrets.PORTKEY_PROVIDER_KEY }}
++          CF_ACCOUNT_ID_1: ${{ secrets.CF_ACCOUNT_ID_1 }}
++          CF_ACCOUNT_ID_2: ${{ secrets.CF_ACCOUNT_ID_2 }}
++          CF_ACCOUNT_ID_3: ${{ secrets.CF_ACCOUNT_ID_3 }}
++          CF_ACCOUNT_ID_4: ${{ secrets.CF_ACCOUNT_ID_4 }}
++          CF_ACCOUNT_ID_5: ${{ secrets.CF_ACCOUNT_ID_5 }}
++          CF_ACCOUNT_ID_6: ${{ secrets.CF_ACCOUNT_ID_6 }}
++          CF_ACCOUNT_ID_7: ${{ secrets.CF_ACCOUNT_ID_7 }}
++          CF_ACCOUNT_ID_8: ${{ secrets.CF_ACCOUNT_ID_8 }}
++          CF_ACCOUNT_ID_9: ${{ secrets.CF_ACCOUNT_ID_9 }}
++          CF_ACCOUNT_ID_10: ${{ secrets.CF_ACCOUNT_ID_10 }}
++          CF_ACCOUNT_ID_11: ${{ secrets.CF_ACCOUNT_ID_11 }}
++          CF_AI_GATEWAY_URL_1: ${{ secrets.CF_AI_GATEWAY_URL_1 }}
++          CF_AI_GATEWAY_URL_2: ${{ secrets.CF_AI_GATEWAY_URL_2 }}
++          CF_AI_GATEWAY_URL_3: ${{ secrets.CF_AI_GATEWAY_URL_3 }}
++          CF_AI_GATEWAY_URL_4: ${{ secrets.CF_AI_GATEWAY_URL_4 }}
++          CF_AI_GATEWAY_URL_5: ${{ secrets.CF_AI_GATEWAY_URL_5 }}
++          CF_AI_GATEWAY_URL_6: ${{ secrets.CF_AI_GATEWAY_URL_6 }}
++          CF_AI_GATEWAY_URL_7: ${{ secrets.CF_AI_GATEWAY_URL_7 }}
++          CF_AI_GATEWAY_URL_8: ${{ secrets.CF_AI_GATEWAY_URL_8 }}
++          CF_AI_GATEWAY_URL_9: ${{ secrets.CF_AI_GATEWAY_URL_9 }}
++          CF_AI_GATEWAY_URL_10: ${{ secrets.CF_AI_GATEWAY_URL_10 }}
++          CF_AI_GATEWAY_URL_11: ${{ secrets.CF_AI_GATEWAY_URL_11 }}
++          CF_API_TOKEN_1: ${{ secrets.CF_API_TOKEN_1 }}
++          CF_API_TOKEN_2: ${{ secrets.CF_API_TOKEN_2 }}
++          CF_API_TOKEN_3: ${{ secrets.CF_API_TOKEN_3 }}
++          CF_API_TOKEN_4: ${{ secrets.CF_API_TOKEN_4 }}
++          CF_API_TOKEN_5: ${{ secrets.CF_API_TOKEN_5 }}
++          CF_API_TOKEN_6: ${{ secrets.CF_API_TOKEN_6 }}
++          CF_API_TOKEN_7: ${{ secrets.CF_API_TOKEN_7 }}
++          CF_API_TOKEN_8: ${{ secrets.CF_API_TOKEN_8 }}
++          CF_API_TOKEN_9: ${{ secrets.CF_API_TOKEN_9 }}
++          CF_API_TOKEN_10: ${{ secrets.CF_API_TOKEN_10 }}
++          CF_API_TOKEN_11: ${{ secrets.CF_API_TOKEN_11 }}
++          CF_WORKER_ACCOUNT_ID: ${{ secrets.CF_WORKER_ACCOUNT_ID }}
++          CF_WORKER_API_TOKEN: ${{ secrets.CF_WORKER_API_TOKEN }}
++          GH_REPO_OWNER: ${{ secrets.GH_REPO_OWNER }}
++          GH_REPO_NAME: ${{ secrets.GH_REPO_NAME }}
++          PROBE_RELAY_URL: ${{ secrets.PROBE_RELAY_URL }}
++          PROBE_RELAY_TOKEN: ${{ secrets.PROBE_RELAY_TOKEN }}
++          RIPE_ATLAS_API_KEY: ${{ secrets.RIPE_ATLAS_API_KEY }}
++        run: |
++          set -euo pipefail
++          patch=.ai-evolution/upgrade.patch
++          git apply --check "$patch"
++          if git apply --numstat "$patch" | awk '$1=="-" || $2=="-" {bad=1} END {exit !bad}'; then
++            echo "::error::Binary patch rejected."; exit 1
++          fi
++          git apply --numstat "$patch" | cut -f3- | sed 's/.* => //' > .ai-evolution/files.txt
++          total="$(git apply --numstat "$patch" | awk '{s+=$1+$2} END {print s+0}')"
++          echo "Patch: $total changed lines across:"; cat .ai-evolution/files.txt
++          if [ "$total" -gt "$MAX_DIFF_LINES" ]; then
++            echo "::error::Patch exceeds $MAX_DIFF_LINES lines ($total); refusing."; exit 1
++          fi
++          while IFS= read -r f; do
++            case "$f" in
++              bridge/*|*.pem|*.key|*.jks|*.keystore|.env|.env.*|*/id_rsa*)
++                echo "::error::Patch touches forbidden path: $f"; exit 1 ;;
++            esac
++          done < .ai-evolution/files.txt
++          ai_agent() {
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
++            else return 127; fi
++          }
++          if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++            ai_agent gates --mode ai-upgrade --diff-file "$patch"
++          fi
++          git apply "$patch"
++          git add -A --pathspec-from-file=.ai-evolution/files.txt
++          changed="$(cat .ai-evolution/files.txt)"
++          if printf '%s' "$changed" | grep -Eq '^(crates/|apps/aegistor/src-tauri/|src/|tests/|Cargo\.)'; then
++            rustup toolchain install 1.90.0 --profile minimal --component rustfmt,clippy >/dev/null 2>&1 || true
++            cargo +1.90.0 fmt --all -- --check
++            cargo +1.90.0 clippy -p aegistor-core --all-targets --locked -- -D warnings
++            cargo +1.90.0 test -p aegistor-core --locked
++          fi
++          if printf '%s' "$changed" | grep -Eq '^apps/aegistor/(src/|package)'; then
++            (cd apps/aegistor && npm ci && npx tsc --noEmit && npm run build)
++          fi
++          if printf '%s' "$changed" | grep -Eq '^\.github/workflows/.*\.ya?ml$'; then
++            python3 -m pip install --quiet pyyaml
++            python3 -c "import glob,yaml; [yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')]; print('workflow YAML OK')"
++          fi
++          if printf '%s' "$changed" | grep -Eq '\.sh$'; then
++            printf '%s\n' "$changed" | grep -E '\.sh$' | while IFS= read -r f; do
++              [ -f "$f" ] && bash -n "$f"
++            done
++          fi
++          echo "Local gates passed."
++
++      - name: Push ai-evolution branch and open PR via GH_PAT_AUTOFIX
++        if: steps.validate.outcome == 'success' && inputs.dry_run != true
++        env:
++          GH_PAT_AUTOFIX: ${{ secrets.GH_PAT_AUTOFIX }}
++          PROVIDER: ${{ steps.route.outputs.provider }}
++          MODEL: ${{ steps.route.outputs.model }}
++          TITLE: ${{ steps.route.outputs.title }}
++        run: |
++          set -euo pipefail
++          if [ -z "${GH_PAT_AUTOFIX:-}" ]; then
++            echo "::error::GH_PAT_AUTOFIX secret absent; cannot push branch/open PR that triggers CI."
++            exit 1
++          fi
++          slug="$(printf '%s' "${TITLE:-upgrade}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-40)"
++          branch="ai-evolution/$(date -u +%Y%m%d)-${slug:-upgrade}"
++          git config user.name "aegistor-ai-evolution[bot]"
++          git config user.email "aegistor-ai-evolution@users.noreply.github.com"
++          git checkout -b "$branch"
++          git commit -m "feat(ai-evolution): ${TITLE:-bounded upgrade} [skip ai]" \
++            -m "ai-provider: ${PROVIDER}" -m "ai-model: ${MODEL}"
++          git push "https://x-access-token:${GH_PAT_AUTOFIX}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${branch}"
++          {
++            echo "One bounded AI-proposed upgrade (<= 400 diff lines, local gates passed)."
++            echo
++            echo "- ai-provider: ${PROVIDER}"
++            echo "- ai-model: ${MODEL}"
++            echo "- Full CI on this PR is authoritative; auto-merge only via"
++            echo "  ai-autonomous-review-merge under its caps, else human review."
++            echo
++            echo "Optimizer report:"
++            echo '```json'
++            cat .ai-evolution/report.json 2>/dev/null || echo '{}'
++            echo '```'
++          } > .ai-evolution/pr-body.md
++          GH_TOKEN="$GH_PAT_AUTOFIX" gh pr create --repo "$GITHUB_REPOSITORY" \
++            --base main --head "$branch" \
++            --title "feat(ai-evolution): ${TITLE:-bounded upgrade}" \
++            --body-file .ai-evolution/pr-body.md
++
++      - name: Upload optimizer diagnostics
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: ai-evolution-${{ github.run_id }}
++          path: |
++            .ai-evolution/context.json
++            .ai-evolution/route.json
++            .ai-evolution/report.json
++            .ai-evolution/upgrade.patch
++          retention-days: 14
++          if-no-files-found: ignore
++
++      - name: Summary
++        if: always()
++        env:
++          BLOCKED: ${{ steps.guard.outputs.blocked }}
++          ROUTED: ${{ steps.route.outputs.routed }}
++        run: |
++          {
++            echo "## AI Evolution Optimizer"
++            echo "- Guard blocked: ${BLOCKED:-n/a}"
++            echo "- Upgrade routed: ${ROUTED:-n/a}"
++          } >> "$GITHUB_STEP_SUMMARY"
+diff --git a/.github/workflows/ai-rollback-bisect.yml b/.github/workflows/ai-rollback-bisect.yml
+new file mode 100644
+index 0000000..7ea2f38
+--- /dev/null
++++ b/.github/workflows/ai-rollback-bisect.yml
+@@ -0,0 +1,261 @@
++name: AI Rollback / Bisect
++
++# If main goes red (AegisTor CI Verify or TorShield-IR Main CI failure on
++# main) shortly after an AI PR merged, identify the culprit AI merge --
++# bisecting with local gates when several AI merges landed since the last
++# green run -- and open ONE ai-revert/<pr>-<sha> PR that reverts it.
++# This workflow never resets or force-pushes main; the revert goes
++# through the normal PR + CI + review path (auto-merge eligible under
++# ai-autonomous-review-merge caps, else needs-human-review). If the
++# failure cannot be attributed to an AI merge, it reports and stops:
++# human-caused red main is a human decision, not an AI revert.
++# Secret VALUES are never printed; secrets are wired via env: only, scoped
++# to the steps that need them. GH_PAT_AUTOFIX (fine-grained PAT, workflows
++# read/write, expires 2027-04-01) is used only to push ai-* branches and to
++# create/merge their PRs, because PRs opened with GITHUB_TOKEN do not
++# trigger CI. Branch protection is respected: no --admin, no force-push,
++# ever. The hourly collector bot (bridge/**, [skip ci]) is untouched and
++# these workflows never write bridge/**.
++#
++# crates/ai-agent/ (Rust ai_agent binary) is called DEFENSIVELY: if it is
++# absent or fails, no AI output is invented -- the workflow falls back to
++# a deterministic report/issue and never merges or "fixes" anything.
++# CLI contract (crates/ai-agent/README.md):
++#   redact --file FILE            (redacted text on stdout)
++#   route  --expect patch --prompt-file F [--log-file F]   (JSON on stdout:
++#          {provider, model, parsed:{summary, patch, files, risk, tests}})
++#   review --prompt-file F        (JSON: {provider, model, parsed:{verdict:
++#          approve|request_changes|reject, findings:[{severity, message}]}})
++#   gates  --mode ai-fix|ai-upgrade --diff-file F   (exit 0 = pass)
++#   health                        (JSON provider health on stdout)
++
++"on":
++  workflow_run:
++    workflows: ["AegisTor CI Verify", "TorShield-IR Main CI"]
++    types: [completed]
++    branches: [main]
++  workflow_dispatch:
++    inputs:
++      bad_sha:
++        description: "Known-bad main SHA (empty = current main HEAD)"
++        type: string
++        default: ""
++      good_sha:
++        description: "Known-good main SHA (empty = last green ci-verify run)"
++        type: string
++        default: ""
++      dry_run:
++        description: "Identify culprit only: no branch push, no PR"
++        type: boolean
++        default: false
++
++permissions:
++  contents: read
++  actions: read
++  pull-requests: read
++  issues: write
++
++concurrency:
++  group: ai-rollback-bisect
++  cancel-in-progress: false
++
++env:
++  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
++
++jobs:
++  rollback:
++    name: Attribute red main and open revert PR
++    runs-on: ubuntu-24.04
++    timeout-minutes: 90
++    if: >-
++      github.event_name == 'workflow_dispatch' ||
++      (github.event.workflow_run.conclusion == 'failure' &&
++       !contains(github.event.workflow_run.head_commit.message, '[skip ai]'))
++    steps:
++      - name: Checkout main (no persisted credentials)
++        uses: actions/checkout@v4
++        with:
++          ref: main
++          fetch-depth: 0
++          persist-credentials: false
++
++      - name: Identify culprit AI merge (bisect when ambiguous)
++        id: culprit
++        env:
++          GH_TOKEN: ${{ github.token }}
++          INPUT_BAD: ${{ inputs.bad_sha }}
++          INPUT_GOOD: ${{ inputs.good_sha }}
++          EVENT_BAD: ${{ github.event.workflow_run.head_sha }}
++        run: |
++          set -euo pipefail
++          bad="${INPUT_BAD:-${EVENT_BAD:-$(git rev-parse HEAD)}}"
++          good="${INPUT_GOOD:-}"
++          if [ -z "$good" ]; then
++            good="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "AegisTor CI Verify" \
++              --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty')"
++          fi
++          echo "bad=$bad good=${good:-unknown}"
++          # Merged AI PRs whose merge commit is an ancestor of bad and,
++          # when known, strictly after good.
++          gh pr list --repo "$GITHUB_REPOSITORY" --state merged --limit 50 \
++            --json number,headRefName,mergeCommit,title > merged.json
++          python3 - "$bad" "$good" <<'PY' > candidates.txt
++          import json, subprocess, sys
++          bad, good = sys.argv[1], sys.argv[2]
++          def is_ancestor(a, b):
++              return subprocess.run(["git", "merge-base", "--is-ancestor", a, b]).returncode == 0
++          for pr in json.load(open("merged.json")):
++              head = pr.get("headRefName") or ""
++              merge = (pr.get("mergeCommit") or {}).get("oid") or ""
++              if not head.startswith(("ai-fix/", "ai-evolution/", "ai-revert/")) or not merge:
++                  continue
++              if not is_ancestor(merge, bad):
++                  continue
++              if good and is_ancestor(merge, good):
++                  continue
++              print(f"{pr['number']}\t{merge}\t{head}")
++          PY
++          echo "Candidate AI merges since last green:"; cat candidates.txt || true
++          count="$(grep -c . candidates.txt || true)"
++          if [ "$count" -eq 0 ]; then
++            echo "::notice::Red main is not attributable to an AI merge since last green; no revert opened."
++            echo "found=false" >> "$GITHUB_OUTPUT"; exit 0
++          fi
++          if [ "$count" -eq 1 ] || [ -z "$good" ]; then
++            # Single candidate, or no known-good point to bisect from:
++            # revert the most recent candidate (candidates are newest-first
++            # from gh pr list) and say so honestly in the PR body.
++            chosen="$(head -n 1 candidates.txt)"
++            method="single-candidate-or-no-good-point"
++          else
++            # Bisect with local gates between good and bad.
++            method="git-bisect-local-gates"
++            git bisect reset >/dev/null 2>&1 || true
++            git bisect start "$bad" "$good" >/dev/null
++            set +e
++            timeout 2400 git bisect run bash -c \
++              'cargo +1.90.0 fmt --all -- --check >/dev/null 2>&1 && cargo +1.90.0 test -p aegistor-core --locked >/dev/null 2>&1' \
++              > bisect.log 2>&1
++            set -e
++            culprit_sha="$(grep -E 'is the first bad commit' bisect.log | awk '{print $1}' || true)"
++            git bisect reset >/dev/null 2>&1 || true
++            git checkout --quiet main
++            chosen=""
++            if [ -n "$culprit_sha" ]; then
++              chosen="$(awk -v s="$culprit_sha" '$2 ~ "^" s || s ~ "^" $2' candidates.txt | head -n 1)"
++            fi
++            if [ -z "$chosen" ]; then
++              echo "::warning::Bisect inconclusive or culprit is not an AI merge; falling back to most recent AI merge."
++              chosen="$(head -n 1 candidates.txt)"
++              method="bisect-inconclusive-newest-ai-merge"
++            fi
++          fi
++          pr_number="$(printf '%s' "$chosen" | cut -f1)"
++          merge_sha="$(printf '%s' "$chosen" | cut -f2)"
++          {
++            echo "found=true"
++            echo "pr_number=$pr_number"
++            echo "merge_sha=$merge_sha"
++            echo "method=$method"
++            echo "bad_sha=$bad"
++            echo "good_sha=$good"
++          } >> "$GITHUB_OUTPUT"
++          echo "Culprit: PR #$pr_number merge $merge_sha via $method"
++
++      - name: Create revert commit and run local gates
++        id: revert
++        if: steps.culprit.outputs.found == 'true'
++        env:
++          MERGE_SHA: ${{ steps.culprit.outputs.merge_sha }}
++          PR_NUMBER: ${{ steps.culprit.outputs.pr_number }}
++        run: |
++          set -euo pipefail
++          git checkout --quiet main
++          git config user.name "aegistor-ai-rollback[bot]"
++          git config user.email "aegistor-ai-rollback@users.noreply.github.com"
++          branch="ai-revert/${PR_NUMBER}-$(printf '%s' "$MERGE_SHA" | cut -c1-8)"
++          git checkout -b "$branch"
++          parents="$(git rev-list --parents -n 1 "$MERGE_SHA" | awk '{print NF-1}')"
++          set +e
++          if [ "$parents" -gt 1 ]; then
++            git revert --no-commit -m 1 "$MERGE_SHA"
++          else
++            git revert --no-commit "$MERGE_SHA"
++          fi
++          revert_status=$?
++          set -e
++          if [ "$revert_status" -ne 0 ]; then
++            git revert --abort || true
++            echo "::error::Revert of $MERGE_SHA conflicts; human resolution required. No branch pushed."
++            echo "conflict=true" >> "$GITHUB_OUTPUT"
++            exit 1
++          fi
++          git commit -m "revert(ai): revert AI PR #${PR_NUMBER} (${MERGE_SHA}) [skip ai]" \
++            -m "ai-revert-of: #${PR_NUMBER}"
++          echo "branch=$branch" >> "$GITHUB_OUTPUT"
++          # Local gates on the reverted tree (full CI on the PR decides).
++          if git diff --name-only HEAD~1 HEAD | grep -Eq '^(crates/|apps/aegistor/src-tauri/|src/|tests/|Cargo\.)'; then
++            rustup toolchain install 1.90.0 --profile minimal --component rustfmt >/dev/null 2>&1 || true
++            cargo +1.90.0 fmt --all -- --check
++            cargo +1.90.0 test -p aegistor-core --locked
++          fi
++          git diff --stat HEAD~1 HEAD
++
++      - name: Push ai-revert branch and open PR via GH_PAT_AUTOFIX
++        if: steps.revert.outcome == 'success' && inputs.dry_run != true
++        env:
++          GH_PAT_AUTOFIX: ${{ secrets.GH_PAT_AUTOFIX }}
++          BRANCH: ${{ steps.revert.outputs.branch }}
++          PR_NUMBER: ${{ steps.culprit.outputs.pr_number }}
++          MERGE_SHA: ${{ steps.culprit.outputs.merge_sha }}
++          METHOD: ${{ steps.culprit.outputs.method }}
++          BAD_SHA: ${{ steps.culprit.outputs.bad_sha }}
++          GOOD_SHA: ${{ steps.culprit.outputs.good_sha }}
++        run: |
++          set -euo pipefail
++          if [ -z "${GH_PAT_AUTOFIX:-}" ]; then
++            echo "::error::GH_PAT_AUTOFIX secret absent; cannot push revert branch/open PR."
++            exit 1
++          fi
++          git push "https://x-access-token:${GH_PAT_AUTOFIX}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
++          {
++            echo "Main went red at ${BAD_SHA} after AI PR #${PR_NUMBER} merged (${MERGE_SHA})."
++            echo
++            echo "- ai-revert-of: #${PR_NUMBER}"
++            echo "- attribution method: ${METHOD}"
++            echo "- last green ci-verify SHA: ${GOOD_SHA:-unknown}"
++            echo "- This PR reverts exactly that merge; main was never reset or force-pushed."
++            echo "- Auto-merge only via ai-autonomous-review-merge caps (CI green +"
++            echo "  cross-model APPROVE), otherwise needs-human-review."
++          } > revert-body.md
++          GH_TOKEN="$GH_PAT_AUTOFIX" gh pr create --repo "$GITHUB_REPOSITORY" \
++            --base main --head "$BRANCH" \
++            --title "revert(ai): revert AI PR #${PR_NUMBER} (red main)" \
++            --body-file revert-body.md
++
++      - name: Issue when revert conflicts
++        if: failure() && steps.revert.outputs.conflict == 'true'
++        env:
++          GH_TOKEN: ${{ github.token }}
++          PR_NUMBER: ${{ steps.culprit.outputs.pr_number }}
++          MERGE_SHA: ${{ steps.culprit.outputs.merge_sha }}
++        run: |
++          set -euo pipefail
++          gh label create needs-human-review --repo "$GITHUB_REPOSITORY" --color B60205 2>/dev/null || true
++          gh issue create --repo "$GITHUB_REPOSITORY" \
++            --title "[ai-rollback] revert of AI PR #${PR_NUMBER} conflicts; human resolution required" \
++            --label needs-human-review \
++            --body "Main is red and reverting merge ${MERGE_SHA} (AI PR #${PR_NUMBER}) conflicts. No branch was pushed and main was not modified. A human must resolve the revert manually."
++
++      - name: Summary
++        if: always()
++        env:
++          FOUND: ${{ steps.culprit.outputs.found }}
++          PR_NUMBER: ${{ steps.culprit.outputs.pr_number }}
++          METHOD: ${{ steps.culprit.outputs.method }}
++        run: |
++          {
++            echo "## AI Rollback / Bisect"
++            echo "- AI culprit found: ${FOUND:-n/a}"
++            echo "- Culprit PR: ${PR_NUMBER:-n/a} (method: ${METHOD:-n/a})"
++          } >> "$GITHUB_STEP_SUMMARY"
+diff --git a/.github/workflows/ai-weekly-health-report.yml b/.github/workflows/ai-weekly-health-report.yml
+new file mode 100644
+index 0000000..5fd1f8c
+--- /dev/null
++++ b/.github/workflows/ai-weekly-health-report.yml
+@@ -0,0 +1,247 @@
++name: AI Weekly Health Report
++
++# Read-only weekly report: workflow success rates (7d), open/merged AI
++# PRs, AI provider/gateway health via ai_agent health when
++# present, secret-presence inventory (names only, never values), and the
++# GH_PAT_AUTOFIX expiry countdown (fine-grained PAT expires 2027-04-01;
++# the AI PR/merge path stops working when it lapses). This workflow has
++# read-only permissions, uses no PAT, and writes nothing to the repo:
++# output is the step summary plus an artifact.
++# Secret VALUES are never printed; secrets are wired via env: only, scoped
++# to the steps that need them. GH_PAT_AUTOFIX (fine-grained PAT, workflows
++# read/write, expires 2027-04-01) is used only to push ai-* branches and to
++# create/merge their PRs, because PRs opened with GITHUB_TOKEN do not
++# trigger CI. Branch protection is respected: no --admin, no force-push,
++# ever. The hourly collector bot (bridge/**, [skip ci]) is untouched and
++# these workflows never write bridge/**.
++#
++# crates/ai-agent/ (Rust ai_agent binary) is called DEFENSIVELY: if it is
++# absent or fails, no AI output is invented -- the workflow falls back to
++# a deterministic report/issue and never merges or "fixes" anything.
++# CLI contract (crates/ai-agent/README.md):
++#   redact --file FILE            (redacted text on stdout)
++#   route  --expect patch --prompt-file F [--log-file F]   (JSON on stdout:
++#          {provider, model, parsed:{summary, patch, files, risk, tests}})
++#   review --prompt-file F        (JSON: {provider, model, parsed:{verdict:
++#          approve|request_changes|reject, findings:[{severity, message}]}})
++#   gates  --mode ai-fix|ai-upgrade --diff-file F   (exit 0 = pass)
++#   health                        (JSON provider health on stdout)
++
++"on":
++  schedule:
++    - cron: "41 4 * * 1"
++  workflow_dispatch:
++
++permissions:
++  contents: read
++  actions: read
++  pull-requests: read
++  issues: read
++
++concurrency:
++  group: ai-weekly-health-report
++  cancel-in-progress: false
++
++env:
++  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
++  GH_PAT_AUTOFIX_EXPIRES: "2027-04-01"
++
++jobs:
++  report:
++    name: Weekly AI/automation health (read-only)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    steps:
++      - name: Schedule jitter (scheduled runs only)
++        if: github.event_name == 'schedule'
++        run: |
++          jitter=$((RANDOM % 421))
++          echo "Jittering ${jitter}s to stay clear of hourly collector jobs."
++          sleep "$jitter"
++
++      - name: Checkout (for ai_agent presence check)
++        uses: actions/checkout@v4
++        with:
++          persist-credentials: false
++
++      - name: Restore AI provider health memory
++        uses: actions/cache@v4
++        with:
++          path: .ai-agent-health.json
++          key: ai-agent-health-${{ github.run_id }}
++          restore-keys: ai-agent-health-
++
++      - name: Collect report
++        id: collect
++        env:
++          GH_TOKEN: ${{ github.token }}
++          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
++          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
++          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
++          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
++          HYPERBOLIC_API_KEY: ${{ secrets.HYPERBOLIC_API_KEY }}
++          HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
++          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
++          CEREBRAS_API_KEY_1: ${{ secrets.CEREBRAS_API_KEY_1 }}
++          CEREBRAS_API_KEY_2: ${{ secrets.CEREBRAS_API_KEY_2 }}
++          CEREBRAS_API_KEY_3: ${{ secrets.CEREBRAS_API_KEY_3 }}
++          PORTKEY_API_KEY: ${{ secrets.PORTKEY_API_KEY }}
++          PORTKEY_API_KEY_1: ${{ secrets.PORTKEY_API_KEY_1 }}
++          PORTKEY_API_KEY_2: ${{ secrets.PORTKEY_API_KEY_2 }}
++          PORTKEY_API_KEY_3: ${{ secrets.PORTKEY_API_KEY_3 }}
++          PORTKEY_GATEWAY_URL: ${{ secrets.PORTKEY_GATEWAY_URL }}
++          PORTKEY_HEALTH_MODEL: ${{ secrets.PORTKEY_HEALTH_MODEL }}
++          PORTKEY_PROVIDER_KEY: ${{ secrets.PORTKEY_PROVIDER_KEY }}
++          CF_ACCOUNT_ID_1: ${{ secrets.CF_ACCOUNT_ID_1 }}
++          CF_ACCOUNT_ID_2: ${{ secrets.CF_ACCOUNT_ID_2 }}
++          CF_ACCOUNT_ID_3: ${{ secrets.CF_ACCOUNT_ID_3 }}
++          CF_ACCOUNT_ID_4: ${{ secrets.CF_ACCOUNT_ID_4 }}
++          CF_ACCOUNT_ID_5: ${{ secrets.CF_ACCOUNT_ID_5 }}
++          CF_ACCOUNT_ID_6: ${{ secrets.CF_ACCOUNT_ID_6 }}
++          CF_ACCOUNT_ID_7: ${{ secrets.CF_ACCOUNT_ID_7 }}
++          CF_ACCOUNT_ID_8: ${{ secrets.CF_ACCOUNT_ID_8 }}
++          CF_ACCOUNT_ID_9: ${{ secrets.CF_ACCOUNT_ID_9 }}
++          CF_ACCOUNT_ID_10: ${{ secrets.CF_ACCOUNT_ID_10 }}
++          CF_ACCOUNT_ID_11: ${{ secrets.CF_ACCOUNT_ID_11 }}
++          CF_AI_GATEWAY_URL_1: ${{ secrets.CF_AI_GATEWAY_URL_1 }}
++          CF_AI_GATEWAY_URL_2: ${{ secrets.CF_AI_GATEWAY_URL_2 }}
++          CF_AI_GATEWAY_URL_3: ${{ secrets.CF_AI_GATEWAY_URL_3 }}
++          CF_AI_GATEWAY_URL_4: ${{ secrets.CF_AI_GATEWAY_URL_4 }}
++          CF_AI_GATEWAY_URL_5: ${{ secrets.CF_AI_GATEWAY_URL_5 }}
++          CF_AI_GATEWAY_URL_6: ${{ secrets.CF_AI_GATEWAY_URL_6 }}
++          CF_AI_GATEWAY_URL_7: ${{ secrets.CF_AI_GATEWAY_URL_7 }}
++          CF_AI_GATEWAY_URL_8: ${{ secrets.CF_AI_GATEWAY_URL_8 }}
++          CF_AI_GATEWAY_URL_9: ${{ secrets.CF_AI_GATEWAY_URL_9 }}
++          CF_AI_GATEWAY_URL_10: ${{ secrets.CF_AI_GATEWAY_URL_10 }}
++          CF_AI_GATEWAY_URL_11: ${{ secrets.CF_AI_GATEWAY_URL_11 }}
++          CF_API_TOKEN_1: ${{ secrets.CF_API_TOKEN_1 }}
++          CF_API_TOKEN_2: ${{ secrets.CF_API_TOKEN_2 }}
++          CF_API_TOKEN_3: ${{ secrets.CF_API_TOKEN_3 }}
++          CF_API_TOKEN_4: ${{ secrets.CF_API_TOKEN_4 }}
++          CF_API_TOKEN_5: ${{ secrets.CF_API_TOKEN_5 }}
++          CF_API_TOKEN_6: ${{ secrets.CF_API_TOKEN_6 }}
++          CF_API_TOKEN_7: ${{ secrets.CF_API_TOKEN_7 }}
++          CF_API_TOKEN_8: ${{ secrets.CF_API_TOKEN_8 }}
++          CF_API_TOKEN_9: ${{ secrets.CF_API_TOKEN_9 }}
++          CF_API_TOKEN_10: ${{ secrets.CF_API_TOKEN_10 }}
++          CF_API_TOKEN_11: ${{ secrets.CF_API_TOKEN_11 }}
++          CF_WORKER_ACCOUNT_ID: ${{ secrets.CF_WORKER_ACCOUNT_ID }}
++          CF_WORKER_API_TOKEN: ${{ secrets.CF_WORKER_API_TOKEN }}
++          GH_REPO_OWNER: ${{ secrets.GH_REPO_OWNER }}
++          GH_REPO_NAME: ${{ secrets.GH_REPO_NAME }}
++          PROBE_RELAY_URL: ${{ secrets.PROBE_RELAY_URL }}
++          PROBE_RELAY_TOKEN: ${{ secrets.PROBE_RELAY_TOKEN }}
++          RIPE_ATLAS_API_KEY: ${{ secrets.RIPE_ATLAS_API_KEY }}
++          GH_PAT_AUTOFIX_PRESENT: ${{ secrets.GH_PAT_AUTOFIX != '' }}
++        run: |
++          set -euo pipefail
++          mkdir -p .ai-health
++          since="$(date -u -d '7 days ago' +%F)"
++          gh run list --repo "$GITHUB_REPOSITORY" --limit 300 \
++            --created ">=${since}" \
++            --json workflowName,conclusion,status,createdAt > .ai-health/runs.json || echo '[]' > .ai-health/runs.json
++          gh pr list --repo "$GITHUB_REPOSITORY" --state all --limit 100 \
++            --json number,headRefName,state,createdAt,mergedAt,title > .ai-health/prs.json || echo '[]' > .ai-health/prs.json
++          # Provider/gateway health via ai_agent when present; absence is
++          # reported, never papered over.
++          ai_agent() {
++            # Rust binary from crates/ai-agent (cargo caches the build).
++            if [ -f crates/ai-agent/src/bin/ai_agent.rs ]; then
++              cargo run --locked --quiet -p ai-agent --bin ai_agent -- "$@";
++            else return 127; fi
++          }
++          if timeout 600 ai_agent health > .ai-health/provider-health.json \
++             && [ -s .ai-health/provider-health.json ]; then
++            echo "provider_health=reported" >> "$GITHUB_OUTPUT"
++          else
++            echo "::warning::ai_agent health unavailable/failed; provider health UNVERIFIED this week."
++            echo '{"status":"unavailable","note":"ai_agent health absent or failed"}' \
++              > .ai-health/provider-health.json
++            echo "provider_health=unavailable" >> "$GITHUB_OUTPUT"
++          fi
++          python3 - <<'PY'
++          import json, os
++          from collections import Counter, defaultdict
++          from datetime import date
++
++          runs = json.load(open(".ai-health/runs.json"))
++          by_wf = defaultdict(Counter)
++          for r in runs:
++              by_wf[r.get("workflowName", "?")][r.get("conclusion") or r.get("status") or "?"] += 1
++          prs = json.load(open(".ai-health/prs.json"))
++          ai_prs = [p for p in prs if (p.get("headRefName") or "").startswith(
++              ("ai-fix/", "ai-evolution/", "ai-revert/"))]
++          open_ai = [p for p in ai_prs if p.get("state") == "OPEN"]
++          merged_ai = [p for p in ai_prs if p.get("mergedAt")]
++          expires = date.fromisoformat(os.environ["GH_PAT_AUTOFIX_EXPIRES"])
++          days_left = (expires - date.today()).days
++          pat_present = os.environ.get("GH_PAT_AUTOFIX_PRESENT") == "true"
++          # Secret-presence inventory: names only, values never printed.
++          names = ['GEMINI_API_KEY', 'DEEPSEEK_API_KEY', 'GROQ_API_KEY', 'MISTRAL_API_KEY', 'HYPERBOLIC_API_KEY', 'HUGGINGFACE_API_KEY', 'CEREBRAS_API_KEY', 'CEREBRAS_API_KEY_1', 'CEREBRAS_API_KEY_2', 'CEREBRAS_API_KEY_3', 'PORTKEY_API_KEY', 'PORTKEY_API_KEY_1', 'PORTKEY_API_KEY_2', 'PORTKEY_API_KEY_3', 'PORTKEY_GATEWAY_URL', 'PORTKEY_HEALTH_MODEL', 'PORTKEY_PROVIDER_KEY', 'CF_ACCOUNT_ID_1', 'CF_ACCOUNT_ID_2', 'CF_ACCOUNT_ID_3', 'CF_ACCOUNT_ID_4', 'CF_ACCOUNT_ID_5', 'CF_ACCOUNT_ID_6', 'CF_ACCOUNT_ID_7', 'CF_ACCOUNT_ID_8', 'CF_ACCOUNT_ID_9', 'CF_ACCOUNT_ID_10', 'CF_ACCOUNT_ID_11', 'CF_AI_GATEWAY_URL_1', 'CF_AI_GATEWAY_URL_2', 'CF_AI_GATEWAY_URL_3', 'CF_AI_GATEWAY_URL_4', 'CF_AI_GATEWAY_URL_5', 'CF_AI_GATEWAY_URL_6', 'CF_AI_GATEWAY_URL_7', 'CF_AI_GATEWAY_URL_8', 'CF_AI_GATEWAY_URL_9', 'CF_AI_GATEWAY_URL_10', 'CF_AI_GATEWAY_URL_11', 'CF_API_TOKEN_1', 'CF_API_TOKEN_2', 'CF_API_TOKEN_3', 'CF_API_TOKEN_4', 'CF_API_TOKEN_5', 'CF_API_TOKEN_6', 'CF_API_TOKEN_7', 'CF_API_TOKEN_8', 'CF_API_TOKEN_9', 'CF_API_TOKEN_10', 'CF_API_TOKEN_11', 'CF_WORKER_ACCOUNT_ID', 'CF_WORKER_API_TOKEN', 'GH_REPO_OWNER', 'GH_REPO_NAME', 'PROBE_RELAY_URL', 'PROBE_RELAY_TOKEN', 'RIPE_ATLAS_API_KEY', 'GH_PAT_AUTOFIX']
++          present = sorted(n for n in names
++                           if os.environ.get(n) or (n == "GH_PAT_AUTOFIX" and pat_present))
++          absent = sorted(n for n in names if n not in present)
++
++          lines = ["## AI Weekly Health Report", ""]
++          lines.append(f"### GH_PAT_AUTOFIX expiry countdown")
++          lines.append(f"- Secret present: {'yes' if pat_present else 'NO'}")
++          lines.append(f"- Expires: {expires.isoformat()} ({days_left} days left)")
++          if days_left < 0:
++              lines.append("- **EXPIRED: AI branch push / PR / merge path is broken until the owner rotates the PAT.**")
++          elif days_left < 30:
++              lines.append("- **Rotate soon: under 30 days left.**")
++          lines += ["", "### Workflow runs (last 7 days)", "",
++                    "| Workflow | success | failure | cancelled | other |", "|---|---|---|---|---|"]
++          for wf in sorted(by_wf):
++              c = by_wf[wf]
++              other = sum(v for k, v in c.items()
++                          if k not in ("success", "failure", "cancelled"))
++              lines.append(f"| {wf} | {c.get('success',0)} | {c.get('failure',0)} "
++                           f"| {c.get('cancelled',0)} | {other} |")
++          lines += ["", "### AI PRs",
++                    f"- Open AI PRs: {len(open_ai)} (cap 3)",
++                    f"- Merged AI PRs (recent window): {len(merged_ai)}"]
++          for p in open_ai:
++              lines.append(f"  - #{p['number']} {p['headRefName']}")
++          lines += ["", "### Provider / gateway health",
++                    "See `provider-health.json` artifact; unavailable means UNVERIFIED, not healthy.",
++                    "", "### Secret presence (names only)",
++                    f"- Present ({len(present)}): {', '.join(present) or 'none'}",
++                    f"- Absent ({len(absent)}): {', '.join(absent) or 'none'}"]
++          report = "\n".join(lines) + "\n"
++          open(".ai-health/report.md", "w").write(report)
++          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
++              fh.write(report)
++          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
++              fh.write(f"pat_days_left={days_left}\n")
++              fh.write(f"pat_present={'true' if pat_present else 'false'}\n")
++          print(report)
++          PY
++
++      - name: PAT expiry gate (visible failure only when expired/absent)
++        env:
++          DAYS_LEFT: ${{ steps.collect.outputs.pat_days_left }}
++          PAT_PRESENT: ${{ steps.collect.outputs.pat_present }}
++        run: |
++          set -euo pipefail
++          if [ "${PAT_PRESENT:-false}" != "true" ]; then
++            echo "::error::GH_PAT_AUTOFIX secret is absent; AI autofix/evolution/rollback/merge cannot push or open PRs."
++            exit 1
++          fi
++          if [ "${DAYS_LEFT:-0}" -lt 0 ]; then
++            echo "::error::GH_PAT_AUTOFIX expired on ${GH_PAT_AUTOFIX_EXPIRES}; owner must rotate it."
++            exit 1
++          fi
++          if [ "${DAYS_LEFT:-0}" -lt 30 ]; then
++            echo "::warning::GH_PAT_AUTOFIX expires in ${DAYS_LEFT} days (${GH_PAT_AUTOFIX_EXPIRES}); rotate it soon."
++          fi
++          echo "GH_PAT_AUTOFIX present, ${DAYS_LEFT} days until expiry."
++
++      - name: Upload health report artifact
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: ai-weekly-health-${{ github.run_id }}
++          path: .ai-health/
++          retention-days: 30
++          if-no-files-found: ignore
 diff --git a/.github/workflows/build-release.yml b/.github/workflows/build-release.yml
 new file mode 100644
-index 0000000..f81b1f5
+index 0000000..09b184d
 --- /dev/null
 +++ b/.github/workflows/build-release.yml
-@@ -0,0 +1,541 @@
+@@ -0,0 +1,690 @@
 +name: AegisTor Build & Release
 +
 +# Builds the Tauri v2 app in apps/aegistor for Windows, Linux and Android.
@@ -22,6 +2055,20 @@ index 0000000..f81b1f5
 +# "-unsigned" names. Without the Tauri key no updater artifacts are
 +# produced (tauri.conf.json also still has updater.active=false and a
 +# placeholder pubkey; enabling the updater is an owner config change).
++#
++# The publish job additionally emits, and checksums/attests with the rest:
++#   latest.json            Tauri updater manifest; a platform is listed
++#                          ONLY when its .sig signature artifact exists
++#                          (unsigned platforms are never advertised)
++#   android-metadata.json  per-ABI APK/AAB inventory (abi, signed flag,
++#                          sha256, size, download URL) for in-app update
++#                          checks; versionCode is null until gen/android
++#                          is committed (never invented)
++#   aegistor-bridges-<version>.aegis
++#                          offline bridge pack (tar.gz: manifest.json +
++#                          bridge/iran_likely_working_*.txt at the tag
++#                          commit). Reachable/likely-working is NOT
++#                          Stage-4 VERIFIED; the manifest says so.
 +
 +"on":
 +  push:
@@ -482,6 +2529,137 @@ index 0000000..f81b1f5
 +          # Smoke: every asset must be a recognised non-empty file type.
 +          file release-assets/*
 +
++      - name: Build offline .aegis bridge pack
++        run: |
++          set -euo pipefail
++          version="$(python3 -c "import json; print(json.load(open('apps/aegistor/src-tauri/tauri.conf.json'))['version'])")"
++          pack="release-assets/aegistor-bridges-${version}.aegis"
++          staging="$(mktemp -d)"
++          mkdir -p "$staging/bridges"
++          cp bridge/iran_likely_working_*.txt "$staging/bridges/"
++          VERSION="$version" STAGING="$staging" python3 - <<'PY'
++          import hashlib, json, os
++          from datetime import datetime, timezone
++          staging = os.environ["STAGING"]
++          files = []
++          for name in sorted(os.listdir(os.path.join(staging, "bridges"))):
++              path = os.path.join(staging, "bridges", name)
++              data = open(path, "rb").read()
++              files.append({
++                  "path": f"bridges/{name}",
++                  "sha256": hashlib.sha256(data).hexdigest(),
++                  "bytes": len(data),
++                  "lines": data.decode("utf-8", "replace").count("\n"),
++              })
++          manifest = {
++              "format": "aegis-bridge-pack/1",
++              "app": "AegisTor",
++              "version": os.environ["VERSION"],
++              "source_commit": os.environ["GITHUB_SHA"],
++              "generated_at": datetime.now(timezone.utc).isoformat(),
++              "honesty": ("iran_likely_working lists are collector evidence, "
++                          "not Stage-4 VERIFIED. A bridge is VERIFIED only "
++                          "with real data-transfer evidence on device."),
++              "files": files,
++          }
++          with open(os.path.join(staging, "manifest.json"), "w") as fh:
++              json.dump(manifest, fh, indent=2)
++          print(f"manifest: {len(files)} bridge files")
++          PY
++          {
++            echo "AegisTor offline bridge pack ${version}"
++            echo "Source commit: ${GITHUB_SHA}"
++            echo "Contents: manifest.json (SHA-256 per file) + bridges/iran_likely_working_*.txt"
++            echo "Honesty: likely-working/reachable is NOT Stage-4 VERIFIED."
++          } > "$staging/README.txt"
++          GZIP=-n tar -czf "$pack" -C "$staging" manifest.json README.txt bridges
++          tar -tzf "$pack"
++          test -s "$pack"
++          echo "Built $pack ($(stat -c%s "$pack") bytes)"
++
++      - name: Generate latest.json (updater) and android-metadata.json
++        env:
++          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('manual-{0}', github.run_number) }}
++        run: |
++          set -euo pipefail
++          python3 - <<'PY'
++          import glob, hashlib, json, os, re
++          from datetime import datetime, timezone
++          from urllib.parse import quote
++
++          repo = os.environ["GITHUB_REPOSITORY"]
++          tag = os.environ["TAG_NAME"]
++          version = json.load(open("apps/aegistor/src-tauri/tauri.conf.json"))["version"]
++          base = f"https://github.com/{repo}/releases/download/{quote(tag)}"
++          assets = sorted(os.path.basename(p) for p in glob.glob("release-assets/*"))
++
++          def url(name):
++              return f"{base}/{quote(name)}"
++
++          def sha256(name):
++              return hashlib.sha256(open(f"release-assets/{name}", "rb").read()).hexdigest()
++
++          # Tauri updater manifest: list a platform ONLY with a real .sig.
++          platforms = {}
++          for pattern, key in (("*-setup.exe", "windows-x86_64"),
++                               ("*.AppImage", "linux-x86_64")):
++              for name in sorted(glob.glob(f"release-assets/{pattern}")):
++                  name = os.path.basename(name)
++                  sig_path = f"release-assets/{name}.sig"
++                  if os.path.isfile(sig_path):
++                      platforms[key] = {
++                          "signature": open(sig_path).read().strip(),
++                          "url": url(name),
++                      }
++          latest = {
++              "version": version,
++              "notes": f"AegisTor {tag}. Verify downloads against SHA256SUMS.txt.",
++              "pub_date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
++              "platforms": platforms,
++              "_aegistor": {
++                  "signed_platforms": sorted(platforms),
++                  "note": ("Platforms without a Tauri updater signature are "
++                           "omitted, never advertised unsigned."),
++              },
++          }
++          with open("release-assets/latest.json", "w") as fh:
++              json.dump(latest, fh, indent=2)
++          print("latest.json platforms:", sorted(platforms) or "none (unsigned)")
++
++          android = []
++          for name in assets:
++              if not name.endswith((".apk", ".aab")):
++                  continue
++              m = re.match(r"AegisTor-(arm64-v8a|armeabi-v7a|universal)-(signed|unsigned)\.apk$", name)
++              abi = m.group(1) if m else ("aab" if name.endswith(".aab") else "unknown")
++              android.append({
++                  "file": name,
++                  "abi": abi,
++                  "signed": "-signed." in name,
++                  "sha256": sha256(name),
++                  "bytes": os.path.getsize(f"release-assets/{name}"),
++                  "url": url(name),
++              })
++          metadata = {
++              "app": "AegisTor",
++              "version": version,
++              "version_code": None,
++              "version_code_note": ("UNVERIFIED: gen/android is generated in CI "
++                                    "and not committed, so no versionCode is "
++                                    "invented here."),
++              "tag": tag,
++              "source_commit": os.environ["GITHUB_SHA"],
++              "generated_at": datetime.now(timezone.utc).isoformat(),
++              "artifacts": android,
++          }
++          with open("release-assets/android-metadata.json", "w") as fh:
++              json.dump(metadata, fh, indent=2)
++          print(f"android-metadata.json: {len(android)} artifacts")
++          PY
++          python3 -m json.tool release-assets/latest.json > /dev/null
++          python3 -m json.tool release-assets/android-metadata.json > /dev/null
++          ls -la release-assets
++
 +      - name: Generate CycloneDX SBOM (syft)
 +        uses: anchore/sbom-action@v0
 +        with:
@@ -527,6 +2705,10 @@ index 0000000..f81b1f5
 +            fi
 +            echo
 +            echo "Android: per-ABI APKs (arm64-v8a, armeabi-v7a), a universal APK and an AAB are included."
++            echo "Also included: \`latest.json\` (Tauri updater manifest; only signed platforms are listed),"
++            echo "\`android-metadata.json\` (per-ABI inventory with SHA-256), and the offline"
++            echo "\`aegistor-bridges-*.aegis\` bridge pack (collector likely-working lists;"
++            echo "reachable is not Stage-4 VERIFIED)."
 +            echo
 +            echo "A bridge is labelled VERIFIED only with real Stage-4 data-transfer evidence; reachable is not verified."
 +          } > release-notes.md
@@ -547,10 +2729,10 @@ index 0000000..f81b1f5
 +            release-assets/*
 diff --git a/.github/workflows/ci-verify.yml b/.github/workflows/ci-verify.yml
 new file mode 100644
-index 0000000..fb5ad08
+index 0000000..38a6c72
 --- /dev/null
 +++ b/.github/workflows/ci-verify.yml
-@@ -0,0 +1,287 @@
+@@ -0,0 +1,387 @@
 +name: AegisTor CI Verify
 +
 +# Path-filtered on purpose: the hourly collector bot commits only bridge/**
@@ -575,6 +2757,7 @@ index 0000000..fb5ad08
 +      - "scripts/**"
 +      - ".github/workflows/ci-verify.yml"
 +      - ".github/workflows/build-release.yml"
++      - ".github/workflows/ai-*.yml"
 +      - ".github/dependabot.yml"
 +  push:
 +    branches: ["feat/aegistor", "main"]
@@ -594,6 +2777,7 @@ index 0000000..fb5ad08
 +      - "scripts/**"
 +      - ".github/workflows/ci-verify.yml"
 +      - ".github/workflows/build-release.yml"
++      - ".github/workflows/ai-*.yml"
 +      - ".github/dependabot.yml"
 +  workflow_dispatch:
 +
@@ -838,3 +3022,101 @@ index 0000000..fb5ad08
 +          PY
 +      - name: yamllint dependabot.yml (repo config)
 +        run: yamllint .github/dependabot.yml
++      - name: Strict workflow validation (duplicate keys, required keys, bash -n)
++        run: |
++          python3 - <<'PY'
++          import glob
++          import re
++          import subprocess
++          import sys
++          import tempfile
++
++          import yaml
++
++
++          class StrictLoader(yaml.SafeLoader):
++              pass
++
++
++          def no_duplicates(loader, node, deep=False):
++              mapping = {}
++              for key_node, value_node in node.value:
++                  key = loader.construct_object(key_node, deep=deep)
++                  if key in mapping:
++                      raise ValueError(f"duplicate key {key!r} at line {key_node.start_mark.line + 1}")
++                  mapping[key] = loader.construct_object(value_node, deep=deep)
++              return mapping
++
++
++          StrictLoader.add_constructor(
++              yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, no_duplicates)
++
++          files = sorted(glob.glob(".github/workflows/*.yml"))
++          files += sorted(glob.glob(".github/workflows/*.yaml"))
++          failed = False
++          for path in files:
++              try:
++                  with open(path, encoding="utf-8") as fh:
++                      doc = yaml.load(fh, Loader=StrictLoader)
++                  if not isinstance(doc, dict):
++                      raise ValueError("top level is not a mapping")
++                  # YAML 1.1 parses unquoted `on:` as boolean True.
++                  for required in ("name", "jobs"):
++                      if required not in doc:
++                          raise ValueError(f"missing top-level {required!r}")
++                  if "on" not in doc and True not in doc:
++                      raise ValueError("missing top-level 'on'")
++                  if not isinstance(doc["jobs"], dict) or not doc["jobs"]:
++                      raise ValueError("jobs is empty or not a mapping")
++                  # bash -n every run: block (GitHub expressions neutralised).
++                  for job_name, job in doc["jobs"].items():
++                      for step in (job or {}).get("steps") or []:
++                          script = (step or {}).get("run")
++                          shell = str((step or {}).get("shell", "bash"))
++                          if not script or shell not in ("bash", "sh"):
++                              continue
++                          neutral = re.sub(r"\$\{\{.*?\}\}", "GHA_EXPR", script, flags=re.S)
++                          with tempfile.NamedTemporaryFile(
++                                  "w", suffix=".sh", delete=False) as tmp:
++                              tmp.write(neutral)
++                              tmp_path = tmp.name
++                          proc = subprocess.run(["bash", "-n", tmp_path],
++                                                capture_output=True, text=True)
++                          if proc.returncode != 0:
++                              raise ValueError(
++                                  f"bash -n failed in job {job_name} "
++                                  f"step {step.get('name', '?')}: {proc.stderr.strip()}")
++                  print(f"OK   {path} (strict)")
++              except Exception as exc:
++                  failed = True
++                  print(f"FAIL {path}: {exc}")
++          sys.exit(1 if failed else 0)
++          PY
++
++  # crates/ai-agent is the AI-automation CLI (Rust ai_agent binary) used
++  # defensively by the ai-*.yml workflows. This job fmt/clippy/test-checks
++  # it and smoke-runs the binary with no provider secrets set. It never
++  # fakes a pass for code that exists but is broken.
++  ai-agent-rust:
++    name: AI agent Rust (fmt + clippy + tests + smoke)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 15
++    steps:
++      - uses: actions/checkout@v4
++      - uses: dtolnay/rust-toolchain@stable
++        with:
++          components: rustfmt, clippy
++      - name: fmt + clippy + test crates/ai-agent
++        run: |
++          set -euo pipefail
++          cargo fmt -p ai-agent -- --check
++          cargo clippy -p ai-agent --all-targets --locked -- -D warnings
++          cargo test -p ai-agent --locked
++      - name: Smoke ai_agent redact/gates/health (no secrets set)
++        run: |
++          set -euo pipefail
++          cargo build --locked -p ai-agent --bin ai_agent
++          printf 'hello\n' | ./target/debug/ai_agent redact
++          printf 'diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-x\n+y\n' \
++            | ./target/debug/ai_agent gates --mode ai-fix
++          ./target/debug/ai_agent health --health-file /tmp/ai-agent-health.json

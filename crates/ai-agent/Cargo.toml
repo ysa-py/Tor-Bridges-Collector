@@ -1,0 +1,37 @@
+[package]
+name = "ai-agent"
+version = "1.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "Multi-provider AI failover router + guardrails (Rust port of the retired scripts/ai_agent Python package)"
+
+[lib]
+name = "ai_agent"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ai_agent"
+path = "src/bin/ai_agent.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Already resolved in the workspace lockfile (root package / bridge-probe);
+# pinned to the same version so no new crate enters the build graph.
+regex = "=1.11.1"
+# Already resolved in the workspace lockfile (aegistor-core); used only for
+# the anti-loop error hash.
+sha2 = "=0.10.9"
+# Workspace reqwest (rustls + blocking) is the HTTP transport; the router
+# itself depends only on the injectable Transport trait.
+# Mirror the root crate's arm-musl pattern: the hosted ARMv7-musl CI job is
+# a Rust type-check with no C cross-compiler, so TLS deps (rustls/ring) must
+# stay out of that graph. The blocking Client APIs used here are
+# TLS-agnostic, so the feature-less reqwest compiles identically; every
+# supported runtime target keeps the full rustls transport.
+[target.'cfg(not(all(target_arch = "arm", target_env = "musl")))'.dependencies]
+reqwest = { workspace = true }
+
+[target.'cfg(all(target_arch = "arm", target_env = "musl"))'.dependencies]
+reqwest = { version = "=0.12.22", default-features = false, features = ["json", "multipart", "blocking"] }

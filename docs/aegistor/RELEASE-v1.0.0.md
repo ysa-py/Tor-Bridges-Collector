@@ -50,6 +50,8 @@ Windows x64, Linux x64 and Android (arm64-v8a / armeabi-v7a).
 | Linux x64 | `*.AppImage`, `*.deb` |
 | Android | `AegisTor-arm64-v8a-*.apk`, `AegisTor-armeabi-v7a-*.apk`, `AegisTor-universal-*.apk`, `AegisTor-*.aab` |
 | Integrity | `SHA256SUMS.txt`, `sbom.cdx.json` (CycloneDX SBOM), build-provenance attestations |
+| Update metadata | `latest.json` (Tauri updater manifest; only `.sig`-signed platforms listed), `android-metadata.json` (per-ABI SHA-256 inventory; `version_code` null/UNVERIFIED) |
+| Offline bridges | `aegistor-bridges-1.0.0.aegis` (manifest + `iran_likely_working_*.txt`; likely-working ≠ Stage-4 VERIFIED) |
 
 Verify downloads against `SHA256SUMS.txt` before installing.
 
@@ -78,24 +80,28 @@ is configured and the updater is enabled in `tauri.conf.json`.
 ## Owner commands (exact sequence — do not skip steps)
 
 The GitHub App that authored the `feat/aegistor` branch cannot push
-`.github/workflows/*` (GitHub returns 403), so the two workflows are
+`.github/workflows/*` (GitHub returns 403), so the seven workflows are
 applied by the repository owner from
 `docs/aegistor/owner-apply-workflows.patch`, which creates exactly
-`.github/workflows/ci-verify.yml` and
-`.github/workflows/build-release.yml` and nothing else.
+`ci-verify.yml`, `build-release.yml`, `ai-autofix.yml`,
+`ai-autonomous-review-merge.yml`, `ai-evolution-optimizer.yml`,
+`ai-rollback-bisect.yml` and `ai-weekly-health-report.yml` under
+`.github/workflows/` and nothing else. The five `ai-*.yml` workflows
+stay inactive until that patch is applied and their secrets exist;
+`GH_PAT_AUTOFIX` expires 2027-04-01 (weekly report counts down).
 
 ### 1. Apply the workflows patch (one time, on the PR branch)
 
 ```sh
 git checkout feat/aegistor
 git pull
-ls .github/workflows/ci-verify.yml .github/workflows/build-release.yml
+ls .github/workflows/ci-verify.yml .github/workflows/build-release.yml .github/workflows/ai-autofix.yml
 # expect: No such file or directory (if either exists, STOP: do not apply
 # the patch; diff against it instead)
 git apply --check docs/aegistor/owner-apply-workflows.patch
 git apply docs/aegistor/owner-apply-workflows.patch
-git add .github/workflows/ci-verify.yml .github/workflows/build-release.yml
-git commit -m "ci(aegistor): path-filtered verify + release workflows"
+git add .github/workflows/ci-verify.yml .github/workflows/build-release.yml .github/workflows/ai-autofix.yml .github/workflows/ai-autonomous-review-merge.yml .github/workflows/ai-evolution-optimizer.yml .github/workflows/ai-rollback-bisect.yml .github/workflows/ai-weekly-health-report.yml
+git commit -m "ci(aegistor): path-filtered verify + release + AI automation workflows"
 git push
 ```
 
@@ -132,7 +138,8 @@ release for inspection; set `publish=true` to publish, and
 
 - All asset families present: `.msi`, `-setup.exe`,
   `AegisTor-portable.exe`, `.AppImage`, `.deb`, per-ABI + universal
-  `.apk`, `.aab`, `SHA256SUMS.txt`, `sbom.cdx.json`.
+  `.apk`, `.aab`, `SHA256SUMS.txt`, `sbom.cdx.json`, `latest.json`,
+  `android-metadata.json`, `aegistor-bridges-1.0.0.aegis`.
 - `sha256sum --check SHA256SUMS.txt` passes on downloaded assets.
 - Android assets say `-signed` only if the keystore secrets were set;
   `-unsigned` means unsigned, honestly labelled.
